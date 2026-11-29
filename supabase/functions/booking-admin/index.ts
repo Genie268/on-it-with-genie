@@ -17,7 +17,8 @@
  *   squad_set_media {member_id, kind, path}                   Attach the uploaded file (path "" removes it)
  *   squad_allow_revision {member_id}      Let a squad member change their goal once (e.g. after a check-in call). Emails them.
  *   free_calls    {open}                  Close free clarity sessions (all free_call hours off, remembered) or reopen them
- *   event_save    {code?, session, title?, date, start, end, venue?, venue_short?, address?, maps?, capacity, registration_open, published?}
+ *   event_save    {code?, session, title?, date, start, end, venue?, venue_short?, address?, maps?, capacity, registration_open, published?,
+ *                  theme?, subtitle?, blurb?, price_onsite?, price_online?, online_link?}  (₦; 0 = free)
  *                                         Create or edit a Forward with Genie session (no code = new one)
  *   intake_save   {open, closes?, next_opens?, cap?}   15-day challenge sign-ups switch
  */
@@ -101,7 +102,7 @@ async function list() {
   const byName: Record<string, number> = {};
   (allFree ?? []).forEach((r: any) => { const k = norm(r.name); if (k) byName[k] = (byName[k] ?? 0) + 1; });
   // event passes (latest event first)
-  const { data: evRows } = await sb.from("event_registrations").select("id,event,name,email,phone,goal,pass_code,checked_in,checked_in_at,released_at,reminded_at,created_at,ref,invited_by").order("created_at");
+  const { data: evRows } = await sb.from("event_registrations").select("id,event,name,email,phone,goal,pass_code,checked_in,checked_in_at,released_at,reminded_at,created_at,ref,invited_by,mode,amount,status,paid_at").neq("status", "pending").order("created_at");
   const { data: capRow } = await sb.from("private_settings").select("value").eq("key", "event_capacity").maybeSingle();
   // squads with their members and check-ins
   const [{ data: sqs }, { data: sqm }, { data: sqc }] = await Promise.all([
@@ -236,6 +237,12 @@ async function eventSave(p: P) {
     venue: venue || null, venue_short: venueShort || venue || null, address: address || null, maps: maps || null,
     capacity: cap, registration_open: p.registration_open === true, published: p.published !== false, updated_at: new Date().toISOString(),
   };
+  // theme and tickets: only touched when the editor sends them (the open/close switch doesn't)
+  if ("theme" in p) row.theme = clean(p.theme, 80) || null;
+  if ("subtitle" in p) row.subtitle = clean(p.subtitle, 120) || null;
+  if ("blurb" in p) row.blurb = clean(p.blurb, 300) || null;
+  if ("online_link" in p) { const l = clean(p.online_link, 300); if (l && !/^https?:\/\//.test(l)) return { ok: false, error: "The online link must start with https://" }; row.online_link = l || null; }
+  for (const k of ["price_onsite", "price_online"]) if (k in p) { const n = Math.round(Number(p[k]) || 0); if (n < 0 || n > 10_000_000) return { ok: false, error: "Check the ticket prices" }; row[k] = n; }
   const code = clean(p.code, 20);
   if (code) {
     const { error } = await sb.from("events").update(row).eq("code", code);

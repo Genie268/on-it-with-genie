@@ -198,6 +198,8 @@ function bkEvManage(d){
       <div><b>${bkEsc(e.title)} · Session ${bkEsc(e.session)}</b>
       <span>${bkEsc(bkLagos(e.starts_at,{ weekday:"long", day:"numeric", month:"long" }))}, ${bkHM(e.starts_at)} to ${bkHM(e.ends_at)}</span>
       <span>${e.venue_short||e.venue ? bkEsc(e.venue_short||e.venue) + (e.address?` · ${bkEsc(e.address)}`:"") : `<em style="color:#c49a1c">No venue yet: the site says "Venue announced soon"</em>`}</span>
+      ${e.theme ? `<span>Theme: <b>${bkEsc(e.theme)}</b>${e.subtitle?` · ${bkEsc(e.subtitle)}`:""}</span>` : ""}
+      <span>${e.price_onsite ? `In the room ₦${Number(e.price_onsite).toLocaleString("en-NG")}` : "Free entry"}${e.price_online ? ` · Online ₦${Number(e.price_online).toLocaleString("en-NG")}` : ""}</span>
       <span>${e.capacity} seats · ${e.registration_open?"Passes open":"Passes closed (people can join the list)"}</span></div>
       <div class="bk-acts"><button class="bk-btn gold" onclick="BK.evEdit='edit';bkRender()">Edit</button>
       ${Date.parse(e.ends_at) > Date.now() ? `<button class="bk-btn" onclick="bkEvQuick('${e.code}',${!e.registration_open},this)">${e.registration_open?"Close passes":"Open passes"}</button>` : ""}</div></div>` : "");
@@ -208,8 +210,8 @@ function bkEvManage(d){
 function bkEvForm(e, evs){
   const nextNum = String(Math.max(0, ...evs.map(x=>+x.session||0)) + 1).padStart(2,"0");
   const last = evs[0] || {};
-  const v = e ? { code:e.code, session:e.session, title:e.title, date:bkYMD(e.starts_at), start:bkHM(e.starts_at), end:bkHM(e.ends_at), venue:e.venue||"", venue_short:e.venue_short||"", address:e.address||"", maps:e.maps||"", capacity:e.capacity, open:e.registration_open, published:e.published }
-    : { code:"", session:nextNum, title:last.title||"Forward with Genie", date:"", start:last.starts_at?bkHM(last.starts_at):"11:00", end:last.ends_at?bkHM(last.ends_at):"12:30", venue:"", venue_short:"", address:"", maps:"", capacity:last.capacity||20, open:false, published:true };
+  const v = e ? { code:e.code, session:e.session, title:e.title, date:bkYMD(e.starts_at), start:bkHM(e.starts_at), end:bkHM(e.ends_at), venue:e.venue||"", venue_short:e.venue_short||"", address:e.address||"", maps:e.maps||"", capacity:e.capacity, open:e.registration_open, published:e.published, theme:e.theme||"", subtitle:e.subtitle||"", blurb:e.blurb||"", p_on:e.price_onsite||0, p_off:e.price_online||0, link:e.online_link||"" }
+    : { code:"", session:nextNum, title:last.title||"Forward with Genie", date:"", start:last.starts_at?bkHM(last.starts_at):"11:00", end:last.ends_at?bkHM(last.ends_at):"12:30", venue:"", venue_short:"", address:"", maps:"", capacity:last.capacity||20, open:false, published:true, theme:"", subtitle:"", blurb:"", p_on:last.price_onsite||0, p_off:last.price_online||0, link:"" };
   const f = (id, label, val, extra="") => `<label class="bk-lab">${label}<input class="bk-in" id="${id}" value="${bkEsc(val)}" ${extra}></label>`;
   return `<div class="bk-evform">
     <h4 style="margin-top:6px">${e ? `Edit Session ${bkEsc(e.session)}` : "New session"}</h4>
@@ -220,7 +222,14 @@ function bkEvForm(e, evs){
     ${f("ef-venue","Venue name",v.venue,'placeholder="e.g. Busy Mart" maxlength="80"')}
     ${f("ef-addr","Full address",v.address,'placeholder="e.g. Suite TF2, 44 Ebitu Ukiwe, Jabi, Abuja" maxlength="200"')}
     ${f("ef-maps","Google Maps link (optional)",v.maps,'placeholder="Leave empty and it\'s made from the address"')}
-    <label class="bk-check"><input type="checkbox" id="ef-open" ${v.open?"checked":""}> Passes open (people can get a free pass now)</label>
+    <h4 style="margin-top:14px">Theme</h4>
+    ${f("ef-theme","Theme (big headline on the page)",v.theme,'placeholder="e.g. Do scary things" maxlength="80"')}
+    ${f("ef-sub","Sub theme",v.subtitle,'placeholder="e.g. Plan 2027 with Genie" maxlength="120"')}
+    ${f("ef-blurb","One line about it",v.blurb,'placeholder="What people walk away with" maxlength="300"')}
+    <h4 style="margin-top:14px">Tickets (₦, put 0 for free)</h4>
+    <div class="bk-grid2">${f("ef-pon","In the room",v.p_on,'type="number" min="0" step="500"')}${f("ef-poff","Online (0 = no online option)",v.p_off,'type="number" min="0" step="500"')}</div>
+    ${f("ef-link","Online join link (sent to online ticket holders)",v.link,'placeholder="e.g. https://meet.google.com/..." maxlength="300"')}
+    <label class="bk-check"><input type="checkbox" id="ef-open" ${v.open?"checked":""}> Passes open (people can get a ticket now)</label>
     <label class="bk-check"><input type="checkbox" id="ef-pub" ${v.published?"checked":""}> Show on the website</label>
     <p class="h" style="margin:8px 0 0">Leave the venue empty if you don't know it yet. The site will say "Venue announced soon" and people can join the list.</p>
     <div class="bk-acts" style="margin-top:12px"><button class="bk-btn gold" onclick="bkEvSave('${bkEsc(v.code)}',this)">${e?"Save changes":"Create session"}</button><button class="bk-btn" onclick="BK.evEdit=null;bkRender()">Cancel</button></div>
@@ -229,7 +238,8 @@ function bkEvForm(e, evs){
 async function bkEvSave(code, btn){
   const g = id => (document.getElementById(id)||{}).value || "";
   const body = { code, session:g("ef-session"), title:g("ef-title"), date:g("ef-date"), start:g("ef-start"), end:g("ef-end"), venue_short:g("ef-vs").trim(), venue:g("ef-venue").trim(), address:g("ef-addr").trim(), maps:g("ef-maps").trim(),
-    capacity:g("ef-cap"), registration_open:document.getElementById("ef-open").checked, published:document.getElementById("ef-pub").checked };
+    capacity:g("ef-cap"), registration_open:document.getElementById("ef-open").checked, published:document.getElementById("ef-pub").checked,
+    theme:g("ef-theme").trim(), subtitle:g("ef-sub").trim(), blurb:g("ef-blurb").trim(), price_onsite:+g("ef-pon")||0, price_online:+g("ef-poff")||0, online_link:g("ef-link").trim() };
   btn.disabled = true;
   try{ const r = await bkFetch("event_save", body); BK.evCode = r.code; BK.evEdit = null; showToast("Saved. The website shows it now.","success"); await bkRefresh(); }
   catch(e){ btn.disabled = false; showToast(e.message, "error"); }
@@ -246,8 +256,9 @@ const bkVia = r => r.ref ? r.ref.replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUp
 function bkEvent(d){
   const rows = bkEvRows(), cur = (d.events||[]).find(e=>e.code===bkEvCur()), cap = cur ? cur.capacity : d.event_capacity;
   if(!rows.length) return bkEvManage(d) + `<div class="bk-empty">No passes for this session yet. They show up here as people sign up at eugeneobo.com/events.</div>`;
-  const live = rows.filter(r=>!r.released_at), inn = live.filter(r=>r.checked_in).length, freed = rows.length-live.length;
-  return bkEvManage(d) + `<div class="bk-evhead"><b>${inn}</b> of ${live.length} arrived<span>${live.length} of ${cap} passes taken${freed?` · ${freed} freed`:""}</span></div>
+  const live = rows.filter(r=>!r.released_at), room = live.filter(r=>r.mode!=="online"), onl = live.length-room.length, inn = room.filter(r=>r.checked_in).length, freed = rows.length-live.length;
+  const cash = live.reduce((t,r)=>t+(Number(r.amount)||0),0);
+  return bkEvManage(d) + `<div class="bk-evhead"><b>${inn}</b> of ${room.length} arrived<span>${room.length} of ${cap} seats taken${onl?` · ${onl} online`:""}${cash?` · ₦${cash.toLocaleString("en-NG")} in`:""}${freed?` · ${freed} freed`:""}</span></div>
     ${(()=>{ const by={}; live.forEach(r=>{ const k=bkVia(r)||"Not said"; by[k]=(by[k]||0)+1; });
       const list=Object.entries(by).sort((a,b)=>(a[0]==="Not said")-(b[0]==="Not said")||b[1]-a[1]);
       return `<div class="bk-evby"><span>Invited by</span>${list.map(([k,n])=>`<b class="${k==="Not said"?"ns":""}">${bkEsc(k)} <i>${n}</i></b>`).join("")}</div>`; })()}
@@ -264,7 +275,7 @@ function bkEvListHTML(){
   return rows.map(r=>{
     const wa = bkWa(r.phone);
     return `<div class="bk-row bk-evrow${r.released_at?" cx":""}${r.checked_in?" in":""}">
-      <div class="bk-top"><div><div class="bk-name" style="font-size:16px;margin:0">${bkEsc(r.name)}</div><div class="bk-code">${bkEsc(r.pass_code)}${bkVia(r)?` <span class="bk-via">via ${bkEsc(bkVia(r))}</span>`:""}</div></div>
+      <div class="bk-top"><div><div class="bk-name" style="font-size:16px;margin:0">${bkEsc(r.name)}</div><div class="bk-code">${bkEsc(r.pass_code)}${r.mode==="online"?` <span class="bk-via">ONLINE</span>`:""}${r.amount?` <span class="bk-via">paid ₦${Number(r.amount).toLocaleString("en-NG")}</span>`:""}${bkVia(r)?` <span class="bk-via">via ${bkEsc(bkVia(r))}</span>`:""}</div></div>
         ${r.released_at?`<span class="bk-tag grey">Freed seat</span>`:`<button class="bk-evbtn${r.checked_in?" on":""}" onclick="bkCheckin('${r.id}',${!r.checked_in})">${r.checked_in?"✓ Arrived":"Arrived"}</button>`}</div>
       ${r.goal?`<div class="bk-note">"${bkEsc(r.goal)}"</div>`:""}
       <div class="bk-meta">${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(r.phone)}</a>`:bkEsc(r.phone||"")}<span>${bkEsc(r.email)}</span></div>

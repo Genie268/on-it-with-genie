@@ -7,6 +7,7 @@
  * confirm paths do the real work, so there is one source of truth:
  *   MNT_*  (coaching)        -> booking-api  {action:"confirm"}
  *   OIWG_* (15-day challenge) -> verify-payment {method:"paystack"} using metadata.challenger_id
+ *   FWG_*  (event tickets)    -> events-api {action:"confirm"}
  * Both of those re-verify with Paystack and are safe to call twice.
  *
  * Paystack dashboard: Settings > API Keys & Webhooks > Live Webhook URL =
@@ -45,6 +46,8 @@ Deno.serve(async (req) => {
 
   if (ref.startsWith("MNT_")) {
     console.log("coaching paid", ref, await call("booking-api", { action: "confirm", reference: ref }));
+  } else if (ref.startsWith("FWG_")) {
+    console.log("event ticket paid", ref, await call("events-api", { action: "confirm", reference: ref }));
   } else if (ref.startsWith("OIWG_")) {
     const cid = meta?.challenger_id;
     if (cid) console.log("challenge paid", ref, await call("verify-payment", { method: "paystack", challenger_id: cid, reference: ref, ...(meta?.access_code ? { access_code: String(meta.access_code) } : {}) }));
