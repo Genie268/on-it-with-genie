@@ -225,7 +225,7 @@ function bkEvForm(e, evs){
     <h4 style="margin-top:14px">Theme</h4>
     ${f("ef-theme","Theme (big headline on the page)",v.theme,'placeholder="e.g. Do scary things" maxlength="80"')}
     ${f("ef-sub","Sub theme",v.subtitle,'placeholder="e.g. Plan 2027 with Genie" maxlength="120"')}
-    ${f("ef-blurb","One line about it",v.blurb,'placeholder="What people walk away with" maxlength="300"')}
+    <label class="bk-lab">What they get (one line, or a heading then one point per line)<textarea class="bk-in" id="ef-blurb" rows="4" maxlength="300" placeholder="In the room you:&#10;Set unmissable goals&#10;Build your mentality">${bkEsc(v.blurb)}</textarea></label>
     <h4 style="margin-top:14px">Tickets (₦, put 0 for free)</h4>
     <div class="bk-grid2">${f("ef-pon","In the room",v.p_on,'type="number" min="0" step="500"')}${f("ef-poff","Online (0 = no online option)",v.p_off,'type="number" min="0" step="500"')}</div>
     ${f("ef-link","Online join link (sent to online ticket holders)",v.link,'placeholder="e.g. https://meet.google.com/..." maxlength="300"')}

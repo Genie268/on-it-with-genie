@@ -355,6 +355,10 @@ p{margin:0}
 .ev-strip .t em{display:block;font-style:normal;font-weight:500;text-transform:none;font-size:12.5px;color:#b9b6ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev-strip .go{flex:none;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#0F0F10;background:#F4F2EC;border-radius:999px;padding:8px 11px;white-space:nowrap}
 .ev-strip .go svg{width:14px;height:14px}
+.ev-lab{margin:16px 0 8px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#6A6862}
+.ev-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ev-list li{position:relative;padding-left:22px;font-size:16.5px;font-weight:700;line-height:1.35;color:#0F0F10}
+.ev-list li::before{content:"";position:absolute;left:0;top:.42em;width:10px;height:10px;background:#D7401C}
 .ev-hero{background:#E8E3DA;color:#0F0F10;border-radius:var(--r-lg);padding:22px;overflow:hidden;container-type:inline-size}
 .ev-top{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;padding-bottom:10px;border-bottom:1.5px solid #0F0F10}
 .ev-word{font-family:"Anton",var(--display);font-weight:800;font-size:clamp(48px,27cqw,150px);line-height:.9;letter-spacing:-.01em;margin-top:12px;white-space:nowrap}
@@ -748,6 +752,13 @@ const backLink = (to="home", text="All services") => `<a class="back" href="#${t
 /* ---------- Booking state ---------- */
 const B = { service:null, mode:"new", data:null, date:null, month:null, slot:null, hours:1, len:60, step:"time", poll:null, busy:false };
 
+/* event blurb from Admin: one line = a paragraph; several lines = first line as a label, the rest as a list */
+function evBlurb(b){
+  const lines = String(b||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length) return `<p class="ev-p">Bring the one goal you keep pushing to next week. Leave with your next step and a room of people who will ask you about it.</p>`;
+  if(lines.length === 1) return `<p class="ev-p">${esc(lines[0])}</p>`;
+  return `<p class="ev-lab">${esc(lines[0])}</p><ul class="ev-list">${lines.slice(1).map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`;
+}
 /* ---------- Views ---------- */
 const views = {
 home(){ const h = lagosNow().getHours(); const evBlock = `<div class="sec-head"><h2>Upcoming event</h2></div>
@@ -906,7 +917,7 @@ ${backLink()}
       </figure>
       <div>
         ${e.theme ? `<h1 class="ev-h">${esc(e.theme)}${e.subtitle?` <em>${esc(e.subtitle)}</em>`:""}</h1>
-        <p class="ev-p">${esc(e.blurb || "Bring the one goal you keep pushing to next week. Leave with your next step and a room of people who will ask you about it.")}</p>`
+        ${evBlurb(e.blurb)}`
         : `<h1 class="ev-h">You know what to do. <em>So why haven't you?</em></h1>
         <p class="ev-p">Bring the one goal you keep pushing to next week. Leave with your next step and a room of people who will ask you about it.</p>`}
       </div>
