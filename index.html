@@ -365,6 +365,13 @@ p{margin:0}
 .ev-word span{display:flex;align-items:center;gap:12px;font-size:clamp(20px,8.5cqw,46px);color:#D7401C;line-height:1;margin-top:4px}
 .ev-word i{flex:1;height:5px;background:#D7401C;border-radius:2px}
 .ev-body{display:grid;gap:18px;margin-top:20px}
+.ev-theme{font-family:"Anton",var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(46px,17.5cqw,112px);line-height:.9;letter-spacing:-.005em;margin:16px 0 0;text-wrap:balance}
+.ev-sub{display:flex;align-items:center;gap:12px;margin:12px 0 0;font-family:"Anton",var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(18px,6cqw,32px);line-height:1;color:#D7401C}
+.ev-sub i{width:36px;height:4px;background:#D7401C;border-radius:2px;flex:none}
+.ev-body .ev-lab:first-child{margin-top:4px}
+.ev-body.themed>div{order:-1}
+.ev-top span{white-space:nowrap}
+
 .ev-photo{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 30%;border-radius:14px}
 .ev-h{font-family:"Anton",var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(30px,8vw,44px);line-height:1.02;letter-spacing:0;margin:0}
 .ev-h em{font-style:normal;color:#D7401C;display:block}
@@ -908,16 +915,18 @@ event(){ const e=CONFIG.event; return `
 ${backLink()}
 <div class="detail ev">
   <section class="ev-hero">
-    <div class="ev-top"><span>Session ${esc(e.session)}</span><span>In person · Abuja</span></div>
-    <div class="ev-word">FORWARD<span><i></i>WITH GENIE</span></div>
-    <div class="ev-body">
+    ${e.theme ? `<div class="ev-top"><span>Forward with Genie</span><span>Session ${esc(e.session)}</span></div>
+    <h1 class="ev-theme">${esc(e.theme)}</h1>
+    ${e.subtitle ? `<p class="ev-sub"><i></i>${esc(e.subtitle)}</p>` : ""}`
+    : `<div class="ev-top"><span>Session ${esc(e.session)}</span><span>In person · Abuja</span></div>
+    <div class="ev-word">FORWARD<span><i></i>WITH GENIE</span></div>`}
+    <div class="ev-body${e.theme ? " themed" : ""}">
       <figure class="ev-fig">
         <img class="ev-photo" src="${e.photo}" alt="Genie teaching at a whiteboard">
         <figcaption class="ev-say"><span class="ev-qm" aria-hidden="true">&ldquo;</span>You are living in a different world than you were born into. To succeed, you must become a different person than you were born to be.<b>Genie</b></figcaption>
       </figure>
       <div>
-        ${e.theme ? `<h1 class="ev-h">${esc(e.theme)}${e.subtitle?` <em>${esc(e.subtitle)}</em>`:""}</h1>
-        ${evBlurb(e.blurb)}`
+        ${e.theme ? evBlurb(e.blurb)
         : `<h1 class="ev-h">You know what to do. <em>So why haven't you?</em></h1>
         <p class="ev-p">Bring the one goal you keep pushing to next week. Leave with your next step and a room of people who will ask you about it.</p>`}
       </div>
