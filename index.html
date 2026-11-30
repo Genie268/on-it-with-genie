@@ -349,6 +349,11 @@ p{margin:0}
 .sumc-edit{position:absolute;top:10px;right:10px;border:0;background:none;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;color:var(--ink)}
 .dh-art{margin:-10px -6px 6px;line-height:0;max-width:360px}
 .dh-art svg{width:100%;height:auto}
+.by-wrap{position:relative}
+.by-list{position:absolute;left:0;right:0;top:calc(100% - 4px);z-index:20;list-style:none;margin:0;padding:6px;background:var(--surface,#fff);border:1.5px solid var(--ink,#0F0F10);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.12);max-height:280px;overflow:auto}
+.by-list li{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;min-height:44px}
+.by-list li[aria-selected="true"],.by-list li:hover{background:#F0EDE6}
+.by-ic{width:28px;height:28px;border-radius:50%;background:#0F0F10;color:#fff;display:grid;place-items:center;font-size:12.5px;font-weight:800;flex:none;text-transform:uppercase}
 .ev-strip{display:flex;align-items:center;gap:12px;background:#0F0F10;color:#fff;border-radius:16px;padding:10px 12px 10px 10px;margin:0 0 12px;text-decoration:none;border:1px solid #2a2a2c}
 .ev-strip .d{background:#D7401C;color:#fff;font-weight:800;font-size:12.5px;line-height:1.15;border-radius:10px;padding:7px 9px;white-space:nowrap;flex:none}
 .ev-strip .t{flex:1;min-width:0;font-weight:800;font-size:15px;line-height:1.2;text-transform:uppercase;letter-spacing:.01em;overflow:hidden}
@@ -760,6 +765,42 @@ const backLink = (to="home", text="All services") => `<a class="back" href="#${t
 /* ---------- Booking state ---------- */
 const B = { service:null, mode:"new", data:null, date:null, month:null, slot:null, hours:1, len:60, step:"time", poll:null, busy:false };
 
+/* "Who invited you?": searches past attendees and squad members (first name + initial), plus where they saw it */
+const BY_SOURCES = ["TikTok","Instagram","WhatsApp status","Genie's podcast","A friend"];
+function byPicker(inp, list){
+  if(!inp || !list) return;
+  let items = [], idx = -1, timer = 0, seq = 0;
+  const close = ()=>{ list.hidden = true; inp.setAttribute("aria-expanded","false"); idx = -1; };
+  const draw = ()=>{
+    if(!items.length){ close(); return; }
+    list.innerHTML = items.map((x,i)=>`<li role="option" id="by-o${i}" aria-selected="${i===idx}" data-i="${i}"><span class="by-ic">${x.src ? "@" : x.label.charAt(0)}</span>${esc(x.label)}</li>`).join("");
+    list.hidden = false; inp.setAttribute("aria-expanded","true");
+    if(idx >= 0) inp.setAttribute("aria-activedescendant","by-o"+idx); else inp.removeAttribute("aria-activedescendant");
+  };
+  const pick = i => { const x = items[i]; if(!x) return; inp.value = x.label; close(); };
+  const search = async ()=>{
+    const q = inp.value.trim(), my = ++seq;
+    const src = BY_SOURCES.filter(x => q && x.toLowerCase().includes(q.toLowerCase())).map(label=>({ label, src:true }));
+    let ppl = [];
+    if(q.length >= 2){
+      try{ const r = await fetch(`${SB}/rest/v1/rpc/inviter_search`, { method:"POST", headers:{ apikey:ANON, Authorization:"Bearer "+ANON, "Content-Type":"application/json" }, body: JSON.stringify({ q }) }); const j = await r.json(); if(Array.isArray(j)) ppl = j.map(label=>({ label })); }catch(_){}
+    }
+    if(my !== seq) return;
+    items = ppl.concat(src).slice(0, 8); idx = -1;
+    draw();
+  };
+  inp.addEventListener("input", ()=>{ clearTimeout(timer); timer = setTimeout(search, 160); });
+  inp.addEventListener("focus", ()=>{ if(!inp.value.trim()){ items = BY_SOURCES.map(label=>({ label, src:true })); idx = -1; draw(); } });
+  inp.addEventListener("keydown", e=>{
+    if(list.hidden) return;
+    if(e.key === "ArrowDown"){ e.preventDefault(); idx = Math.min(items.length-1, idx+1); draw(); }
+    else if(e.key === "ArrowUp"){ e.preventDefault(); idx = Math.max(0, idx-1); draw(); }
+    else if(e.key === "Enter" && idx >= 0){ e.preventDefault(); pick(idx); }
+    else if(e.key === "Escape"){ close(); }
+  });
+  list.addEventListener("mousedown", e=>{ const li = e.target.closest("li"); if(li){ e.preventDefault(); pick(+li.dataset.i); } });
+  inp.addEventListener("blur", ()=>setTimeout(close, 120));
+}
 /* event blurb from Admin: one line = a paragraph; several lines = first line as a label, the rest as a list */
 function evBlurb(b){
   const lines = String(b||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
@@ -1600,12 +1641,13 @@ async function startEvent(){
       <div class="field"><label for="ev-name">Your name</label><input id="ev-name" autocomplete="name" required></div>
       <div class="field"><label for="ev-email">Email <em>(your pass goes here)</em></label><input id="ev-email" type="email" inputmode="email" autocomplete="email" required></div>
       <div class="field"><label for="ev-phone">WhatsApp number</label><input id="ev-phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
-      <div class="field"><label for="ev-goal">The goal you're bringing <em>(optional)</em></label><textarea id="ev-goal" maxlength="300" rows="2" placeholder="e.g. Finish my CV and apply to 5 jobs by 31 January">${esc(goalTestLine())}</textarea><p class="hint" style="margin-top:6px" id="ev-goal-hint">Type it and you'll see how strong it is.</p></div>
-      ${evRef() ? `<p class="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field"><label for="ev-by">Who invited you? <em>(optional)</em></label><input id="ev-by" maxlength="80" autocomplete="off" placeholder="A friend's name, or where you saw this"></div>`}
+      <div class="field"><label for="ev-goal">The goal you're bringing</label><textarea id="ev-goal" maxlength="300" rows="2" required placeholder="e.g. Finish my CV and apply to 5 jobs by 31 January">${esc(goalTestLine())}</textarea><p class="hint" style="margin-top:6px" id="ev-goal-hint">Type it and you'll see how strong it is.</p></div>
+      ${evRef() ? `<p class="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field by-wrap"><label for="ev-by">Who invited you? <em>(optional)</em></label><input id="ev-by" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ev-by-list" placeholder="Start typing a name, or where you saw this"><ul class="by-list" id="ev-by-list" role="listbox" hidden></ul></div>`}
       <div class="err" id="ev-err" hidden></div>
       <button class="btn btn-ink btn-block" type="submit" id="ev-sub">${btnLabel()}</button>
       ${paidEv ? `<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>` : ""}
     </form>`;
+  byPicker($("#ev-by"), $("#ev-by-list"));
   if(window.GoalMeter){ const gi = $("#ev-goal"); GoalMeter.attach(gi, { source:"event" }); const h = $("#ev-goal-hint"); const sync = ()=>{ if(h) h.hidden = !!gi.value.trim(); }; gi.addEventListener("input", sync); sync(); }
   el.querySelectorAll("#ev-modes .opt").forEach(b=>b.addEventListener("click", ()=>{
     mode = b.dataset.mode; el.querySelectorAll("#ev-modes .opt").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
@@ -1625,6 +1667,7 @@ async function startEvent(){
     if(!body.name) return show("Add your name.");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)) return show("Check your email address.");
     if(body.phone.replace(/\D/g,"").length < 7) return show("Add your WhatsApp number.");
+    if(body.goal.split(/\s+/).filter(Boolean).length < 2){ $("#ev-goal").focus(); return show("Add the goal you're bringing. That's what the room is for."); }
     err.hidden = true; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> ' + (priceOf(mode) > 0 ? "Opening payment" : "Getting your pass");
     const post = b => fetch(EV_API(), { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(b) }).then(x=>x.json()).catch(()=>({ ok:false }));
     const r = await post(body);
