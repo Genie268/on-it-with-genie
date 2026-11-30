@@ -102,7 +102,7 @@ async function list() {
   const byName: Record<string, number> = {};
   (allFree ?? []).forEach((r: any) => { const k = norm(r.name); if (k) byName[k] = (byName[k] ?? 0) + 1; });
   // event passes (latest event first)
-  const { data: evRows } = await sb.from("event_registrations").select("id,event,name,email,phone,goal,pass_code,checked_in,checked_in_at,released_at,reminded_at,created_at,ref,invited_by,mode,amount,status,paid_at").neq("status", "pending").order("created_at");
+  const { data: evRows } = await sb.from("event_registrations").select("id,event,name,email,phone,goal,pass_code,checked_in,checked_in_at,released_at,reminded_at,created_at,ref,invited_by,mode,amount,status,paid_at,scary_fear,scary_level,scary_proof,scary_by").neq("status", "pending").order("created_at");
   const { data: capRow } = await sb.from("private_settings").select("value").eq("key", "event_capacity").maybeSingle();
   // squads with their members and check-ins
   const [{ data: sqs }, { data: sqm }, { data: sqc }] = await Promise.all([

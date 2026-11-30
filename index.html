@@ -669,7 +669,7 @@ p{margin:0}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/js/intake.js?v=20261129"></script>
-<script src="/js/goal-meter.js?v=20261130"></script>
+<script src="/js/scary-goal.js?v=20261130"></script>
 <script>
 /* ===== EDIT THESE ===== */
 const CONFIG = {
@@ -1634,6 +1634,7 @@ async function startEvent(){
     ${evFacts()}
     <p class="ev-left" id="ev-left" hidden></p>
     <form id="ev-form" novalidate>
+      <div class="field"><label>Your scary thing</label><div id="ev-scary"></div></div>
       ${twoWays ? `<div class="field"><label>How are you joining?</label><div class="opts" id="ev-modes">
         <button type="button" class="opt" data-mode="onsite" aria-pressed="true"><i class="r"></i><span><b>In the room · ${naira(E.priceOn)}</b><span>${esc(E.place || "Abuja")}. Limited seats.</span></span></button>
         <button type="button" class="opt" data-mode="online" aria-pressed="false"><i class="r"></i><span><b>Online · ${naira(E.priceOff)}</b><span>Join live from anywhere. Link comes by email.</span></span></button>
@@ -1641,14 +1642,13 @@ async function startEvent(){
       <div class="field"><label for="ev-name">Your name</label><input id="ev-name" autocomplete="name" required></div>
       <div class="field"><label for="ev-email">Email <em>(your pass goes here)</em></label><input id="ev-email" type="email" inputmode="email" autocomplete="email" required></div>
       <div class="field"><label for="ev-phone">WhatsApp number</label><input id="ev-phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
-      <div class="field"><label for="ev-goal">The goal you're bringing</label><textarea id="ev-goal" maxlength="300" rows="2" required placeholder="e.g. Finish my CV and apply to 5 jobs by 31 January">${esc(goalTestLine())}</textarea><p class="hint" style="margin-top:6px" id="ev-goal-hint">Type it and you'll see how strong it is.</p></div>
       ${evRef() ? `<p class="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field by-wrap"><label for="ev-by">Who invited you? <em>(optional)</em></label><input id="ev-by" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ev-by-list" placeholder="Start typing a name, or where you saw this"><ul class="by-list" id="ev-by-list" role="listbox" hidden></ul></div>`}
       <div class="err" id="ev-err" hidden></div>
       <button class="btn btn-ink btn-block" type="submit" id="ev-sub">${btnLabel()}</button>
       ${paidEv ? `<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>` : ""}
     </form>`;
   byPicker($("#ev-by"), $("#ev-by-list"));
-  if(window.GoalMeter){ const gi = $("#ev-goal"); GoalMeter.attach(gi, { source:"event" }); const h = $("#ev-goal-hint"); const sync = ()=>{ if(h) h.hidden = !!gi.value.trim(); }; gi.addEventListener("input", sync); sync(); }
+  const sg = window.ScaryGoal ? ScaryGoal.mount($("#ev-scary"), { prefill: goalTestLine(), eventStart: E.start, eventDate: new Date(E.start).toLocaleDateString("en-GB",{ day:"numeric", month:"long", timeZone:"Africa/Lagos" }), eventLine: `Forward with Genie · ${E.short || ""}${E.place ? " · " + E.place : ""}` }) : null;
   el.querySelectorAll("#ev-modes .opt").forEach(b=>b.addEventListener("click", ()=>{
     mode = b.dataset.mode; el.querySelectorAll("#ev-modes .opt").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
     const s = $("#ev-sub"); if(s && !s.disabled) s.textContent = btnLabel();
@@ -1662,16 +1662,16 @@ async function startEvent(){
   $("#ev-form").addEventListener("submit", async ev=>{
     ev.preventDefault();
     const v = id => $("#"+id).value.trim(), err = $("#ev-err"), btn = $("#ev-sub");
-    const body = { action:"register", event:CONFIG.event.code, mode, name:v("ev-name"), email:v("ev-email"), phone:v("ev-phone"), goal:v("ev-goal"), ref:evRef(), invited_by:$("#ev-by") ? v("ev-by") : "" };
+    const body = { action:"register", event:CONFIG.event.code, mode, name:v("ev-name"), email:v("ev-email"), phone:v("ev-phone"), goal: sg ? sg.value().goal : "", scary: sg ? sg.value() : null, ref:evRef(), invited_by:$("#ev-by") ? v("ev-by") : "" };
     const show = m => { err.textContent = m; err.hidden = false; };
     if(!body.name) return show("Add your name.");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)) return show("Check your email address.");
     if(body.phone.replace(/\D/g,"").length < 7) return show("Add your WhatsApp number.");
-    if(body.goal.split(/\s+/).filter(Boolean).length < 2){ $("#ev-goal").focus(); return show("Add the goal you're bringing. That's what the room is for."); }
+    if(sg && !sg.done()){ sg.focus(); return show("Lock in your scary thing first. That's what the room is for."); }
     err.hidden = true; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> ' + (priceOf(mode) > 0 ? "Opening payment" : "Getting your pass");
     const post = b => fetch(EV_API(), { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(b) }).then(x=>x.json()).catch(()=>({ ok:false }));
     const r = await post(body);
-    const done = (x) => { const p = { code:x.pass.code, name:x.pass.name, mode:x.pass.mode||mode }; evSave(p); return evPass(el, p, !!x.already); };
+    const done = (x) => { if(sg) sg.clear(); const p = { code:x.pass.code, name:x.pass.name, mode:x.pass.mode||mode }; evSave(p); return evPass(el, p, !!x.already); };
     const reset = () => { btn.disabled = false; btn.textContent = btnLabel(); };
     if(r.ok && r.pass) return done(r);
     if(r.ok && r.pay){

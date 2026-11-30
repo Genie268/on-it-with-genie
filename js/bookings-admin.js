@@ -262,6 +262,11 @@ function bkEvent(d){
     ${(()=>{ const by={}; live.forEach(r=>{ const k=bkVia(r)||"Not said"; by[k]=(by[k]||0)+1; });
       const list=Object.entries(by).sort((a,b)=>(a[0]==="Not said")-(b[0]==="Not said")||b[1]-a[1]);
       return `<div class="bk-evby"><span>Invited by</span>${list.map(([k,n])=>`<b class="${k==="Not said"?"ns":""}">${bkEsc(k)} <i>${n}</i></b>`).join("")}</div>`; })()}
+    ${(()=>{ const f = live.filter(r=>r.scary_fear); if(!f.length) return "";
+      const by={}; f.forEach(r=>{ by[r.scary_fear]=(by[r.scary_fear]||0)+1; });
+      const lv = live.filter(r=>r.scary_level), avg = lv.length ? (lv.reduce((t,r)=>t+r.scary_level,0)/lv.length).toFixed(1) : null;
+      const list = Object.entries(by).sort((a,b)=>b[1]-a[1]);
+      return `<div class="bk-evby"><span>Scared of</span>${list.map(([k,n])=>`<b>${bkEsc(k)} <i>${Math.round(n*100/f.length)}%</i></b>`).join("")}${avg?`<b>Avg fear <i>${avg}/10</i></b>`:""}</div>`; })()}
     <input class="bk-in bk-evq" id="bk-evq" type="search" placeholder="Search name or pass code" value="${bkEsc(BK.evq||"")}" oninput="BK.evq=this.value;bkEvList()" autocomplete="off">
     <div id="bk-evlist">${bkEvListHTML()}</div>
     <div class="bk-card" style="margin-top:18px"><h4>How the emails go</h4>
@@ -277,7 +282,7 @@ function bkEvListHTML(){
     return `<div class="bk-row bk-evrow${r.released_at?" cx":""}${r.checked_in?" in":""}">
       <div class="bk-top"><div><div class="bk-name" style="font-size:16px;margin:0">${bkEsc(r.name)}</div><div class="bk-code">${bkEsc(r.pass_code)}${r.mode==="online"?` <span class="bk-via">ONLINE</span>`:""}${r.amount?` <span class="bk-via">paid ₦${Number(r.amount).toLocaleString("en-NG")}</span>`:""}${bkVia(r)?` <span class="bk-via">via ${bkEsc(bkVia(r))}</span>`:""}</div></div>
         ${r.released_at?`<span class="bk-tag grey">Freed seat</span>`:`<button class="bk-evbtn${r.checked_in?" on":""}" onclick="bkCheckin('${r.id}',${!r.checked_in})">${r.checked_in?"✓ Arrived":"Arrived"}</button>`}</div>
-      ${r.goal?`<div class="bk-note">"${bkEsc(r.goal)}"</div>`:""}
+      ${r.goal?`<div class="bk-note"><b>${bkEsc(r.goal)}</b>${r.scary_proof?`<br>Done when: ${bkEsc(r.scary_proof)}${r.scary_by?` · by ${bkEsc(r.scary_by)}`:""}`:""}${r.scary_fear?`<br>Scared of: ${bkEsc(r.scary_fear)}${r.scary_level?` · ${r.scary_level}/10`:""}`:""}</div>`:""}
       <div class="bk-meta">${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(r.phone)}</a>`:bkEsc(r.phone||"")}<span>${bkEsc(r.email)}</span></div>
     </div>`;
   }).join("");
