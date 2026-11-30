@@ -664,6 +664,7 @@ p{margin:0}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/js/intake.js?v=20261129"></script>
+<script src="/js/goal-meter.js?v=20261130"></script>
 <script>
 /* ===== EDIT THESE ===== */
 const CONFIG = {
@@ -1599,12 +1600,13 @@ async function startEvent(){
       <div class="field"><label for="ev-name">Your name</label><input id="ev-name" autocomplete="name" required></div>
       <div class="field"><label for="ev-email">Email <em>(your pass goes here)</em></label><input id="ev-email" type="email" inputmode="email" autocomplete="email" required></div>
       <div class="field"><label for="ev-phone">WhatsApp number</label><input id="ev-phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
-      <div class="field"><label for="ev-goal">The goal you're bringing <em>(optional)</em></label><input id="ev-goal" maxlength="300" placeholder="e.g. Finish my CV and apply to 5 jobs" value="${esc(goalTestLine())}"><p class="hint" style="margin-top:6px">Not sure it's solid? <a href="/goal?from=event" style="text-decoration:underline;font-weight:600">Test it in 2 minutes</a>.</p></div>
+      <div class="field"><label for="ev-goal">The goal you're bringing <em>(optional)</em></label><textarea id="ev-goal" maxlength="300" rows="2" placeholder="e.g. Finish my CV and apply to 5 jobs by 31 January">${esc(goalTestLine())}</textarea><p class="hint" style="margin-top:6px" id="ev-goal-hint">Type it and you'll see how strong it is.</p></div>
       ${evRef() ? `<p class="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field"><label for="ev-by">Who invited you? <em>(optional)</em></label><input id="ev-by" maxlength="80" autocomplete="off" placeholder="A friend's name, or where you saw this"></div>`}
       <div class="err" id="ev-err" hidden></div>
       <button class="btn btn-ink btn-block" type="submit" id="ev-sub">${btnLabel()}</button>
       ${paidEv ? `<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>` : ""}
     </form>`;
+  if(window.GoalMeter){ const gi = $("#ev-goal"); GoalMeter.attach(gi, { source:"event" }); const h = $("#ev-goal-hint"); const sync = ()=>{ if(h) h.hidden = !!gi.value.trim(); }; gi.addEventListener("input", sync); sync(); }
   el.querySelectorAll("#ev-modes .opt").forEach(b=>b.addEventListener("click", ()=>{
     mode = b.dataset.mode; el.querySelectorAll("#ev-modes .opt").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
     const s = $("#ev-sub"); if(s && !s.disabled) s.textContent = btnLabel();
