@@ -192,6 +192,26 @@
       "destination": "/index.html"
     },
     {
+      "source": "/Event",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/Events",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/event/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/event",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/events/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/book",
       "destination": "/index.html"
     },

@@ -2488,7 +2488,7 @@ function reveal(){
   $("#app").querySelectorAll(".board .tile").forEach((t,i)=>t.style.setProperty("--i", i));
 }
 function route(){
-  let key = (location.hash || (/^\/events\/?$/.test(location.pathname) ? "#event" : "#home")).slice(1);
+  let key = (location.hash || (/^\/events?\/?$/i.test(location.pathname) ? "#event" : "#home")).slice(1);
   const scrollToServices = key === "services";
   if(scrollToServices) key = "home";
   if(key==="accountability"){ location.replace("/app"); return; }
@@ -2520,7 +2520,7 @@ else {
   // admin changed an event or the intake: redraw if nobody is typing
   window.addEventListener("site-config", ()=>{ applySite(); if(!booted) return boot();
     const k = (location.hash||"#home").slice(1), typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
-    if(!typing && ["home","event","services",""].includes(k) || (!typing && /^\/events\/?$/.test(location.pathname))) route(); });
+    if(!typing && ["home","event","services",""].includes(k) || (!typing && /^\/events?\/?$/i.test(location.pathname))) route(); });
 }
 /* Warm up the calendars in the background so booking pages open instantly */
 setTimeout(()=>{ prefetch("free_call"); prefetch("mentorship", 60); }, 900);
