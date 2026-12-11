@@ -708,7 +708,8 @@ function applySite(){
     place: pick.venue_short || pick.venue || "", address: pick.address || "", maps: pick.maps || "",
     start: pick.starts_at, end: pick.ends_at, open: pick.registration_open !== false, capacity: pick.capacity,
     theme: pick.theme || "", subtitle: pick.subtitle || "", blurb: pick.blurb || "",
-    priceOn: Math.max(0, +pick.price_onsite || 0), priceOff: Math.max(0, +pick.price_online || 0) });
+    priceOn: Math.max(0, +pick.price_onsite || 0), priceOff: Math.max(0, +pick.price_online || 0),
+    onlineTime: pick.online_start && pick.online_end ? (()=>{ const day = st.toLocaleDateString("en-CA",{ timeZone:"Africa/Lagos" }), a = new Date(`${day}T${pick.online_start}:00+01:00`), b = new Date(`${day}T${pick.online_end}:00+01:00`); return { range:`${t(a)} to ${t(b)}`, mins: Math.round((b-a)/60000) }; })() : null });
   CONFIG.nextEvent = up[0] ? { session: up[0].session, when: CONFIG.event.short } : null;
 }
 applySite();
@@ -1637,7 +1638,7 @@ async function startEvent(){
       <div class="field"><label>Your scary thing</label><div id="ev-scary"></div></div>
       ${twoWays ? `<div class="field"><label>How are you joining?</label><div class="opts" id="ev-modes">
         <button type="button" class="opt" data-mode="onsite" aria-pressed="true"><i class="r"></i><span><b>In the room · ${naira(E.priceOn)}</b><span>${esc(E.place || "Abuja")}. Limited seats.</span></span></button>
-        <button type="button" class="opt" data-mode="online" aria-pressed="false"><i class="r"></i><span><b>Online · ${naira(E.priceOff)}</b><span>Join live from anywhere. Link comes by email.</span></span></button>
+        <button type="button" class="opt" data-mode="online" aria-pressed="false"><i class="r"></i><span><b>Online · ${naira(E.priceOff)}</b><span>${E.onlineTime ? `${E.onlineTime.mins === 60 ? "1 hour" : E.onlineTime.mins + " minutes"} live, ${E.onlineTime.range}. You can speak, not just watch.` : "Join live from anywhere. You can speak, not just watch."} Link comes by email.</span></span></button>
       </div></div>` : ""}
       <div class="field"><label for="ev-name">Your name</label><input id="ev-name" autocomplete="name" required></div>
       <div class="field"><label for="ev-email">Email <em>(your pass goes here)</em></label><input id="ev-email" type="email" inputmode="email" autocomplete="email" required></div>

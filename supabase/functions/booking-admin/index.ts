@@ -18,7 +18,7 @@
  *   squad_allow_revision {member_id}      Let a squad member change their goal once (e.g. after a check-in call). Emails them.
  *   free_calls    {open}                  Close free clarity sessions (all free_call hours off, remembered) or reopen them
  *   event_save    {code?, session, title?, date, start, end, venue?, venue_short?, address?, maps?, capacity, registration_open, published?,
- *                  theme?, subtitle?, blurb?, price_onsite?, price_online?, online_link?}  (₦; 0 = free)
+ *                  theme?, subtitle?, blurb?, price_onsite?, price_online?, online_link?, online_start?, online_end?}  (₦; 0 = free)
  *                                         Create or edit a Forward with Genie session (no code = new one)
  *   intake_save   {open, closes?, next_opens?, cap?}   15-day challenge sign-ups switch
  */
@@ -242,6 +242,11 @@ async function eventSave(p: P) {
   if ("subtitle" in p) row.subtitle = clean(p.subtitle, 120) || null;
   if ("blurb" in p) row.blurb = clean(p.blurb, 300) || null;
   if ("online_link" in p) { const l = clean(p.online_link, 300); if (l && !/^https?:\/\//.test(l)) return { ok: false, error: "The online link must start with https://" }; row.online_link = l || null; }
+  if ("online_start" in p || "online_end" in p) {
+    const os = clean(p.online_start, 5), oe = clean(p.online_end, 5);
+    if ((os || oe) && (!isTime(os) || !isTime(oe) || oe <= os)) return { ok: false, error: "Check the online start and end times" };
+    row.online_start = os || null; row.online_end = oe || null;
+  }
   for (const k of ["price_onsite", "price_online"]) if (k in p) { const n = Math.round(Number(p[k]) || 0); if (n < 0 || n > 10_000_000) return { ok: false, error: "Check the ticket prices" }; row[k] = n; }
   const code = clean(p.code, 20);
   if (code) {

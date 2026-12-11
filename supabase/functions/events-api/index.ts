@@ -32,7 +32,7 @@ const FROM = "Genie <genie@eugeneobo.com>";
 const SITE = "https://eugeneobo.com";
 const PAYSTACK = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
 
-type Ev = { code: string; title: string; session: string; start: string; end: string; when: string; short: string; time: string; venue: string; venueShort: string; address: string; maps: string; capacity: number; open: boolean; theme: string; subtitle: string; priceOnsite: number; priceOnline: number; onlineLink: string };
+type Ev = { code: string; title: string; session: string; start: string; end: string; when: string; short: string; time: string; venue: string; venueShort: string; address: string; maps: string; capacity: number; open: boolean; theme: string; subtitle: string; priceOnsite: number; priceOnline: number; onlineLink: string; onlineTime: string; onlineStart: string; onlineEnd: string };
 const fmtT = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" }).replace(" ", "").toLowerCase();
 function toEv(r: any): Ev {
   const st = new Date(r.starts_at), en = new Date(r.ends_at);
@@ -42,7 +42,14 @@ function toEv(r: any): Ev {
     when: `${d({ weekday: "long", day: "numeric", month: "long" })}, ${time}`, short: d({ weekday: "short", day: "numeric", month: "short" }).replace(",", ""), time,
     venue: r.venue || r.venue_short || "Venue to be announced", venueShort: r.venue_short || r.venue || "Abuja", address: r.address || "Abuja", maps: r.maps || "",
     capacity: Number(r.capacity) > 0 ? Number(r.capacity) : 15, open: r.registration_open !== false,
-    theme: r.theme || "", subtitle: r.subtitle || "", priceOnsite: Math.max(0, Number(r.price_onsite) || 0), priceOnline: Math.max(0, Number(r.price_online) || 0), onlineLink: r.online_link || "" };
+    theme: r.theme || "", subtitle: r.subtitle || "", priceOnsite: Math.max(0, Number(r.price_onsite) || 0), priceOnline: Math.max(0, Number(r.price_online) || 0), onlineLink: r.online_link || "", ...onlineWin(r, st, time) };
+}
+/* the hour online people join (online_start/online_end "HH:MM" Lagos); falls back to the whole session */
+function onlineWin(r: any, st: Date, time: string) {
+  if (!r.online_start || !r.online_end) return { onlineTime: time, onlineStart: st.toISOString(), onlineEnd: new Date(r.ends_at).toISOString() };
+  const day = st.toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+  const a = new Date(`${day}T${r.online_start}:00+01:00`), b = new Date(`${day}T${r.online_end}:00+01:00`);
+  return { onlineTime: `${fmtT(a)} to ${fmtT(b)}`, onlineStart: a.toISOString(), onlineEnd: b.toISOString() };
 }
 async function loadEvents(): Promise<Record<string, Ev>> {
   const { data } = await sb.from("events").select("*").eq("published", true).order("starts_at");
@@ -195,8 +202,8 @@ async function cron(req: Request) {
         await sb.from("event_registrations").update({ reminded_at: new Date().toISOString() }).eq("id", r.id);
         if (Date.parse(r.created_at) >= remindAt) continue; // signed up after 6pm, their pass email is fresh
         if (r.mode === "online") {
-          await sendEmail(r.email, `Tomorrow: ${e.title}, ${e.time.split(" ")[0]} (online)`,
-            `Hi ${first(r.name)},\n\nSee you online tomorrow.\n\n${e.when}\n\n${e.onlineLink ? `Join here: ${e.onlineLink}` : "Your join link comes to this email before we start."}\nJoin 5 minutes early so we start on time.\n\nBring the one goal you keep pushing to next week${r.goal ? ` ("${r.goal}")` : ""}.\n\nGenie`);
+          await sendEmail(r.email, `Tomorrow: ${e.title}, ${e.onlineTime.split(" ")[0]} (online)`,
+            `Hi ${first(r.name)},\n\nSee you online tomorrow.\n\n${e.when.split(",").slice(0, 2).join(",")}, ${e.onlineTime} (online${/meet\.google/.test(e.onlineLink) ? ", on Google Meet" : /zoom\./.test(e.onlineLink) ? ", on Zoom" : ""})\n\n${e.onlineLink ? `Join here: ${e.onlineLink}\nUse the email you bought your ticket with, so you get straight in.` : "Your join link comes to this email before we start."}\nJoin at ${e.onlineTime.split(" ")[0]}, not before. We start on time.\n\nBring the one goal you keep pushing to next week${r.goal ? ` ("${r.goal}")` : ""}.\n\nGenie`);
           done.reminded++; continue;
         }
         let pdf: { filename: string; content: string }[] = [];
@@ -244,8 +251,8 @@ async function deliver(e: Ev, row: any) {
     : "Bring the one goal you keep pushing to next week.";
   if (online) {
     await sendEmail(email, `You're in (online): ${e.title}, ${e.when.split(",")[0]}`,
-      `Hi ${first(name)},\n\nYou're in. You're joining online.\n\n${e.title} · Session ${e.session}\n${topic}${e.when}\n\nTicket: ${row.pass_code}${paid ? ` · Paid ₦${row.amount.toLocaleString("en-NG")}` : ""}\n${e.onlineLink ? `Join here: ${e.onlineLink}` : "Your join link comes to this email before we start."}\n\n${goalLine}\n\nGenie`,
-      ics(e, row.pass_code));
+      `Hi ${first(name)},\n\nYou're in. You're joining online.\n\n${e.title} · Session ${e.session}\n${topic}${e.when.split(",").slice(0, 2).join(",")}, ${e.onlineTime} (online)\n\nTicket: ${row.pass_code}${paid ? ` · Paid ₦${row.amount.toLocaleString("en-NG")}` : ""}\n${e.onlineLink ? `Join here: ${e.onlineLink}\nUse the email you bought your ticket with, so you get straight in.` : "Your join link comes to this email the day before."}\n\n${goalLine}\n\nGenie`,
+      ics({ ...e, start: e.onlineStart, end: e.onlineEnd, venue: "Online", address: e.onlineLink || "Link by email" }, row.pass_code));
   } else {
     let pdf: { filename: string; content: string }[] = [];
     try { pdf = [{ filename: `${row.pass_code}.pdf`, content: b64(await passPdf(e, name, row.pass_code)) }]; } catch (err) { console.error("pdf failed", err); }

@@ -210,8 +210,8 @@ function bkEvManage(d){
 function bkEvForm(e, evs){
   const nextNum = String(Math.max(0, ...evs.map(x=>+x.session||0)) + 1).padStart(2,"0");
   const last = evs[0] || {};
-  const v = e ? { code:e.code, session:e.session, title:e.title, date:bkYMD(e.starts_at), start:bkHM(e.starts_at), end:bkHM(e.ends_at), venue:e.venue||"", venue_short:e.venue_short||"", address:e.address||"", maps:e.maps||"", capacity:e.capacity, open:e.registration_open, published:e.published, theme:e.theme||"", subtitle:e.subtitle||"", blurb:e.blurb||"", p_on:e.price_onsite||0, p_off:e.price_online||0, link:e.online_link||"" }
-    : { code:"", session:nextNum, title:last.title||"Forward with Genie", date:"", start:last.starts_at?bkHM(last.starts_at):"11:00", end:last.ends_at?bkHM(last.ends_at):"12:30", venue:"", venue_short:"", address:"", maps:"", capacity:last.capacity||20, open:false, published:true, theme:"", subtitle:"", blurb:"", p_on:last.price_onsite||0, p_off:last.price_online||0, link:"" };
+  const v = e ? { code:e.code, session:e.session, title:e.title, date:bkYMD(e.starts_at), start:bkHM(e.starts_at), end:bkHM(e.ends_at), venue:e.venue||"", venue_short:e.venue_short||"", address:e.address||"", maps:e.maps||"", capacity:e.capacity, open:e.registration_open, published:e.published, theme:e.theme||"", subtitle:e.subtitle||"", blurb:e.blurb||"", p_on:e.price_onsite||0, p_off:e.price_online||0, link:e.online_link||"", o_st:e.online_start||"", o_en:e.online_end||"" }
+    : { code:"", session:nextNum, title:last.title||"Forward with Genie", date:"", start:last.starts_at?bkHM(last.starts_at):"11:00", end:last.ends_at?bkHM(last.ends_at):"12:30", venue:"", venue_short:"", address:"", maps:"", capacity:last.capacity||20, open:false, published:true, theme:"", subtitle:"", blurb:"", p_on:last.price_onsite||0, p_off:last.price_online||0, link:"", o_st:last.online_start||"", o_en:last.online_end||"" };
   const f = (id, label, val, extra="") => `<label class="bk-lab">${label}<input class="bk-in" id="${id}" value="${bkEsc(val)}" ${extra}></label>`;
   return `<div class="bk-evform">
     <h4 style="margin-top:6px">${e ? `Edit Session ${bkEsc(e.session)}` : "New session"}</h4>
@@ -228,6 +228,8 @@ function bkEvForm(e, evs){
     <label class="bk-lab">What they get (one line, or a heading then one point per line)<textarea class="bk-in" id="ef-blurb" rows="4" maxlength="300" placeholder="In the room you:&#10;Set unmissable goals&#10;Build your mentality">${bkEsc(v.blurb)}</textarea></label>
     <h4 style="margin-top:14px">Tickets (₦, put 0 for free)</h4>
     <div class="bk-grid2">${f("ef-pon","In the room",v.p_on,'type="number" min="0" step="500"')}${f("ef-poff","Online (0 = no online option)",v.p_off,'type="number" min="0" step="500"')}</div>
+    <div class="bk-grid2">${f("ef-ost","Online part starts",v.o_st,'type="time" step="900"')}${f("ef-oen","Online part ends",v.o_en,'type="time" step="900"')}</div>
+    <p class="h" style="margin:2px 0 8px">The part online people join live. Leave empty if they get the whole session. Shown on the online ticket and in their emails.</p>
     ${f("ef-link","Online join link (sent to online ticket holders)",v.link,'placeholder="e.g. https://meet.google.com/..." maxlength="300"')}
     <label class="bk-check"><input type="checkbox" id="ef-open" ${v.open?"checked":""}> Passes open (people can get a ticket now)</label>
     <label class="bk-check"><input type="checkbox" id="ef-pub" ${v.published?"checked":""}> Show on the website</label>
@@ -239,7 +241,7 @@ async function bkEvSave(code, btn){
   const g = id => (document.getElementById(id)||{}).value || "";
   const body = { code, session:g("ef-session"), title:g("ef-title"), date:g("ef-date"), start:g("ef-start"), end:g("ef-end"), venue_short:g("ef-vs").trim(), venue:g("ef-venue").trim(), address:g("ef-addr").trim(), maps:g("ef-maps").trim(),
     capacity:g("ef-cap"), registration_open:document.getElementById("ef-open").checked, published:document.getElementById("ef-pub").checked,
-    theme:g("ef-theme").trim(), subtitle:g("ef-sub").trim(), blurb:g("ef-blurb").trim(), price_onsite:+g("ef-pon")||0, price_online:+g("ef-poff")||0, online_link:g("ef-link").trim() };
+    theme:g("ef-theme").trim(), subtitle:g("ef-sub").trim(), blurb:g("ef-blurb").trim(), price_onsite:+g("ef-pon")||0, price_online:+g("ef-poff")||0, online_link:g("ef-link").trim(), online_start:g("ef-ost"), online_end:g("ef-oen") };
   btn.disabled = true;
   try{ const r = await bkFetch("event_save", body); BK.evCode = r.code; BK.evEdit = null; showToast("Saved. The website shows it now.","success"); await bkRefresh(); }
   catch(e){ btn.disabled = false; showToast(e.message, "error"); }
