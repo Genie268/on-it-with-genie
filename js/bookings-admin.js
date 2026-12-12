@@ -285,7 +285,7 @@ function bkEvListHTML(){
       <div class="bk-top"><div><div class="bk-name" style="font-size:16px;margin:0">${bkEsc(r.name)}</div><div class="bk-code">${bkEsc(r.pass_code)}${r.mode==="online"?` <span class="bk-via">ONLINE</span>`:""}${r.amount?` <span class="bk-via">paid ₦${Number(r.amount).toLocaleString("en-NG")}</span>`:""}${bkVia(r)?` <span class="bk-via">via ${bkEsc(bkVia(r))}</span>`:""}</div></div>
         ${r.released_at?`<span class="bk-tag grey">Freed seat</span>`:`<button class="bk-evbtn${r.checked_in?" on":""}" onclick="bkCheckin('${r.id}',${!r.checked_in})">${r.checked_in?"✓ Arrived":"Arrived"}</button>`}</div>
       ${r.goal?`<div class="bk-note"><b>${bkEsc(r.goal)}</b>${r.scary_proof?`<br>Done when: ${bkEsc(r.scary_proof)}${r.scary_by?` · by ${bkEsc(r.scary_by)}`:""}`:""}${r.scary_fear?`<br>Scared of: ${bkEsc(r.scary_fear)}${r.scary_level?` · ${r.scary_level}/10`:""}`:""}</div>`:""}
-      <div class="bk-meta">${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(r.phone)}</a>`:bkEsc(r.phone||"")}<span>${bkEsc(r.email)}</span></div>
+      <div class="bk-meta">${r.location?`<span>${bkEsc(r.location)}</span>`:""}${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(r.phone)}</a>`:bkEsc(r.phone||"")}<span>${bkEsc(r.email)}</span></div>
     </div>`;
   }).join("");
 }
