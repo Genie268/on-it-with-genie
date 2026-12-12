@@ -211,7 +211,7 @@ function bkEvForm(e, evs){
   const nextNum = String(Math.max(0, ...evs.map(x=>+x.session||0)) + 1).padStart(2,"0");
   const last = evs[0] || {};
   const v = e ? { code:e.code, session:e.session, title:e.title, date:bkYMD(e.starts_at), start:bkHM(e.starts_at), end:bkHM(e.ends_at), venue:e.venue||"", venue_short:e.venue_short||"", address:e.address||"", maps:e.maps||"", capacity:e.capacity, open:e.registration_open, published:e.published, theme:e.theme||"", subtitle:e.subtitle||"", blurb:e.blurb||"", p_on:e.price_onsite||0, p_off:e.price_online||0, link:e.online_link||"", o_st:e.online_start||"", o_en:e.online_end||"" }
-    : { code:"", session:nextNum, title:last.title||"Forward with Genie", date:"", start:last.starts_at?bkHM(last.starts_at):"11:00", end:last.ends_at?bkHM(last.ends_at):"12:30", venue:"", venue_short:"", address:"", maps:"", capacity:last.capacity||20, open:false, published:true, theme:"", subtitle:"", blurb:"", p_on:last.price_onsite||0, p_off:last.price_online||0, link:"", o_st:last.online_start||"", o_en:last.online_end||"" };
+    : { code:"", session:nextNum, title:last.title||"Forward with Genie", date:"", start:last.starts_at?bkHM(last.starts_at):"11:00", end:last.ends_at?bkHM(last.ends_at):"12:30", venue:"", venue_short:"", address:"", maps:"", capacity:last.capacity||100, open:false, published:true, theme:"", subtitle:"", blurb:"", p_on:last.price_onsite||0, p_off:last.price_online||0, link:"", o_st:last.online_start||"", o_en:last.online_end||"" };
   const f = (id, label, val, extra="") => `<label class="bk-lab">${label}<input class="bk-in" id="${id}" value="${bkEsc(val)}" ${extra}></label>`;
   return `<div class="bk-evform">
     <h4 style="margin-top:6px">${e ? `Edit Session ${bkEsc(e.session)}` : "New session"}</h4>

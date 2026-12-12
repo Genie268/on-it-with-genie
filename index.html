@@ -1658,7 +1658,7 @@ async function startEvent(){
     const l = $("#ev-left"); if(!l || !r || !r.ok) return;
     if(r.full && !twoWays){ return evFull(el); }
     if(r.full){ const on = el.querySelector('#ev-modes [data-mode="onsite"]'); if(on){ on.disabled = true; on.querySelector("b").textContent = "In the room · Full"; el.querySelector('#ev-modes [data-mode="online"]').click(); } return; }
-    if(r.left <= 5){ l.textContent = `Only ${r.left} seat${r.left>1?"s":""} left.`; l.hidden = false; }
+    if(r.left <= 20){ l.textContent = r.left <= 5 ? `Only ${r.left} seat${r.left>1?"s":""} left.` : `${r.left} seats left in the room.`; l.hidden = false; }
   }).catch(()=>{});
   $("#ev-form").addEventListener("submit", async ev=>{
     ev.preventDefault();
