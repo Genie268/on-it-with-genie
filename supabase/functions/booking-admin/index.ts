@@ -20,6 +20,7 @@
  *   event_save    {code?, session, title?, date, start, end, venue?, venue_short?, address?, maps?, capacity, registration_open, published?,
  *                  theme?, subtitle?, blurb?, price_onsite?, price_online?, online_link?, online_start?, online_end?}  (₦; 0 = free)
  *                                         Create or edit a Forward with Genie session (no code = new one)
+ *   request_close {id}                   Close a sponsored-seat request without giving a seat (no email)
  *   intake_save   {open, closes?, next_opens?, cap?}   15-day challenge sign-ups switch
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -102,7 +103,11 @@ async function list() {
   const byName: Record<string, number> = {};
   (allFree ?? []).forEach((r: any) => { const k = norm(r.name); if (k) byName[k] = (byName[k] ?? 0) + 1; });
   // event passes (latest event first)
-  const { data: evRows } = await sb.from("event_registrations").select("id,event,name,email,phone,location,goal,pass_code,checked_in,checked_in_at,released_at,reminded_at,created_at,ref,invited_by,mode,amount,status,paid_at,scary_fear,scary_level,scary_proof,scary_by").neq("status", "pending").order("created_at");
+  const { data: evRows } = await sb.from("event_registrations").select("id,event,name,email,phone,location,sponsored,goal,pass_code,checked_in,checked_in_at,released_at,reminded_at,created_at,ref,invited_by,mode,amount,status,paid_at,scary_fear,scary_level,scary_proof,scary_by").neq("status", "pending").order("created_at");
+  const [{ data: spons }, { data: seatReqs }] = await Promise.all([
+    sb.from("event_sponsorships").select("id,event,name,email,phone,location,seats,amount,paid_at,registration_id").eq("status", "confirmed").order("paid_at", { ascending: false }),
+    sb.from("sponsor_requests").select("id,event,name,email,phone,location,reason,status,created_at").order("created_at"),
+  ]);
   const { data: capRow } = await sb.from("private_settings").select("value").eq("key", "event_capacity").maybeSingle();
   // squads with their members and check-ins
   const [{ data: sqs }, { data: sqm }, { data: sqc }] = await Promise.all([
@@ -127,6 +132,8 @@ async function list() {
     ok: true,
     now: new Date().toISOString(),
     event_regs: evRows ?? [],
+    sponsorships: spons ?? [],
+    seat_requests: seatReqs ?? [],
     event_capacity: Number(capRow?.value) || 15,
     bookings: (bookings ?? []).map((b: any) => {
       const t = Date.parse(b.starts_at);
@@ -258,6 +265,10 @@ async function eventSave(p: P) {
   if (error) return { ok: false, error: String(error.code) === "23505" ? `Session ${session} already exists. Edit it instead.` : error.message };
   return { ok: true, code: newCode };
 }
+async function requestClose(p: P) {
+  const { error } = await sb.from("sponsor_requests").update({ status: "closed" }).eq("id", clean(p.id, 60)).neq("status", "given");
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
 async function intakeSave(p: P) {
   const closes = clean(p.closes, 10), next = clean(p.next_opens, 10), cap = Math.round(Number(p.cap));
   if ((closes && !isDate(closes)) || (next && !isDate(next))) return { ok: false, error: "Check the dates" };
@@ -350,7 +361,7 @@ async function addRule(p: P) {
 }
 
 const ACTIONS: Record<string, (p: P) => Promise<P>> = {
-  list, cancel, attend, checkin, squad_create: squadCreate, squad_toggle: squadToggle, squad_media_url: squadMediaUrl, squad_set_media: squadSetMedia, squad_allow_revision: squadAllowRevision, free_calls: freeCalls, event_save: eventSave, intake_save: intakeSave, grant_call: grantCall, new_plan: newPlan, save_settings: saveSettings, save_rule: saveRule, add_rule: addRule,
+  list, cancel, attend, checkin, squad_create: squadCreate, squad_toggle: squadToggle, squad_media_url: squadMediaUrl, squad_set_media: squadSetMedia, squad_allow_revision: squadAllowRevision, free_calls: freeCalls, event_save: eventSave, request_close: requestClose, intake_save: intakeSave, grant_call: grantCall, new_plan: newPlan, save_settings: saveSettings, save_rule: saveRule, add_rule: addRule,
 };
 
 Deno.serve(async (req) => {

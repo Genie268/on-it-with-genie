@@ -105,6 +105,10 @@ function bkStyles(){
   .bk-evby b{font-size:12.5px;font-weight:700;color:#ededed;background:#161616;border:1px solid #262626;border-radius:999px;padding:5px 10px}
   .bk-evby b i{font-style:normal;color:#c49a1c;margin-left:4px}.bk-evby b.ns{color:#8a8a8a}
   .bk-via{font-family:system-ui,sans-serif;letter-spacing:0;color:#c49a1c;font-weight:700;margin-left:6px}
+  .bk-tip{background:#17140a;border:1px solid #3a2f0e;border-radius:12px;padding:12px 14px;margin:0 0 12px}
+  .bk-tip b{color:#e8c25a}.bk-tip p{margin:6px 0;font-size:13px;line-height:1.5;color:#cfcfcf}
+  .bk-give{margin-top:12px}.bk-give summary{cursor:pointer;font-size:13px;font-weight:700;color:#c49a1c;padding:6px 0}
+  .bk-give .bk-btn{margin-top:8px}.bk-btn:disabled{opacity:.45;cursor:not-allowed}
   .bk-btn.red{border-color:rgba(217,80,58,.35);color:#e0705c}
   .bk-btn.on{background:#1f1f1f;border-color:#c49a1c;color:#c49a1c}
   .bk-card{background:#0f0f0f;border:1px solid #1c1c1c;border-radius:14px;padding:16px;margin-bottom:12px}
@@ -254,13 +258,65 @@ async function bkEvQuick(code, open, btn){
     showToast(open?"Passes open":"Passes closed","success"); await bkRefresh(); }
   catch(err){ btn.disabled = false; showToast(err.message,"error"); }
 }
+/* Sponsored seats: people pay for seats, Genie decides who gets them */
+const EVENTS_API_URL = SUPABASE_URL + "/functions/v1/events-api";
+function bkSpon(d){
+  const code = bkEvCur(), ev = (d.events||[]).find(e=>e.code===code);
+  if(!ev || !(Number(ev.price_onsite) > 0)) return "";
+  const sp = (d.sponsorships||[]).filter(x=>x.event===code), reqs = (d.seat_requests||[]).filter(x=>x.event===code);
+  const total = sp.reduce((t,x)=>t+(+x.seats||0),0), given = bkEvRows().filter(r=>r.sponsored && !r.released_at).length, left = Math.max(0,total-given);
+  const cash = sp.reduce((t,x)=>t+(+x.amount||0),0), open = reqs.filter(q=>q.status==="open");
+  const over = Date.parse(ev.ends_at) < Date.now();
+  let tipSeen = false; try{ tipSeen = localStorage.getItem("bk_tip_spon")==="1"; }catch(_){}
+  const tip = tipSeen ? "" : `<div class="bk-tip"><b>New: sponsored seats</b>
+    <p>On the ticket page, people can now pay for extra seats for people who can't afford one. They can add seats to their own ticket, or sponsor without coming. People who can't afford a ticket can ask for a seat once there are sponsored seats to give.</p>
+    <p>Every paid seat is held in the room. You decide who gets them: tap <b>Give seat</b> on a request, or give one to anyone you have in mind. They get their pass by email. Nobody else is emailed.</p>
+    <button class="bk-btn" onclick="try{localStorage.setItem('bk_tip_spon','1')}catch(_){};bkRender()">Got it</button></div>`;
+  const reqRow = q => { const wa = bkWa(q.phone);
+    return `<div class="bk-row"><div class="bk-top"><div><div class="bk-name" style="font-size:15px;margin:0">${bkEsc(q.name)}</div>
+      <div class="bk-code">${q.location?bkEsc(q.location)+" · ":""}${bkEsc(bkLagos(q.created_at,{ day:"numeric", month:"short" }))}</div></div>
+      ${q.status==="open" && !over ? `<div class="bk-acts"><button class="bk-btn gold" ${left?"":"disabled title=\"No sponsored seats left\""} onclick="bkGiveSeat('${q.id}',this)">Give seat</button><button class="bk-btn" onclick="bkReqClose('${q.id}',this)">Close</button></div>`
+        : `<span class="bk-tag grey">${q.status==="given"?"Got a seat":"Closed"}</span>`}</div>
+      ${q.reason?`<div class="bk-note"><b>${bkEsc(q.reason)}</b></div>`:""}
+      <div class="bk-meta">${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(q.phone)}</a>`:bkEsc(q.phone||"")}<span>${bkEsc(q.email)}</span></div></div>`; };
+  const rest = reqs.filter(q=>q.status!=="open");
+  return `<div class="bk-card" style="margin-top:14px"><h4>Sponsored seats</h4>${tip}
+    <div class="bk-evhead"><b>${left}</b> to give<span>${total} paid for · ${given} given${cash?` · ₦${cash.toLocaleString("en-NG")} from sponsors`:""}</span></div>
+    ${open.length ? `<p class="h" style="margin:0 0 8px">${open.length} asking for a seat</p>${open.map(reqRow).join("")}` : `<p class="h">Nobody has asked for a seat yet. The "ask for a sponsored seat" link shows on the ticket page once there's a seat to give.</p>`}
+    ${!over ? `<details class="bk-give"><summary>Give a seat to someone you have in mind</summary>
+      <div class="bk-grid2"><label class="bk-lab">Name<input class="bk-in" id="gs-name" maxlength="80"></label><label class="bk-lab">Email<input class="bk-in" id="gs-email" type="email"></label></div>
+      <div class="bk-grid2"><label class="bk-lab">WhatsApp<input class="bk-in" id="gs-phone" type="tel"></label><label class="bk-lab">Where they live<input class="bk-in" id="gs-loc" maxlength="80"></label></div>
+      <button class="bk-btn gold" ${left?"":"disabled"} onclick="bkGiveSeat('',this)">Give seat and email their pass</button></details>` : ""}
+    ${sp.length ? `<p class="h" style="margin:14px 0 6px">Sponsors</p><div class="bk-evby">${sp.map(x=>`<b>${bkEsc(x.name)} <i>${x.seats} seat${x.seats>1?"s":""}</i></b>`).join("")}</div>` : ""}
+    ${rest.length ? `<details class="bk-give"><summary>Past requests (${rest.length})</summary>${rest.map(reqRow).join("")}</details>` : ""}
+  </div>`;
+}
+async function bkGiveSeat(reqId, btn){
+  const g = id => ((document.getElementById(id)||{}).value||"").trim();
+  const body = { action:"give_seat", token:getAdminToken(), event:bkEvCur(), request_id:reqId||undefined, name:g("gs-name"), email:g("gs-email"), phone:g("gs-phone"), location:g("gs-loc") };
+  if(!reqId && (!body.name || !body.email)) return showToast("Add their name and email","error");
+  const who = reqId ? ((BK.data.seat_requests||[]).find(q=>q.id===reqId)||{}).name : body.name;
+  if(!confirm(`Give ${who} a sponsored seat? They'll get their pass by email straight away.`)) return;
+  btn.disabled = true;
+  try{
+    const r = await fetch(EVENTS_API_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) });
+    const d = await r.json().catch(()=>({ ok:false, error:"network" }));
+    if(!d.ok) throw new Error(d.error||"error");
+    showToast(`Seat given. ${who}'s pass is on its way.`,"success"); await bkRefresh();
+  }catch(e){ btn.disabled = false; showToast(e.message,"error"); }
+}
+async function bkReqClose(id, btn){
+  if(!confirm("Close this request without giving a seat? They won't be emailed.")) return;
+  btn.disabled = true;
+  try{ await bkFetch("request_close",{ id }); await bkRefresh(); }catch(e){ btn.disabled = false; showToast(e.message,"error"); }
+}
 const bkVia = r => r.ref ? r.ref.replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase()) : (r.invited_by||"").trim();
 function bkEvent(d){
   const rows = bkEvRows(), cur = (d.events||[]).find(e=>e.code===bkEvCur()), cap = cur ? cur.capacity : d.event_capacity;
-  if(!rows.length) return bkEvManage(d) + `<div class="bk-empty">No passes for this session yet. They show up here as people sign up at eugeneobo.com/events.</div>`;
+  if(!rows.length) return bkEvManage(d) + bkSpon(d) + `<div class="bk-empty">No passes for this session yet. They show up here as people sign up at eugeneobo.com/events.</div>`;
   const live = rows.filter(r=>!r.released_at), room = live.filter(r=>r.mode!=="online"), onl = live.length-room.length, inn = room.filter(r=>r.checked_in).length, freed = rows.length-live.length;
   const cash = live.reduce((t,r)=>t+(Number(r.amount)||0),0);
-  return bkEvManage(d) + `<div class="bk-evhead"><b>${inn}</b> of ${room.length} arrived<span>${room.length} of ${cap} seats taken${onl?` · ${onl} online`:""}${cash?` · ₦${cash.toLocaleString("en-NG")} in`:""}${freed?` · ${freed} freed`:""}</span></div>
+  return bkEvManage(d) + `<div class="bk-evhead"><b>${inn}</b> of ${room.length} arrived<span>${room.length + (()=>{ const t=(d.sponsorships||[]).filter(x=>x.event===bkEvCur()).reduce((n,x)=>n+(+x.seats||0),0); return Math.max(0, t - room.filter(r=>r.sponsored).length); })()} of ${cap} seats taken${onl?` · ${onl} online`:""}${cash?` · ₦${cash.toLocaleString("en-NG")} in`:""}${freed?` · ${freed} freed`:""}</span></div>
     ${(()=>{ const by={}; live.forEach(r=>{ const k=bkVia(r)||"Not said"; by[k]=(by[k]||0)+1; });
       const list=Object.entries(by).sort((a,b)=>(a[0]==="Not said")-(b[0]==="Not said")||b[1]-a[1]);
       return `<div class="bk-evby"><span>Invited by</span>${list.map(([k,n])=>`<b class="${k==="Not said"?"ns":""}">${bkEsc(k)} <i>${n}</i></b>`).join("")}</div>`; })()}
@@ -269,6 +325,7 @@ function bkEvent(d){
       const lv = live.filter(r=>r.scary_level), avg = lv.length ? (lv.reduce((t,r)=>t+r.scary_level,0)/lv.length).toFixed(1) : null;
       const list = Object.entries(by).sort((a,b)=>b[1]-a[1]);
       return `<div class="bk-evby"><span>Scared of</span>${list.map(([k,n])=>`<b>${bkEsc(k)} <i>${Math.round(n*100/f.length)}%</i></b>`).join("")}${avg?`<b>Avg fear <i>${avg}/10</i></b>`:""}</div>`; })()}
+    ${bkSpon(d)}
     <input class="bk-in bk-evq" id="bk-evq" type="search" placeholder="Search name or pass code" value="${bkEsc(BK.evq||"")}" oninput="BK.evq=this.value;bkEvList()" autocomplete="off">
     <div id="bk-evlist">${bkEvListHTML()}</div>
     <div class="bk-card" style="margin-top:18px"><h4>How the emails go</h4>
@@ -282,7 +339,7 @@ function bkEvListHTML(){
   return rows.map(r=>{
     const wa = bkWa(r.phone);
     return `<div class="bk-row bk-evrow${r.released_at?" cx":""}${r.checked_in?" in":""}">
-      <div class="bk-top"><div><div class="bk-name" style="font-size:16px;margin:0">${bkEsc(r.name)}</div><div class="bk-code">${bkEsc(r.pass_code)}${r.mode==="online"?` <span class="bk-via">ONLINE</span>`:""}${r.amount?` <span class="bk-via">paid ₦${Number(r.amount).toLocaleString("en-NG")}</span>`:""}${bkVia(r)?` <span class="bk-via">via ${bkEsc(bkVia(r))}</span>`:""}</div></div>
+      <div class="bk-top"><div><div class="bk-name" style="font-size:16px;margin:0">${bkEsc(r.name)}</div><div class="bk-code">${bkEsc(r.pass_code)}${r.mode==="online"?` <span class="bk-via">ONLINE</span>`:""}${r.sponsored?` <span class="bk-via">SPONSORED SEAT</span>`:""}${r.amount?` <span class="bk-via">paid ₦${Number(r.amount).toLocaleString("en-NG")}</span>`:""}${bkVia(r)?` <span class="bk-via">via ${bkEsc(bkVia(r))}</span>`:""}</div></div>
         ${r.released_at?`<span class="bk-tag grey">Freed seat</span>`:`<button class="bk-evbtn${r.checked_in?" on":""}" onclick="bkCheckin('${r.id}',${!r.checked_in})">${r.checked_in?"✓ Arrived":"Arrived"}</button>`}</div>
       ${r.goal?`<div class="bk-note"><b>${bkEsc(r.goal)}</b>${r.scary_proof?`<br>Done when: ${bkEsc(r.scary_proof)}${r.scary_by?` · by ${bkEsc(r.scary_by)}`:""}`:""}${r.scary_fear?`<br>Scared of: ${bkEsc(r.scary_fear)}${r.scary_level?` · ${r.scary_level}/10`:""}`:""}</div>`:""}
       <div class="bk-meta">${r.location?`<span>${bkEsc(r.location)}</span>`:""}${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(r.phone)}</a>`:bkEsc(r.phone||"")}<span>${bkEsc(r.email)}</span></div>
