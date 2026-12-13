@@ -268,7 +268,9 @@ function bkSpon(d){
   const code = bkEvCur(), ev = (d.events||[]).find(e=>e.code===code);
   if(!ev || !(Number(ev.price_onsite) > 0)) return "";
   const sp = (d.sponsorships||[]).filter(x=>x.event===code), reqs = (d.seat_requests||[]).filter(x=>x.event===code);
-  const total = sp.reduce((t,x)=>t+(+x.seats||0),0), given = bkEvRows().filter(r=>r.sponsored && !r.released_at).length, left = Math.max(0,total-given);
+  const pl = m => { const t = sp.filter(x=>(x.mode||"onsite")===m).reduce((n,x)=>n+(+x.seats||0),0), g = bkEvRows().filter(r=>r.sponsored && !r.released_at && (r.mode||"onsite")===m).length; return { t, g, left:Math.max(0,t-g) }; };
+  const room = pl("onsite"), onl = pl("online");
+  const total = room.t + onl.t, given = room.g + onl.g, left = room.left + onl.left;
   const cash = sp.reduce((t,x)=>t+(+x.amount||0),0), open = reqs.filter(q=>q.status==="open");
   const over = Date.parse(ev.ends_at) < Date.now();
   let tipSeen = false; try{ tipSeen = localStorage.getItem("bk_tip_spon")==="1"; }catch(_){}
@@ -279,28 +281,36 @@ function bkSpon(d){
   const reqRow = q => { const wa = bkWa(q.phone);
     return `<div class="bk-row"><div class="bk-top"><div><div class="bk-name" style="font-size:15px;margin:0">${bkEsc(q.name)}</div>
       <div class="bk-code">${q.location?bkEsc(q.location)+" · ":""}${bkEsc(bkLagos(q.created_at,{ day:"numeric", month:"short" }))}</div></div>
-      ${q.status==="open" && !over ? `<div class="bk-acts"><button class="bk-btn gold" ${left?"":"disabled title=\"No sponsored seats left\""} onclick="bkGiveSeat('${q.id}',this)">Give seat</button><button class="bk-btn" onclick="bkReqClose('${q.id}',this)">Close</button></div>`
+      ${q.status==="open" && !over ? `<div class="bk-acts"><button class="bk-btn gold" ${room.left?"":"disabled"} onclick="bkGiveSeat('${q.id}',this,'onsite')">Room seat</button><button class="bk-btn gold" ${onl.left?"":"disabled"} onclick="bkGiveSeat('${q.id}',this,'online')">Online seat</button><button class="bk-btn" onclick="bkReqClose('${q.id}',this)">Close</button></div>`
         : `<span class="bk-tag grey">${q.status==="given"?"Got a seat":"Closed"}</span>`}</div>
       ${q.reason?`<div class="bk-note"><b>${bkEsc(q.reason)}</b></div>`:""}
       <div class="bk-meta">${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(q.phone)}</a>`:bkEsc(q.phone||"")}<span>${bkEsc(q.email)}</span></div></div>`; };
   const rest = reqs.filter(q=>q.status!=="open");
   return `<div class="bk-card" style="margin-top:14px"><h4>Sponsored seats</h4>${tip}
-    <div class="bk-evhead"><b>${left}</b> to give<span>${total} paid for · ${given} given${cash?` · ₦${cash.toLocaleString("en-NG")} from sponsors`:""}</span></div>
+    <div class="bk-evhead"><b>${left}</b> to give<span>In the room: ${room.left} to give (${room.t} paid for) · Online: ${onl.left} to give (${onl.t} paid for)${cash?` · ₦${cash.toLocaleString("en-NG")} from sponsors`:""}</span></div>
     ${open.length ? `<p class="h" style="margin:0 0 8px">${open.length} asking for a seat</p>${open.map(reqRow).join("")}` : `<p class="h">Nobody has asked for a seat yet. The "ask for a sponsored seat" link shows on the ticket page once there's a seat to give.</p>`}
     ${!over ? `<details class="bk-give"><summary>Give a seat to someone you have in mind</summary>
       <div class="bk-grid2"><label class="bk-lab">Name<input class="bk-in" id="gs-name" maxlength="80"></label><label class="bk-lab">Email<input class="bk-in" id="gs-email" type="email"></label></div>
       <div class="bk-grid2"><label class="bk-lab">WhatsApp<input class="bk-in" id="gs-phone" type="tel"></label><label class="bk-lab">Where they live<input class="bk-in" id="gs-loc" maxlength="80"></label></div>
-      <button class="bk-btn gold" ${left?"":"disabled"} onclick="bkGiveSeat('',this)">Give seat and email their pass</button></details>` : ""}
-    ${sp.length ? `<p class="h" style="margin:14px 0 6px">Sponsors</p><div class="bk-evby">${sp.map(x=>`<b>${bkEsc(x.name)} <i>${x.seats} seat${x.seats>1?"s":""}</i></b>`).join("")}</div>` : ""}
+      <div class="bk-acts" style="margin-top:8px"><button class="bk-btn gold" ${room.left?"":"disabled"} onclick="bkGiveSeat('',this,'onsite')">Give a room seat</button><button class="bk-btn gold" ${onl.left?"":"disabled"} onclick="bkGiveSeat('',this,'online')">Give an online seat</button></div></details>` : ""}
+    ${sp.length ? `<p class="h" style="margin:14px 0 6px">Sponsors</p><div class="bk-evby">${sp.map(x=>`<b>${bkEsc(x.name)} <i>${x.seats} ${x.mode==="online"?"online":"room"}</i>${x.show_name===false?" (private)":""}</b>`).join("")}</div>` : ""}
     ${rest.length ? `<details class="bk-give"><summary>Past requests (${rest.length})</summary>${rest.map(reqRow).join("")}</details>` : ""}
-  </div>`;
+  </div>${bkPartners(d)}`;
 }
-async function bkGiveSeat(reqId, btn){
+function bkPartners(d){
+  const ps = d.partner_requests || []; if(!ps.length) return "";
+  return `<div class="bk-card" style="margin-top:14px"><h4>Partners and business sponsors</h4><p class="h">From the "Partner with us" form on the event page. Reply from your email; they don't get anything automatic.</p>
+    ${ps.map(x=>{ const wa = bkWa(x.phone); return `<div class="bk-row"><div class="bk-name" style="font-size:15px;margin:0">${bkEsc(x.organization||x.name)}</div>
+      <div class="bk-code">${x.organization?bkEsc(x.name)+" · ":""}${bkEsc(bkLagos(x.created_at,{ day:"numeric", month:"short" }))}</div>
+      <div class="bk-note">${bkEsc(x.message)}</div>
+      <div class="bk-meta">${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(x.phone)}</a>`:""}<a href="mailto:${bkEsc(x.email)}">${bkEsc(x.email)}</a></div></div>`; }).join("")}</div>`;
+}
+async function bkGiveSeat(reqId, btn, mode){
   const g = id => ((document.getElementById(id)||{}).value||"").trim();
-  const body = { action:"give_seat", token:getAdminToken(), event:bkEvCur(), request_id:reqId||undefined, name:g("gs-name"), email:g("gs-email"), phone:g("gs-phone"), location:g("gs-loc") };
+  const body = { action:"give_seat", token:getAdminToken(), event:bkEvCur(), mode:mode||"onsite", request_id:reqId||undefined, name:g("gs-name"), email:g("gs-email"), phone:g("gs-phone"), location:g("gs-loc") };
   if(!reqId && (!body.name || !body.email)) return showToast("Add their name and email","error");
   const who = reqId ? ((BK.data.seat_requests||[]).find(q=>q.id===reqId)||{}).name : body.name;
-  if(!confirm(`Give ${who} a sponsored seat? They'll get their pass by email straight away.`)) return;
+  if(!confirm(`Give ${who} a sponsored ${mode==="online"?"online":"room"} seat? They'll get their ${mode==="online"?"ticket":"pass"} by email straight away.`)) return;
   btn.disabled = true;
   try{
     const r = await fetch(EVENTS_API_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) });

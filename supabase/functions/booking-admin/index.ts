@@ -105,9 +105,10 @@ async function list() {
   (allFree ?? []).forEach((r: any) => { const k = norm(r.name); if (k) byName[k] = (byName[k] ?? 0) + 1; });
   // event passes (latest event first)
   const { data: evRows } = await sb.from("event_registrations").select("id,event,name,email,phone,location,sponsored,invite_code,goal,pass_code,checked_in,checked_in_at,released_at,reminded_at,created_at,ref,invited_by,mode,amount,status,paid_at,scary_fear,scary_level,scary_proof,scary_by").neq("status", "pending").order("created_at");
-  const [{ data: spons }, { data: seatReqs }] = await Promise.all([
-    sb.from("event_sponsorships").select("id,event,name,email,phone,location,seats,amount,paid_at,registration_id,invite_code").eq("status", "confirmed").order("paid_at", { ascending: false }),
+  const [{ data: spons }, { data: seatReqs }, { data: partners }] = await Promise.all([
+    sb.from("event_sponsorships").select("id,event,name,email,phone,location,seats,amount,paid_at,registration_id,invite_code,mode,show_name").eq("status", "confirmed").order("paid_at", { ascending: false }),
     sb.from("sponsor_requests").select("id,event,name,email,phone,location,reason,status,created_at").order("created_at"),
+    sb.from("partner_requests").select("id,event,name,organization,email,phone,message,status,created_at").order("created_at", { ascending: false }),
   ]);
   const { data: capRow } = await sb.from("private_settings").select("value").eq("key", "event_capacity").maybeSingle();
   // squads with their members and check-ins
@@ -137,6 +138,7 @@ async function list() {
     sponsorships: spons ?? [],
     circle: circleRow?.value ?? { threshold: 3, name: "Inner Circle", perks: [] },
     seat_requests: seatReqs ?? [],
+    partner_requests: partners ?? [],
     event_capacity: Number(capRow?.value) || 15,
     bookings: (bookings ?? []).map((b: any) => {
       const t = Date.parse(b.starts_at);
