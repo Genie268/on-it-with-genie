@@ -202,6 +202,7 @@ function bkEvManage(d){
       <div><b>${bkEsc(e.title)} · Session ${bkEsc(e.session)}</b>
       <span>${bkEsc(bkLagos(e.starts_at,{ weekday:"long", day:"numeric", month:"long" }))}, ${bkHM(e.starts_at)} to ${bkHM(e.ends_at)}</span>
       <span>${e.venue_short||e.venue ? bkEsc(e.venue_short||e.venue) + (e.address?` · ${bkEsc(e.address)}`:"") : `<em style="color:#c49a1c">No venue yet: the site says "Venue announced soon"</em>`}</span>
+      ${e.venue_private ? `<span>Venue private until they pay. The page shows: <b>${bkEsc(e.venue_area||"Abuja")}</b></span>` : ""}
       ${e.theme ? `<span>Theme: <b>${bkEsc(e.theme)}</b>${e.subtitle?` · ${bkEsc(e.subtitle)}`:""}</span>` : ""}
       <span>${e.price_onsite ? `In the room ₦${Number(e.price_onsite).toLocaleString("en-NG")}` : "Free entry"}${e.price_online ? ` · Online ₦${Number(e.price_online).toLocaleString("en-NG")}` : ""}</span>
       <span>${e.capacity} seats · ${e.registration_open?"Passes open":"Passes closed (people can join the list)"}</span></div>
@@ -214,8 +215,8 @@ function bkEvManage(d){
 function bkEvForm(e, evs){
   const nextNum = String(Math.max(0, ...evs.map(x=>+x.session||0)) + 1).padStart(2,"0");
   const last = evs[0] || {};
-  const v = e ? { code:e.code, session:e.session, title:e.title, date:bkYMD(e.starts_at), start:bkHM(e.starts_at), end:bkHM(e.ends_at), venue:e.venue||"", venue_short:e.venue_short||"", address:e.address||"", maps:e.maps||"", capacity:e.capacity, open:e.registration_open, published:e.published, theme:e.theme||"", subtitle:e.subtitle||"", blurb:e.blurb||"", p_on:e.price_onsite||0, p_off:e.price_online||0, link:e.online_link||"", o_st:e.online_start||"", o_en:e.online_end||"" }
-    : { code:"", session:nextNum, title:last.title||"Forward with Genie", date:"", start:last.starts_at?bkHM(last.starts_at):"11:00", end:last.ends_at?bkHM(last.ends_at):"12:30", venue:"", venue_short:"", address:"", maps:"", capacity:last.capacity||100, open:false, published:true, theme:"", subtitle:"", blurb:"", p_on:last.price_onsite||0, p_off:last.price_online||0, link:"", o_st:last.online_start||"", o_en:last.online_end||"" };
+  const v = e ? { code:e.code, session:e.session, title:e.title, date:bkYMD(e.starts_at), start:bkHM(e.starts_at), end:bkHM(e.ends_at), venue:e.venue||"", venue_short:e.venue_short||"", address:e.address||"", maps:e.maps||"", capacity:e.capacity, open:e.registration_open, published:e.published, theme:e.theme||"", subtitle:e.subtitle||"", blurb:e.blurb||"", priv:e.venue_private===true, area:e.venue_area||"", p_on:e.price_onsite||0, p_off:e.price_online||0, link:e.online_link||"", o_st:e.online_start||"", o_en:e.online_end||"" }
+    : { code:"", session:nextNum, title:last.title||"Forward with Genie", date:"", start:last.starts_at?bkHM(last.starts_at):"11:00", end:last.ends_at?bkHM(last.ends_at):"12:30", venue:"", venue_short:"", address:"", maps:"", capacity:last.capacity||100, open:false, published:true, theme:"", subtitle:"", blurb:"", priv:last.venue_private===true, area:last.venue_area||"", p_on:last.price_onsite||0, p_off:last.price_online||0, link:"", o_st:last.online_start||"", o_en:last.online_end||"" };
   const f = (id, label, val, extra="") => `<label class="bk-lab">${label}<input class="bk-in" id="${id}" value="${bkEsc(val)}" ${extra}></label>`;
   return `<div class="bk-evform">
     <h4 style="margin-top:6px">${e ? `Edit Session ${bkEsc(e.session)}` : "New session"}</h4>
@@ -226,6 +227,9 @@ function bkEvForm(e, evs){
     ${f("ef-venue","Venue name",v.venue,'placeholder="e.g. Busy Mart" maxlength="80"')}
     ${f("ef-addr","Full address",v.address,'placeholder="e.g. Suite TF2, 44 Ebitu Ukiwe, Jabi, Abuja" maxlength="200"')}
     ${f("ef-maps","Google Maps link (optional)",v.maps,'placeholder="Leave empty and it\'s made from the address"')}
+    <label class="bk-check"><input type="checkbox" id="ef-priv" ${v.priv?"checked":""}> Keep the venue private until people pay</label>
+    ${f("ef-area","Area people see before they pay",v.area,'placeholder="e.g. Jabi, Abuja" maxlength="60"')}
+    <p class="h" style="margin:2px 0 8px">When private, the page shows only the area. The exact venue goes on their pass, in their emails and on the directions button.</p>
     <h4 style="margin-top:14px">Theme</h4>
     ${f("ef-theme","Theme (big headline on the page)",v.theme,'placeholder="e.g. Do scary things" maxlength="80"')}
     ${f("ef-sub","Sub theme",v.subtitle,'placeholder="e.g. Plan 2027 with Genie" maxlength="120"')}
@@ -245,7 +249,7 @@ async function bkEvSave(code, btn){
   const g = id => (document.getElementById(id)||{}).value || "";
   const body = { code, session:g("ef-session"), title:g("ef-title"), date:g("ef-date"), start:g("ef-start"), end:g("ef-end"), venue_short:g("ef-vs").trim(), venue:g("ef-venue").trim(), address:g("ef-addr").trim(), maps:g("ef-maps").trim(),
     capacity:g("ef-cap"), registration_open:document.getElementById("ef-open").checked, published:document.getElementById("ef-pub").checked,
-    theme:g("ef-theme").trim(), subtitle:g("ef-sub").trim(), blurb:g("ef-blurb").trim(), price_onsite:+g("ef-pon")||0, price_online:+g("ef-poff")||0, online_link:g("ef-link").trim(), online_start:g("ef-ost"), online_end:g("ef-oen") };
+    theme:g("ef-theme").trim(), subtitle:g("ef-sub").trim(), blurb:g("ef-blurb").trim(), venue_private:document.getElementById("ef-priv").checked, venue_area:g("ef-area").trim(), price_onsite:+g("ef-pon")||0, price_online:+g("ef-poff")||0, online_link:g("ef-link").trim(), online_start:g("ef-ost"), online_end:g("ef-oen") };
   btn.disabled = true;
   try{ const r = await bkFetch("event_save", body); BK.evCode = r.code; BK.evEdit = null; showToast("Saved. The website shows it now.","success"); await bkRefresh(); }
   catch(e){ btn.disabled = false; showToast(e.message, "error"); }
@@ -310,10 +314,50 @@ async function bkReqClose(id, btn){
   btn.disabled = true;
   try{ await bkFetch("request_close",{ id }); await bkRefresh(); }catch(e){ btn.disabled = false; showToast(e.message,"error"); }
 }
-const bkVia = r => r.ref ? r.ref.replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase()) : (r.invited_by||"").trim();
+/* invite codes -> the person who owns them */
+function bkCodes(){
+  const d = BK.data || {}, m = {};
+  (d.event_regs||[]).forEach(r=>{ if(r.invite_code) m[r.invite_code] = { name:r.name, email:(r.email||"").toLowerCase() }; });
+  (d.sponsorships||[]).forEach(x=>{ if(x.invite_code) m[x.invite_code] = { name:x.name, email:(x.email||"").toLowerCase() }; });
+  return m;
+}
+const bkVia = r => { if(r.ref){ const o = bkCodes()[r.ref]; return o ? o.name : r.ref.replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase()); } return (r.invited_by||"").trim(); };
+/* Inner Circle: people who brought enough others (all sessions count) */
+function bkCircleData(){
+  const d = BK.data || {}, codes = bkCodes(), by = {};
+  (d.event_regs||[]).filter(r=>r.ref && !r.released_at && r.status==="confirmed").forEach(r=>{
+    const o = codes[r.ref]; if(!o || o.email===(r.email||"").toLowerCase()) return;
+    (by[o.email] = by[o.email] || { name:o.name, email:o.email, n:0, who:[] }); by[o.email].n++; by[o.email].who.push(r.name);
+  });
+  const c = d.circle || {}, th = +c.threshold || 3;
+  const all = Object.values(by).sort((a,b)=>b.n-a.n);
+  return { th, name:c.name||"Inner Circle", perks:Array.isArray(c.perks)?c.perks:[], members:all.filter(x=>x.n>=th), close:all.filter(x=>x.n<th) };
+}
+function bkCircle(){
+  const c = bkCircleData();
+  let tipSeen = false; try{ tipSeen = localStorage.getItem("bk_tip_circle")==="1"; }catch(_){}
+  const tip = tipSeen ? "" : `<div class="bk-tip"><b>New: ${bkEsc(c.name)}</b>
+    <p>Everyone who gets a ticket now gets their own invite link. When ${c.th} people sign up through someone's link, that person joins your ${bkEsc(c.name)}. They see it on their pass, and you get an email. Nobody else is emailed.</p>
+    <p>Change the number, the name and what they get below. The ticket page updates straight away.</p>
+    <button class="bk-btn" onclick="try{localStorage.setItem('bk_tip_circle','1')}catch(_){};bkRender()">Got it</button></div>`;
+  const row = x => `<b>${bkEsc(x.name)} <i>${x.n}</i></b>`;
+  return `<div class="bk-card" style="margin-top:14px"><h4>${bkEsc(c.name)}</h4>${tip}
+    ${c.members.length ? `<p class="h" style="margin:0 0 6px">In (${c.members.length})</p><div class="bk-evby">${c.members.map(row).join("")}</div>` : `<p class="h">Nobody has brought ${c.th} people yet.</p>`}
+    ${c.close.length ? `<p class="h" style="margin:10px 0 6px">On their way</p><div class="bk-evby">${c.close.map(row).join("")}</div>` : ""}
+    <details class="bk-give"><summary>Change how it works</summary>
+      <div class="bk-grid2"><label class="bk-lab">People they must bring<input class="bk-in" id="ci-th" type="number" min="1" max="50" value="${c.th}"></label><label class="bk-lab">Name<input class="bk-in" id="ci-name" maxlength="40" value="${bkEsc(c.name)}"></label></div>
+      <label class="bk-lab">What they get (one per line)<textarea class="bk-in" id="ci-perks" rows="4" maxlength="600">${bkEsc(c.perks.join("\n"))}</textarea></label>
+      <button class="bk-btn gold" onclick="bkCircleSave(this)">Save</button></details></div>`;
+}
+async function bkCircleSave(btn){
+  const g = id => (document.getElementById(id)||{}).value || "";
+  btn.disabled = true;
+  try{ await bkFetch("circle_save",{ threshold:+g("ci-th"), name:g("ci-name").trim(), perks:g("ci-perks").split("\n").map(x=>x.trim()).filter(Boolean) }); showToast("Saved. The ticket page shows it now.","success"); await bkRefresh(); }
+  catch(e){ btn.disabled = false; showToast(e.message,"error"); }
+}
 function bkEvent(d){
   const rows = bkEvRows(), cur = (d.events||[]).find(e=>e.code===bkEvCur()), cap = cur ? cur.capacity : d.event_capacity;
-  if(!rows.length) return bkEvManage(d) + bkSpon(d) + `<div class="bk-empty">No passes for this session yet. They show up here as people sign up at eugeneobo.com/events.</div>`;
+  if(!rows.length) return bkEvManage(d) + bkSpon(d) + bkCircle() + `<div class="bk-empty">No passes for this session yet. They show up here as people sign up at eugeneobo.com/events.</div>`;
   const live = rows.filter(r=>!r.released_at), room = live.filter(r=>r.mode!=="online"), onl = live.length-room.length, inn = room.filter(r=>r.checked_in).length, freed = rows.length-live.length;
   const cash = live.reduce((t,r)=>t+(Number(r.amount)||0),0);
   return bkEvManage(d) + `<div class="bk-evhead"><b>${inn}</b> of ${room.length} arrived<span>${room.length + (()=>{ const t=(d.sponsorships||[]).filter(x=>x.event===bkEvCur()).reduce((n,x)=>n+(+x.seats||0),0); return Math.max(0, t - room.filter(r=>r.sponsored).length); })()} of ${cap} seats taken${onl?` · ${onl} online`:""}${cash?` · ₦${cash.toLocaleString("en-NG")} in`:""}${freed?` · ${freed} freed`:""}</span></div>
@@ -325,7 +369,7 @@ function bkEvent(d){
       const lv = live.filter(r=>r.scary_level), avg = lv.length ? (lv.reduce((t,r)=>t+r.scary_level,0)/lv.length).toFixed(1) : null;
       const list = Object.entries(by).sort((a,b)=>b[1]-a[1]);
       return `<div class="bk-evby"><span>Scared of</span>${list.map(([k,n])=>`<b>${bkEsc(k)} <i>${Math.round(n*100/f.length)}%</i></b>`).join("")}${avg?`<b>Avg fear <i>${avg}/10</i></b>`:""}</div>`; })()}
-    ${bkSpon(d)}
+    ${bkSpon(d)}${bkCircle()}
     <input class="bk-in bk-evq" id="bk-evq" type="search" placeholder="Search name or pass code" value="${bkEsc(BK.evq||"")}" oninput="BK.evq=this.value;bkEvList()" autocomplete="off">
     <div id="bk-evlist">${bkEvListHTML()}</div>
     <div class="bk-card" style="margin-top:18px"><h4>How the emails go</h4>
@@ -339,7 +383,7 @@ function bkEvListHTML(){
   return rows.map(r=>{
     const wa = bkWa(r.phone);
     return `<div class="bk-row bk-evrow${r.released_at?" cx":""}${r.checked_in?" in":""}">
-      <div class="bk-top"><div><div class="bk-name" style="font-size:16px;margin:0">${bkEsc(r.name)}</div><div class="bk-code">${bkEsc(r.pass_code)}${r.mode==="online"?` <span class="bk-via">ONLINE</span>`:""}${r.sponsored?` <span class="bk-via">SPONSORED SEAT</span>`:""}${r.amount?` <span class="bk-via">paid ₦${Number(r.amount).toLocaleString("en-NG")}</span>`:""}${bkVia(r)?` <span class="bk-via">via ${bkEsc(bkVia(r))}</span>`:""}</div></div>
+      <div class="bk-top"><div><div class="bk-name" style="font-size:16px;margin:0">${bkEsc(r.name)}</div><div class="bk-code">${bkEsc(r.pass_code)}${r.mode==="online"?` <span class="bk-via">ONLINE</span>`:""}${r.sponsored?` <span class="bk-via">SPONSORED SEAT</span>`:""}${bkCircleData().members.some(x=>x.email===(r.email||"").toLowerCase())?` <span class="bk-via" style="color:#e8c25a">${bkEsc(bkCircleData().name.toUpperCase())}</span>`:""}${r.amount?` <span class="bk-via">paid ₦${Number(r.amount).toLocaleString("en-NG")}</span>`:""}${bkVia(r)?` <span class="bk-via">via ${bkEsc(bkVia(r))}</span>`:""}</div></div>
         ${r.released_at?`<span class="bk-tag grey">Freed seat</span>`:`<button class="bk-evbtn${r.checked_in?" on":""}" onclick="bkCheckin('${r.id}',${!r.checked_in})">${r.checked_in?"✓ Arrived":"Arrived"}</button>`}</div>
       ${r.goal?`<div class="bk-note"><b>${bkEsc(r.goal)}</b>${r.scary_proof?`<br>Done when: ${bkEsc(r.scary_proof)}${r.scary_by?` · by ${bkEsc(r.scary_by)}`:""}`:""}${r.scary_fear?`<br>Scared of: ${bkEsc(r.scary_fear)}${r.scary_level?` · ${r.scary_level}/10`:""}`:""}</div>`:""}
       <div class="bk-meta">${r.location?`<span>${bkEsc(r.location)}</span>`:""}${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(r.phone)}</a>`:bkEsc(r.phone||"")}<span>${bkEsc(r.email)}</span></div>

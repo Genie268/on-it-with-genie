@@ -20,6 +20,7 @@
  *   event_save    {code?, session, title?, date, start, end, venue?, venue_short?, address?, maps?, capacity, registration_open, published?,
  *                  theme?, subtitle?, blurb?, price_onsite?, price_online?, online_link?, online_start?, online_end?}  (₦; 0 = free)
  *                                         Create or edit a Forward with Genie session (no code = new one)
+ *   circle_save   {threshold, name, perks[]}   Inner Circle: how many people someone must bring, what it's called, what they get
  *   request_close {id}                   Close a sponsored-seat request without giving a seat (no email)
  *   intake_save   {open, closes?, next_opens?, cap?}   15-day challenge sign-ups switch
  */
@@ -103,9 +104,9 @@ async function list() {
   const byName: Record<string, number> = {};
   (allFree ?? []).forEach((r: any) => { const k = norm(r.name); if (k) byName[k] = (byName[k] ?? 0) + 1; });
   // event passes (latest event first)
-  const { data: evRows } = await sb.from("event_registrations").select("id,event,name,email,phone,location,sponsored,goal,pass_code,checked_in,checked_in_at,released_at,reminded_at,created_at,ref,invited_by,mode,amount,status,paid_at,scary_fear,scary_level,scary_proof,scary_by").neq("status", "pending").order("created_at");
+  const { data: evRows } = await sb.from("event_registrations").select("id,event,name,email,phone,location,sponsored,invite_code,goal,pass_code,checked_in,checked_in_at,released_at,reminded_at,created_at,ref,invited_by,mode,amount,status,paid_at,scary_fear,scary_level,scary_proof,scary_by").neq("status", "pending").order("created_at");
   const [{ data: spons }, { data: seatReqs }] = await Promise.all([
-    sb.from("event_sponsorships").select("id,event,name,email,phone,location,seats,amount,paid_at,registration_id").eq("status", "confirmed").order("paid_at", { ascending: false }),
+    sb.from("event_sponsorships").select("id,event,name,email,phone,location,seats,amount,paid_at,registration_id,invite_code").eq("status", "confirmed").order("paid_at", { ascending: false }),
     sb.from("sponsor_requests").select("id,event,name,email,phone,location,reason,status,created_at").order("created_at"),
   ]);
   const { data: capRow } = await sb.from("private_settings").select("value").eq("key", "event_capacity").maybeSingle();
@@ -121,9 +122,10 @@ async function list() {
   const squads = (sqs ?? []).map((q: any) => ({ ...q,
     week: (() => { const d = Math.floor((Date.parse(new Date(Date.now() + 3600_000).toISOString().slice(0, 10)) - Date.parse(q.starts_on)) / 86400000); return d < 0 ? 0 : Math.floor(d / 7) + 1; })(),
     members: (sqm ?? []).filter((m: any) => m.squad_id === q.id).map((m: any) => ({ ...m, photo: m.photo_path ? URL_ + "/storage/v1/object/public/squad-media/" + m.photo_path : null, video: m.video_path ? (signed[m.video_path] ?? null) : null, cover: m.video_cover_path ? URL_ + "/storage/v1/object/public/squad-media/" + m.video_cover_path : null, checkins: Object.fromEntries((sqc ?? []).filter((c: any) => c.member_id === m.id).map((c: any) => [c.week, { status: c.status, note: c.note }])) })) }));
-  const [{ data: evs }, { data: intakeRow }] = await Promise.all([
+  const [{ data: evs }, { data: intakeRow }, { data: circleRow }] = await Promise.all([
     sb.from("events").select("*").order("starts_at", { ascending: false }),
     sb.from("public_settings").select("value").eq("key", "intake").maybeSingle(),
+    sb.from("public_settings").select("value").eq("key", "circle").maybeSingle(),
   ]);
   return {
     events: evs ?? [],
@@ -133,6 +135,7 @@ async function list() {
     now: new Date().toISOString(),
     event_regs: evRows ?? [],
     sponsorships: spons ?? [],
+    circle: circleRow?.value ?? { threshold: 3, name: "Inner Circle", perks: [] },
     seat_requests: seatReqs ?? [],
     event_capacity: Number(capRow?.value) || 15,
     bookings: (bookings ?? []).map((b: any) => {
@@ -248,6 +251,8 @@ async function eventSave(p: P) {
   if ("theme" in p) row.theme = clean(p.theme, 80) || null;
   if ("subtitle" in p) row.subtitle = clean(p.subtitle, 120) || null;
   if ("blurb" in p) row.blurb = clean(p.blurb, 300) || null;
+  if ("venue_private" in p) row.venue_private = p.venue_private === true;
+  if ("venue_area" in p) row.venue_area = clean(p.venue_area, 60) || null;
   if ("online_link" in p) { const l = clean(p.online_link, 300); if (l && !/^https?:\/\//.test(l)) return { ok: false, error: "The online link must start with https://" }; row.online_link = l || null; }
   if ("online_start" in p || "online_end" in p) {
     const os = clean(p.online_start, 5), oe = clean(p.online_end, 5);
@@ -264,6 +269,15 @@ async function eventSave(p: P) {
   const { error } = await sb.from("events").insert({ code: newCode, ...row });
   if (error) return { ok: false, error: String(error.code) === "23505" ? `Session ${session} already exists. Edit it instead.` : error.message };
   return { ok: true, code: newCode };
+}
+async function circleSave(p: P) {
+  const threshold = Math.round(Number(p.threshold));
+  if (!(threshold >= 1 && threshold <= 50)) return { ok: false, error: "Pick a number between 1 and 50" };
+  const name = clean(p.name, 40) || "Inner Circle";
+  const perks = (Array.isArray(p.perks) ? p.perks : []).map((x) => clean(x, 120)).filter(Boolean).slice(0, 6);
+  const value = { threshold, name, perks };
+  const { error } = await sb.from("public_settings").upsert({ key: "circle", value, updated_at: new Date().toISOString() });
+  return error ? { ok: false, error: error.message } : { ok: true, circle: value };
 }
 async function requestClose(p: P) {
   const { error } = await sb.from("sponsor_requests").update({ status: "closed" }).eq("id", clean(p.id, 60)).neq("status", "given");
@@ -361,7 +375,7 @@ async function addRule(p: P) {
 }
 
 const ACTIONS: Record<string, (p: P) => Promise<P>> = {
-  list, cancel, attend, checkin, squad_create: squadCreate, squad_toggle: squadToggle, squad_media_url: squadMediaUrl, squad_set_media: squadSetMedia, squad_allow_revision: squadAllowRevision, free_calls: freeCalls, event_save: eventSave, request_close: requestClose, intake_save: intakeSave, grant_call: grantCall, new_plan: newPlan, save_settings: saveSettings, save_rule: saveRule, add_rule: addRule,
+  list, cancel, attend, checkin, squad_create: squadCreate, squad_toggle: squadToggle, squad_media_url: squadMediaUrl, squad_set_media: squadSetMedia, squad_allow_revision: squadAllowRevision, free_calls: freeCalls, event_save: eventSave, request_close: requestClose, circle_save: circleSave, intake_save: intakeSave, grant_call: grantCall, new_plan: newPlan, save_settings: saveSettings, save_rule: saveRule, add_rule: addRule,
 };
 
 Deno.serve(async (req) => {

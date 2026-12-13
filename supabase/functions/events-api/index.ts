@@ -12,7 +12,7 @@
  * POST { action:"cron" } + x-cron-key  Every 15 min: day-before reminder (6pm the evening before),
  *      follow-up email 4h after the end to people Genie checked in at the door.
  *
- * Scary goal: register also takes scary:{fear, level 1-10, proof, by}; goal (the scary thing) is required.
+ * Scary goal: optional at register (scary:{fear, level 1-10, proof, by}); people now set it after paying (set_goal).
  *
  * Paid tickets: an event with price_onsite / price_online above 0 charges through Paystack.
  *   register {..., mode:"onsite"|"online"} -> { ok, pay:{ reference, amount_kobo, email } } (a pending row)
@@ -28,6 +28,14 @@
  * POST { action:"give_seat", token, event, request_id? | name,email,phone,location }   Admin only: hands out a
  *      sponsored seat (a free pass marked sponsored) and emails it to that person.
  *
+ * Invites: every ticket (and sponsorship) gets its own invite code (first name + 4 characters).
+ *   eugeneobo.com/events?ref=CODE  -> GET ?event=..&ref=CODE gives the inviter's first name for the page.
+ *   GET ?event=..&pass=PASSCODE      -> the exact venue, for someone holding a ticket (events.venue_private hides it
+ *                                      from the public page; the pass, the emails and this call still carry it).
+ *   GET ?event=..&mine=CODE         -> how many people that person has brought (all their codes), plus the
+ *                                      Inner Circle settings (public_settings "circle": threshold, name, perks).
+ * POST { action:"set_goal", event, code, goal, scary }   The scary thing, set after paying (code = pass code).
+ *
  * Events (date, venue, capacity, theme, prices, passes open or not) live in the events table and are
  * edited in Admin > Bookings > Event. Nothing about a session is hardcoded here.
  * Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, PAYSTACK_SECRET_KEY
@@ -41,7 +49,7 @@ const FROM = "Genie <genie@eugeneobo.com>";
 const SITE = "https://eugeneobo.com";
 const PAYSTACK = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
 
-type Ev = { code: string; title: string; session: string; start: string; end: string; when: string; short: string; time: string; venue: string; venueShort: string; address: string; maps: string; capacity: number; open: boolean; theme: string; subtitle: string; priceOnsite: number; priceOnline: number; onlineLink: string; onlineTime: string; onlineStart: string; onlineEnd: string };
+type Ev = { code: string; title: string; session: string; start: string; end: string; when: string; short: string; time: string; venue: string; venueShort: string; address: string; maps: string; capacity: number; open: boolean; venuePrivate: boolean; area: string; theme: string; subtitle: string; priceOnsite: number; priceOnline: number; onlineLink: string; onlineTime: string; onlineStart: string; onlineEnd: string };
 const fmtT = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" }).replace(" ", "").toLowerCase();
 function toEv(r: any): Ev {
   const st = new Date(r.starts_at), en = new Date(r.ends_at);
@@ -50,7 +58,7 @@ function toEv(r: any): Ev {
   return { code: r.code, title: r.title || "Forward with Genie", session: r.session, start: st.toISOString(), end: en.toISOString(),
     when: `${d({ weekday: "long", day: "numeric", month: "long" })}, ${time}`, short: d({ weekday: "short", day: "numeric", month: "short" }).replace(",", ""), time,
     venue: r.venue || r.venue_short || "Venue to be announced", venueShort: r.venue_short || r.venue || "Abuja", address: r.address || "Abuja", maps: r.maps || "",
-    capacity: Number(r.capacity) > 0 ? Number(r.capacity) : 15, open: r.registration_open !== false,
+    capacity: Number(r.capacity) > 0 ? Number(r.capacity) : 15, open: r.registration_open !== false, venuePrivate: r.venue_private === true, area: r.venue_area || "Abuja",
     theme: r.theme || "", subtitle: r.subtitle || "", priceOnsite: Math.max(0, Number(r.price_onsite) || 0), priceOnline: Math.max(0, Number(r.price_online) || 0), onlineLink: r.online_link || "", ...onlineWin(r, st, time) };
 }
 /* the hour online people join (online_start/online_end "HH:MM" Lagos); falls back to the whole session */
@@ -101,6 +109,37 @@ async function verifyToken(token: string) {
     const payload = JSON.parse(atob(pl));
     return !(payload.exp && payload.exp < Date.now() / 1000);
   } catch { return false; }
+}
+/* personal invite code: first name + 4 characters, e.g. tomchi-k7p2 */
+function inviteCode(name: string) {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(4));
+  const f = String(name || "").trim().split(/\s+/)[0].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "guest";
+  return f + "-" + Array.from(r, (x) => abc[x % abc.length]).join("");
+}
+const CIRCLE_DEFAULT = { threshold: 3, name: "Inner Circle", perks: ["A reserved seat at the front", "A 15-minute call with me after the session", "First to hear about the next session, before anyone else"] };
+async function circle() {
+  const { data } = await sb.from("public_settings").select("value").eq("key", "circle").maybeSingle();
+  const v: any = data?.value || {};
+  return { threshold: Number(v.threshold) > 0 ? Number(v.threshold) : CIRCLE_DEFAULT.threshold, name: v.name || CIRCLE_DEFAULT.name, perks: Array.isArray(v.perks) ? v.perks.filter(Boolean) : CIRCLE_DEFAULT.perks };
+}
+/* who owns an invite code */
+async function codeOwner(code: string) {
+  if (!code) return null;
+  const { data: r } = await sb.from("event_registrations").select("name,email").eq("invite_code", code).maybeSingle();
+  if (r) return r;
+  const { data: s } = await sb.from("event_sponsorships").select("name,email").eq("invite_code", code).maybeSingle();
+  return s ?? null;
+}
+/* how many confirmed people someone has brought, across every code they hold */
+async function invitesBy(email: string) {
+  const [{ data: a }, { data: b }] = await Promise.all([
+    sb.from("event_registrations").select("invite_code").eq("email", email).not("invite_code", "is", null),
+    sb.from("event_sponsorships").select("invite_code").eq("email", email).eq("status", "confirmed").not("invite_code", "is", null),
+  ]);
+  const codes = [...(a ?? []), ...(b ?? [])].map((x: any) => x.invite_code);
+  if (!codes.length) return 0;
+  const { count } = await sb.from("event_registrations").select("id", { count: "exact", head: true }).in("ref", codes).eq("status", "confirmed").is("released_at", null).neq("email", email);
+  return count ?? 0;
 }
 function passCode(session: string) {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -183,7 +222,7 @@ async function alertWaitlist(event: string) {
   for (const w of wl ?? []) {
     if (have.has(w.email) || (w.notified_at && w.notified_at > cutoff)) continue;
     await sendEmail(w.email, `A seat just opened: ${e.title}, ${e.short}`,
-      `Hi ${first(w.name)},\n\nSomeone gave up their seat for ${e.title} (Session ${e.session}).\n\n${fmtWhen(e)}\n\nFirst person to grab it gets it: ${SITE}/events\n\nGenie`);
+      `Hi ${first(w.name)},\n\nSomeone gave up their seat for ${e.title} (Session ${e.session}).\n\n${e.venuePrivate ? `${e.when}\n${e.area}. The exact venue comes with your pass.` : fmtWhen(e)}\n\nFirst person to grab it gets it: ${SITE}/events\n\nGenie`);
     await sb.from("waitlist").update({ notified_at: new Date().toISOString() }).eq("id", w.id);
     n++;
   }
@@ -267,7 +306,7 @@ async function cron(req: Request) {
   return json({ ok: true, ...done });
 }
 
-const passOut = (r: any) => ({ code: r.pass_code, name: r.name, mode: r.mode || "onsite" });
+const passOut = (r: any) => ({ code: r.pass_code, name: r.name, mode: r.mode || "onsite", invite: r.invite_code || "", goal: !!r.goal });
 
 /* after a seat is confirmed (free, or paid and verified): contact list, the pass email, tell Genie */
 async function deliver(e: Ev, row: any, seats = 0) {
@@ -297,7 +336,8 @@ async function deliver(e: Ev, row: any, seats = 0) {
   const to = await notifyEmail(), count = await taken(row.event);
   if (!to) return;
   const { count: onl } = await sb.from("event_registrations").select("id", { count: "exact", head: true }).eq("event", row.event).eq("status", "confirmed").eq("mode", "online").is("released_at", null);
-  const via = ref ? refName(ref) + " (invite link)" : invitedBy ? invitedBy : "";
+  const owner = ref ? await codeOwner(ref) : null;
+  const via = ref ? (owner ? owner.name : refName(ref)) + " (invite link)" : invitedBy ? invitedBy : "";
   const wa = waLink(phone);
   const h = (t: string) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
   const kind = online ? "Online" : row.sponsored ? "In the room (sponsored seat)" : "In the room";
@@ -323,6 +363,12 @@ async function deliver(e: Ev, row: any, seats = 0) {
     ${wa ? `<a href="${wa}" style="display:inline-block;background:#D7401C;color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:999px;font-size:14px">Message on WhatsApp</a>` : ""}
   </div>`;
   const text = `${name} got a ${kind.toLowerCase()} ticket for ${e.title} (Session ${e.session})${paid ? `, paid ₦${row.amount}` : ""}. ${count} of ${e.capacity} seats taken, ${onl ?? 0} online.\n\nInvited by: ${via || "not said"}${seats ? `\nSponsored: ${seats} seat${seats > 1 ? "s" : ""}` : ""}\nBased in: ${row.location || "not said"}\nScary thing: ${goal || "-"}${row.scary_proof ? `\nDone when: ${row.scary_proof}${row.scary_by ? ` by ${row.scary_by}` : ""}` : ""}${row.scary_fear ? `\nScared of: ${row.scary_fear}${row.scary_level ? ` (${row.scary_level}/10)` : ""}` : ""}\nPhone: ${phone}\nEmail: ${email}\nPass: ${row.pass_code}`;
+  // the person who brought them may have just reached the Inner Circle: tell Genie (only Genie)
+  if (owner) {
+    const ci = await circle(), n = await invitesBy(owner.email);
+    if (n === ci.threshold) await sendEmail(to, `${owner.name} just joined your ${ci.name}`,
+      `${owner.name} has now brought ${n} people to Forward with Genie. The latest is ${name}.\n\nThat puts them in your ${ci.name}:\n${ci.perks.map((x: string) => "- " + x).join("\n")}\n\nEmail: ${owner.email}\nYou'll see them marked in Admin > Bookings > Event.`, undefined, { reply_to: owner.email });
+  }
   await sendEmail(to, `New ${online ? "online " : ""}ticket: ${name}${via ? ` via ${via.replace(" (invite link)", "")}` : ""}${seats ? ` +${seats} sponsored` : ""} (${count}/${e.capacity}${onl ? ` +${onl} online` : ""})`, text, undefined, { reply_to: email, html });
 }
 
@@ -348,7 +394,7 @@ async function confirmPaid(p: Record<string, unknown>) {
   const { data: sp } = await sb.from("event_sponsorships").select("*").eq("pay_ref", reference).maybeSingle();
   if (!row && !sp) return json({ ok: false, error: "not_found" }, 404);
   if (row && row.status === "confirmed") return json({ ok: true, already: true, pass: passOut(row) });
-  if (!row && sp.status === "confirmed") return json({ ok: true, already: true, sponsor: { seats: sp.seats, name: sp.name } });
+  if (!row && sp.status === "confirmed") return json({ ok: true, already: true, sponsor: { seats: sp.seats, name: sp.name, invite: sp.invite_code || "" } });
   if (!PAYSTACK) return json({ ok: false, error: "not_configured" }, 500);
   const r = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${PAYSTACK}` } });
   const v = await r.json().catch(() => ({}));
@@ -365,10 +411,10 @@ async function confirmPaid(p: Record<string, unknown>) {
     if (e) await deliver(e, won, sp ? Number(sp.seats) || 0 : 0); else console.error("paid ticket for unknown event", won.event);
     return json({ ok: true, pass: passOut(won) });
   }
-  if (!spWon) return json({ ok: true, already: true, sponsor: { seats: sp.seats, name: sp.name } });
+  if (!spWon) return json({ ok: true, already: true, sponsor: { seats: sp.seats, name: sp.name, invite: sp.invite_code || "" } });
   const e = (await loadEvents())[spWon.event];
   if (e) await deliverSponsor(e, spWon); else console.error("sponsorship for unknown event", spWon.event);
-  return json({ ok: true, sponsor: { seats: spWon.seats, name: spWon.name } });
+  return json({ ok: true, sponsor: { seats: spWon.seats, name: spWon.name, invite: spWon.invite_code || "" } });
 }
 
 /* someone who can't afford a ticket asks for a sponsored seat */
@@ -388,6 +434,22 @@ async function requestSeat(p: Record<string, unknown>) {
   const to = await notifyEmail(), pl = await pool(event);
   if (to) await sendEmail(to, `Seat request: ${name}`,
     `${name} is asking for a sponsored seat at ${e.title} (Session ${e.session}).\n\nWhat they'd work on: ${reason || "-"}\nBased in: ${location || "not said"}\nPhone: ${phone}\nEmail: ${email}\n\nSponsored seats: ${pl.left} to give (${pl.total} paid for, ${pl.given} given).\nGive them one in Admin > Bookings > Event.`, undefined, { reply_to: email });
+  return json({ ok: true });
+}
+
+/* the scary thing, set on the pass screen after paying */
+async function setGoal(p: Record<string, unknown>) {
+  const event = clean(p.event, 20), code = clean(p.code, 20).toUpperCase(), goal = clean(p.goal, 300);
+  if (goal.split(/\s+/).filter(Boolean).length < 2) return json({ ok: false, error: "missing_goal" }, 400);
+  const e = (await loadEvents())[event];
+  if (!e) return json({ ok: false, error: "no_event" }, 404);
+  if (Date.parse(e.end) < Date.now()) return json({ ok: false, error: "over" }, 409);
+  const sc = (p.scary && typeof p.scary === "object") ? p.scary as Record<string, unknown> : {};
+  const lv = Math.round(Number(sc.level));
+  const upd = { goal, scary_fear: clean(sc.fear, 60) || null, scary_level: lv >= 1 && lv <= 10 ? lv : null, scary_proof: clean(sc.proof, 100) || null, scary_by: clean(sc.by, 40) || null };
+  const { data, error } = await sb.from("event_registrations").update(upd).eq("event", event).eq("pass_code", code).eq("status", "confirmed").select("id").maybeSingle();
+  if (error) { console.error(error); return json({ ok: false, error: "save_failed" }, 500); }
+  if (!data) return json({ ok: false, error: "not_found" }, 404);
   return json({ ok: true });
 }
 
@@ -416,7 +478,7 @@ async function giveSeat(p: Record<string, unknown>) {
   if (had) { const { data } = await sb.from("event_registrations").update(fields).eq("id", had.id).select().single(); row = data; }
   else {
     for (let i = 0; i < 4 && !row; i++) {
-      const { data, error } = await sb.from("event_registrations").insert({ event, email, pass_code: passCode(e.session), ...fields }).select().single();
+      const { data, error } = await sb.from("event_registrations").insert({ event, email, pass_code: passCode(e.session), invite_code: inviteCode(name), ...fields }).select().single();
       if (!error) row = data; else console.error(error);
     }
   }
@@ -435,8 +497,18 @@ Deno.serve(async (req) => {
       const e = (await loadEvents())[event];
       if (!e) return json({ ok: false, error: "no_event" }, 404);
       const cap = e.capacity, n = await taken(event);
-      const pl = await pool(event);
-      return json({ ok: true, left: Math.max(0, cap - n), full: n >= cap, open: e.open, price_onsite: e.priceOnsite, price_online: e.priceOnline, sponsored: pl.total, pool_left: pl.left });
+      const pl = await pool(event), qs = new URL(req.url).searchParams;
+      const out: Record<string, unknown> = { ok: true, left: Math.max(0, cap - n), full: n >= cap, open: e.open, price_onsite: e.priceOnsite, price_online: e.priceOnline, sponsored: pl.total, pool_left: pl.left };
+      const ref = clean(qs.get("ref"), 40).toLowerCase();
+      if (ref) { const o = await codeOwner(ref); if (o) out.inviter = first(o.name); }
+      const pc = clean(qs.get("pass"), 20).toUpperCase();
+      if (pc) {
+        const { data: t } = await sb.from("event_registrations").select("mode").eq("event", event).eq("pass_code", pc).eq("status", "confirmed").is("released_at", null).maybeSingle();
+        if (t) out.venue = { name: e.venue, short: e.venueShort, address: e.address, maps: e.maps };
+      }
+      const mine = clean(qs.get("mine"), 40).toLowerCase();
+      if (mine) { const o = await codeOwner(mine); out.invites = o ? await invitesBy(o.email) : 0; out.circle = await circle(); }
+      return json(out);
     }
     const p = await req.json().catch(() => ({}));
     if (p.action === "cron") return await cron(req);
@@ -445,6 +517,7 @@ Deno.serve(async (req) => {
     if (p.action === "confirm") return await confirmPaid(p);
     if (p.action === "request_seat") return await requestSeat(p);
     if (p.action === "give_seat") return await giveSeat(p);
+    if (p.action === "set_goal") return await setGoal(p);
     if (p.action !== "register") return json({ ok: false, error: "unknown_action" }, 400);
     const event = clean(p.event, 20), e = (await loadEvents())[event];
     if (!e) return json({ ok: false, error: "no_event" }, 404);
@@ -456,7 +529,6 @@ Deno.serve(async (req) => {
     const mode = p.mode === "online" ? "online" : p.mode === "sponsor" ? "sponsor" : "onsite";
     const seats = e.priceOnsite > 0 ? Math.max(0, Math.min(20, Math.round(Number(p.sponsor_seats) || 0))) : 0;
     if (mode === "sponsor" && seats < 1) return json({ ok: false, error: "no_seats" }, 400);
-    if (mode !== "sponsor" && goal.split(/\s+/).filter(Boolean).length < 2) return json({ ok: false, error: "missing_goal" }, 400);
     const sc = (p.scary && typeof p.scary === "object") ? p.scary as Record<string, unknown> : {};
     const lv = Math.round(Number(sc.level));
     const scary = { scary_fear: clean(sc.fear, 60) || null, scary_level: lv >= 1 && lv <= 10 ? lv : null, scary_proof: clean(sc.proof, 100) || null, scary_by: clean(sc.by, 40) || null };
@@ -469,7 +541,7 @@ Deno.serve(async (req) => {
       const left = e.capacity - (await taken(event));
       if (seats > left) return json({ ok: false, error: "seats_left", left: Math.max(0, left) }, 409);
       const reference = `FWG_${e.session}_S${crypto.randomUUID().replace(/-/g, "").slice(0, 13)}`, amount = seats * e.priceOnsite;
-      const { error } = await sb.from("event_sponsorships").insert({ event, name, email, phone, location: location || null, seats, amount, pay_ref: reference });
+      const { error } = await sb.from("event_sponsorships").insert({ event, name, email, phone, location: location || null, seats, amount, pay_ref: reference, invite_code: inviteCode(name) });
       if (error) { console.error(error); return json({ ok: false, error: "save_failed" }, 500); }
       return json({ ok: true, pay: { reference, amount_kobo: amount * 100, email, mode } });
     }
@@ -493,7 +565,7 @@ Deno.serve(async (req) => {
       } else {
         let ok = false;
         for (let i = 0; i < 4 && !ok; i++) {
-          const { error } = await sb.from("event_registrations").insert({ event, email, pass_code: passCode(e.session), ...fields });
+          const { error } = await sb.from("event_registrations").insert({ event, email, pass_code: passCode(e.session), invite_code: inviteCode(name), ...fields });
           if (!error) ok = true;
           else if (String(error.code) === "23505" && String(error.message).includes("event_email")) {
             const { error: e2 } = await sb.from("event_registrations").update(fields).eq("event", event).eq("email", email).neq("status", "confirmed");
@@ -503,7 +575,7 @@ Deno.serve(async (req) => {
         if (!ok) return json({ ok: false, error: "save_failed" }, 500);
       }
       if (seats) {
-        const { error } = await sb.from("event_sponsorships").insert({ event, name, email, phone, location: location || null, seats, amount: seats * e.priceOnsite, pay_ref: reference });
+        const { error } = await sb.from("event_sponsorships").insert({ event, name, email, phone, location: location || null, seats, amount: seats * e.priceOnsite, pay_ref: reference, invite_code: inviteCode(name) });
         if (error) { console.error(error); return json({ ok: false, error: "save_failed" }, 500); }
       }
       return json({ ok: true, pay: { reference, amount_kobo: price * 100, email, mode } });
@@ -516,7 +588,7 @@ Deno.serve(async (req) => {
 
     let code = passCode(e.session), row = null;
     for (let i = 0; i < 4 && !row; i++) {
-      const { data, error } = await sb.from("event_registrations").insert({ event, name, email, phone, location, goal: goal || null, ...scary, pass_code: code, ref: ref || null, invited_by: invitedBy || null, mode, amount: 0, status: "confirmed" }).select().single();
+      const { data, error } = await sb.from("event_registrations").insert({ event, name, email, phone, location, goal: goal || null, ...scary, pass_code: code, invite_code: inviteCode(name), ref: ref || null, invited_by: invitedBy || null, mode, amount: 0, status: "confirmed" }).select().single();
       if (!error) row = data;
       else if (String(error.code) === "23505" && String(error.message).includes("event_email")) {
         const { data: again } = await sb.from("event_registrations").select("*").eq("event", event).eq("email", email).maybeSingle();
