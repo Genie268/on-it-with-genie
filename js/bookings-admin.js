@@ -306,13 +306,17 @@ function bkPending(d){
   const paid = new Set(bkEvRows().map(r=>(r.email||"").toLowerCase()));
   const rows = (d.event_pending||[]).filter(r=>r.event===code && !paid.has((r.email||"").toLowerCase()));
   const over = Date.parse(ev.ends_at) < Date.now();
-  let tipSeen = false; try{ tipSeen = localStorage.getItem("bk_tip_pend")==="1"; }catch(_){}
+  let tipSeen = false; try{ tipSeen = localStorage.getItem("bk_tip_pend2")==="1"; }catch(_){}
   const tip = tipSeen ? "" : `<div class="bk-tip"><b>New: people who didn't finish paying</b>
-    <p>Everyone who filled the form and reached payment but didn't pay shows here, newest first. They're your warmest leads. Nothing is sent to them automatically. Tap their number to message them yourself.</p>
+    <p>Everyone who filled the form and reached payment but didn't pay shows here, newest first. They're your warmest leads. Tap their number to message them yourself.</p>
     <p>If someone pays you another way (MoMo, transfer), use <b>Add a ticket by hand</b>. It sends them their pass like any other ticket.</p>
-    <button class="bk-btn" onclick="try{localStorage.setItem('bk_tip_pend','1')}catch(_){};bkRender()">Got it</button></div>`;
+    <p>The <b>reminder email</b> switch sends one short email to anyone who reaches payment and hasn't paid an hour later. It only goes to people who start checkout after you switch it on, never to anyone already on this list.</p>
+    <button class="bk-btn" onclick="try{localStorage.setItem('bk_tip_pend2','1')}catch(_){};bkRender()">Got it</button></div>`;
   const msg = r => encodeURIComponent(`Hi ${String(r.name||"").split(" ")[0]}, it's Genie. I saw you started getting a ticket for Forward with Genie on ${bkLagos(ev.starts_at,{ weekday:"short", day:"numeric", month:"short" })} but the payment didn't go through. Did something go wrong? I can help you sort it out.`);
-  return `<div class="bk-card" style="margin-top:14px"><h4>Started, didn't pay</h4>${tip}
+  const ns = (d.settings||{}).nudge_since || "";
+  const nudge = `<label class="bk-lab" style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px"><input type="checkbox" ${ns?"checked":""} onchange="bkNudge(this)" style="margin-top:3px">
+    <span><b>Reminder email</b>: one email an hour after someone reaches payment and doesn't pay. ${ns?`On since ${bkEsc(bkLagos(ns,{ day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }))}. Only people who started after that get it.`:"Off. Nobody gets it."}</span></label>`;
+  return `<div class="bk-card" style="margin-top:14px"><h4>Started, didn't pay</h4>${tip}${nudge}
     ${rows.length ? rows.map(r=>{ const wa = bkWa(r.phone); return `<div class="bk-row"><div class="bk-top"><div><div class="bk-name" style="font-size:15px;margin:0">${bkEsc(r.name)}</div>
       <div class="bk-code">${r.mode==="online"?"Online":"In the room"}${r.amount?` · ₦${(+r.amount).toLocaleString("en-NG")}`:""}${r.location?` · ${bkEsc(r.location)}`:""} · ${bkEsc(bkLagos(r.created_at,{ day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }))}</div></div></div>
       <div class="bk-meta">${wa?`<a href="${wa}?text=${msg(r)}" target="_blank" rel="noopener">WhatsApp ${bkEsc(r.phone)}</a>`:""}<a href="mailto:${bkEsc(r.email)}">${bkEsc(r.email)}</a></div></div>`; }).join("") : `<p class="h">Nobody right now.</p>`}
@@ -322,6 +326,12 @@ function bkPending(d){
       <div class="bk-grid2"><label class="bk-lab">Ticket<select class="bk-in" id="at-mode"><option value="onsite">In the room</option><option value="online">Online</option></select></label><label class="bk-lab">Amount paid (₦)<input class="bk-in" id="at-amt" type="number" min="0" step="500"></label></div>
       <label class="bk-lab">How they paid<input class="bk-in" id="at-note" maxlength="80" placeholder="e.g. MoMo from Accra"></label>
       <button class="bk-btn gold" onclick="bkAddTicket(this)">Add and email their pass</button></details>`}</div>`;
+}
+async function bkNudge(el){
+  const on = el.checked;
+  if(on && !confirm("Switch on the reminder email? Only people who start checkout from now on will get it.")) { el.checked = false; return; }
+  try{ await bkFetch("nudge_save",{ on }); showToast(on?"Reminder email is on.":"Reminder email is off.","success"); await bkRefresh(); }
+  catch(e){ el.checked = !on; showToast(e.message,"error"); }
 }
 async function bkAddTicket(btn){
   const g = id => ((document.getElementById(id)||{}).value||"").trim();

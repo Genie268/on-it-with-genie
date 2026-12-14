@@ -20,6 +20,7 @@
  *   event_save    {code?, session, title?, date, start, end, venue?, venue_short?, address?, maps?, capacity, registration_open, published?,
  *                  theme?, subtitle?, blurb?, price_onsite?, price_online?, online_link?, online_start?, online_end?}  (₦; 0 = free)
  *                                         Create or edit a Forward with Genie session (no code = new one)
+ *   nudge_save    {on}                    One email to people who reach event checkout and don't pay (new checkouts only)
  *   contact_save  {whatsapp, email, tiktok, instagram, followers, intl}   Contact details shown on the event page
  *   circle_save   {threshold, name, perks[]}   Inner Circle: how many people someone must bring, what it's called, what they get
  *   request_close {id}                   Close a sponsored-seat request without giving a seat (no email)
@@ -159,7 +160,7 @@ async function list() {
     settings: {
       genie_whatsapp: s.genie_whatsapp ?? "", booking_window_days: s.booking_window_days ?? "3",
       mentorship_window_days: s.mentorship_window_days ?? "30", notify_email: s.notify_email ?? "",
-      calendar_synced_at: s.calendar_synced_at ?? "", squad_revision_days: s.squad_revision_days ?? "7",
+      calendar_synced_at: s.calendar_synced_at ?? "", nudge_since: s.nudge_since ?? "", squad_revision_days: s.squad_revision_days ?? "7",
     },
   };
 }
@@ -285,6 +286,11 @@ async function eventSave(p: P) {
   if (error) return { ok: false, error: String(error.code) === "23505" ? `Session ${session} already exists. Edit it instead.` : error.message };
   return { ok: true, code: newCode };
 }
+async function nudgeSave(p: P) {
+  const value = p.on === true ? new Date().toISOString() : "";
+  const { error } = await sb.from("private_settings").upsert({ key: "nudge_since", value, updated_at: new Date().toISOString() });
+  return error ? { ok: false, error: error.message } : { ok: true, nudge_since: value };
+}
 async function contactSave(p: P) {
   const wa = clean(p.whatsapp, 30).replace(/[^\d+]/g, ""), email = clean(p.email, 120);
   if (email && !validEmail(email)) return { ok: false, error: "Check the email address" };
@@ -397,7 +403,7 @@ async function addRule(p: P) {
 }
 
 const ACTIONS: Record<string, (p: P) => Promise<P>> = {
-  list, cancel, attend, checkin, squad_create: squadCreate, squad_toggle: squadToggle, squad_media_url: squadMediaUrl, squad_set_media: squadSetMedia, squad_allow_revision: squadAllowRevision, free_calls: freeCalls, event_save: eventSave, request_close: requestClose, circle_save: circleSave, contact_save: contactSave, intake_save: intakeSave, grant_call: grantCall, new_plan: newPlan, save_settings: saveSettings, save_rule: saveRule, add_rule: addRule,
+  list, cancel, attend, checkin, squad_create: squadCreate, squad_toggle: squadToggle, squad_media_url: squadMediaUrl, squad_set_media: squadSetMedia, squad_allow_revision: squadAllowRevision, free_calls: freeCalls, event_save: eventSave, request_close: requestClose, circle_save: circleSave, contact_save: contactSave, nudge_save: nudgeSave, intake_save: intakeSave, grant_call: grantCall, new_plan: newPlan, save_settings: saveSettings, save_rule: saveRule, add_rule: addRule,
 };
 
 Deno.serve(async (req) => {

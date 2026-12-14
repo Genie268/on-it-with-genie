@@ -10,7 +10,9 @@
  * POST { action:"release", token }    Frees a seat (link in the reminder email), alerts the waitlist.
  * POST { action:"waitlist", event, name, email }   Wants a seat if one opens / the next session.
  * POST { action:"cron" } + x-cron-key  Every 15 min: day-before reminder (6pm the evening before),
- *      follow-up email 4h after the end to people Genie checked in at the door.
+ *      follow-up email 4h after the end to people Genie checked in at the door,
+ *      and one email to anyone who reached checkout 1h ago and didn't pay (only checkouts started after
+ *      private_settings nudge_since; empty = off; switched in Admin > Bookings > Event).
  *
  * Scary goal: optional at register (scary:{fear, level 1-10, proof, by}); people now set it after paying (set_goal).
  *
@@ -276,7 +278,7 @@ async function joinWaitlist(p: Record<string, unknown>) {
 async function cron(req: Request) {
   const { data: k } = await sb.from("private_settings").select("value").eq("key", "cron_key").maybeSingle();
   if (!k?.value || req.headers.get("x-cron-key") !== k.value) return new Response("forbidden", { status: 403 });
-  const now = Date.now(), done = { reminded: 0, followed: 0 };
+  const now = Date.now(), done: Record<string, number> = { reminded: 0, followed: 0 };
   const EVENTS = await loadEvents();
   for (const [code, e] of Object.entries(EVENTS)) {
     const start = Date.parse(e.start), end = Date.parse(e.end), remindAt = start - 17 * 3600_000; // 6pm the evening before
@@ -317,7 +319,35 @@ async function cron(req: Request) {
       }
     }
   }
+  done.nudged = await nudgeUnpaid(EVENTS);
   return json({ ok: true, ...done });
+}
+
+/* one email to people who reached checkout and didn't pay. Only checkouts started after the switch went on. */
+async function nudgeUnpaid(EVENTS: Record<string, Ev>) {
+  const { data: s } = await sb.from("private_settings").select("key,value").in("key", ["nudge_since", "genie_whatsapp"]);
+  const since = (s ?? []).find((x: any) => x.key === "nudge_since")?.value || "";
+  if (!since) return 0;
+  const { data: ct } = await sb.from("public_settings").select("value").eq("key", "contact").maybeSingle();
+  const wa = waLink((ct?.value as any)?.whatsapp || "");
+  const { data: rows } = await sb.from("event_registrations").select("*").eq("status", "pending").is("nudged_at", null)
+    .gte("created_at", since).lte("created_at", new Date(Date.now() - 3600_000).toISOString()).limit(50);
+  const { data: evRaw } = await sb.from("events").select("code,price_change_at,price_onsite_late,price_online_late");
+  let n = 0;
+  for (const r of rows ?? []) {
+    await sb.from("event_registrations").update({ nudged_at: new Date().toISOString() }).eq("id", r.id).is("nudged_at", null);
+    const e = EVENTS[r.event];
+    if (!e || Date.parse(e.start) < Date.now()) continue;
+    const raw: any = (evRaw ?? []).find((x: any) => x.code === r.event) || {};
+    const chg = raw.price_change_at ? Date.parse(raw.price_change_at) : 0;
+    const early = chg && Date.now() < chg ? `\n\nThe early price ends ${new Date(chg).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Lagos" })}.` : "";
+    const where = r.mode === "online" ? "online" : "in Abuja";
+    await sendEmail(r.email, `Your seat for ${e.short}`,
+      `Hi ${first(r.name)},\n\nYou started getting a ticket for ${e.title} (${where}, ${e.short}) but the payment didn't go through.\n\nIf something went wrong, just reply to this email and tell me what happened. I'll sort it out with you.${wa ? ` You can also message me on WhatsApp: ${wa}` : ""}\n\nIf you just got pulled away, you can finish here: ${SITE}/events${early}\n\nGenie`,
+      undefined, { reply_to: await notifyEmail() || undefined });
+    n++;
+  }
+  return n;
 }
 
 const passOut = (r: any) => ({ code: r.pass_code, name: r.name, mode: r.mode || "onsite", invite: r.invite_code || "", goal: !!r.goal });
