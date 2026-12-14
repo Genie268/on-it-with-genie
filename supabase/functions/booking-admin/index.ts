@@ -20,6 +20,7 @@
  *   event_save    {code?, session, title?, date, start, end, venue?, venue_short?, address?, maps?, capacity, registration_open, published?,
  *                  theme?, subtitle?, blurb?, price_onsite?, price_online?, online_link?, online_start?, online_end?}  (₦; 0 = free)
  *                                         Create or edit a Forward with Genie session (no code = new one)
+ *   contact_save  {whatsapp, email, tiktok, instagram, followers, intl}   Contact details shown on the event page
  *   circle_save   {threshold, name, perks[]}   Inner Circle: how many people someone must bring, what it's called, what they get
  *   request_close {id}                   Close a sponsored-seat request without giving a seat (no email)
  *   intake_save   {open, closes?, next_opens?, cap?}   15-day challenge sign-ups switch
@@ -128,6 +129,10 @@ async function list() {
     sb.from("public_settings").select("value").eq("key", "intake").maybeSingle(),
     sb.from("public_settings").select("value").eq("key", "circle").maybeSingle(),
   ]);
+  const [{ data: contactRow }, { data: pendRows }] = await Promise.all([
+    sb.from("public_settings").select("value").eq("key", "contact").maybeSingle(),
+    sb.from("event_registrations").select("id,event,name,email,phone,location,mode,amount,created_at,invited_by,ref").eq("status", "pending").order("created_at", { ascending: false }).limit(200),
+  ]);
   return {
     events: evs ?? [],
     intake: intakeRow?.value ?? { open: true, closes: null, next_opens: null, cap: 12 },
@@ -137,6 +142,8 @@ async function list() {
     event_regs: evRows ?? [],
     sponsorships: spons ?? [],
     circle: circleRow?.value ?? { threshold: 3, name: "Inner Circle", perks: [] },
+    contact: contactRow?.value ?? {},
+    event_pending: pendRows ?? [],
     seat_requests: seatReqs ?? [],
     partner_requests: partners ?? [],
     event_capacity: Number(capRow?.value) || 15,
@@ -261,6 +268,12 @@ async function eventSave(p: P) {
     if ((os || oe) && (!isTime(os) || !isTime(oe) || oe <= os)) return { ok: false, error: "Check the online start and end times" };
     row.online_start = os || null; row.online_end = oe || null;
   }
+  if ("price_change_at" in p) {
+    const v = clean(p.price_change_at, 16);
+    if (v && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return { ok: false, error: "Check the date the price goes up" };
+    row.price_change_at = v ? `${v}:00+01:00` : null;
+  }
+  for (const k of ["price_onsite_late", "price_online_late"]) if (k in p) { const n = Math.round(Number(p[k]) || 0); if (n < 0 || n > 10_000_000) return { ok: false, error: "Check the later prices" }; row[k] = n || null; }
   for (const k of ["price_onsite", "price_online"]) if (k in p) { const n = Math.round(Number(p[k]) || 0); if (n < 0 || n > 10_000_000) return { ok: false, error: "Check the ticket prices" }; row[k] = n; }
   const code = clean(p.code, 20);
   if (code) {
@@ -271,6 +284,13 @@ async function eventSave(p: P) {
   const { error } = await sb.from("events").insert({ code: newCode, ...row });
   if (error) return { ok: false, error: String(error.code) === "23505" ? `Session ${session} already exists. Edit it instead.` : error.message };
   return { ok: true, code: newCode };
+}
+async function contactSave(p: P) {
+  const wa = clean(p.whatsapp, 30).replace(/[^\d+]/g, ""), email = clean(p.email, 120);
+  if (email && !validEmail(email)) return { ok: false, error: "Check the email address" };
+  const value = { whatsapp: wa, email, tiktok: clean(p.tiktok, 40).replace(/^@/, ""), instagram: clean(p.instagram, 40).replace(/^@/, ""), followers: clean(p.followers, 20), intl: clean(p.intl, 300) };
+  const { error } = await sb.from("public_settings").upsert({ key: "contact", value, updated_at: new Date().toISOString() });
+  return error ? { ok: false, error: error.message } : { ok: true, contact: value };
 }
 async function circleSave(p: P) {
   const threshold = Math.round(Number(p.threshold));
@@ -377,7 +397,7 @@ async function addRule(p: P) {
 }
 
 const ACTIONS: Record<string, (p: P) => Promise<P>> = {
-  list, cancel, attend, checkin, squad_create: squadCreate, squad_toggle: squadToggle, squad_media_url: squadMediaUrl, squad_set_media: squadSetMedia, squad_allow_revision: squadAllowRevision, free_calls: freeCalls, event_save: eventSave, request_close: requestClose, circle_save: circleSave, intake_save: intakeSave, grant_call: grantCall, new_plan: newPlan, save_settings: saveSettings, save_rule: saveRule, add_rule: addRule,
+  list, cancel, attend, checkin, squad_create: squadCreate, squad_toggle: squadToggle, squad_media_url: squadMediaUrl, squad_set_media: squadSetMedia, squad_allow_revision: squadAllowRevision, free_calls: freeCalls, event_save: eventSave, request_close: requestClose, circle_save: circleSave, contact_save: contactSave, intake_save: intakeSave, grant_call: grantCall, new_plan: newPlan, save_settings: saveSettings, save_rule: saveRule, add_rule: addRule,
 };
 
 Deno.serve(async (req) => {

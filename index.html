@@ -452,6 +452,19 @@ p{margin:0}
 .ev-sm button[aria-pressed="true"]{border-color:var(--ink);background:var(--surface)}
 .ev-pub{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:var(--muted)}.ev-pub[hidden]{display:none}
 .ev-pub input{width:18px;height:18px;accent-color:#0F0F10}
+.ev-early{margin:10px 0 0;font-size:12.5px;color:#F0B9A8;font-weight:600}
+.ev-dead{margin:-4px 0 14px;padding:11px 13px;border-radius:12px;background:#FBEDE6;border:1px solid #EFCBB9;font-size:13.5px;line-height:1.45;color:#6B3A26}
+.ev-dead b{color:#B23E1E}
+.ev-help{margin:0 0 12px;padding:13px 14px;border-radius:14px;background:#FFF7E8;border:1px solid #EAD7A8;font-size:14px;line-height:1.5;color:#4A3B17}
+.ev-help b{display:block;margin-bottom:2px}.ev-help span{display:block;color:#6A5A33}
+.ev-intl{margin:14px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted);text-align:center}
+.ev-trust{margin-top:16px;padding:16px;border-radius:18px;background:#FFFDF9;border:1px solid #EADFCE}
+.ev-trust-top{display:flex;align-items:center;gap:12px}
+.ev-trust-top img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none}
+.ev-trust-top b{display:block;font-size:15px}.ev-trust-top span{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+.ev-trust-links{display:flex;gap:8px;margin-top:12px}
+.ev-trust-links a{font-size:13px;font-weight:700;color:var(--ink);border:1px solid #E2D6C3;border-radius:999px;padding:6px 12px;text-decoration:none}
+.ev-trust p{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
 .ev-partner{margin:14px 0 0;font-size:13.5px;color:var(--muted);text-align:center}
 .ev-link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ev-only{display:block;margin:0 0 16px;font-size:14px}
@@ -755,7 +768,7 @@ p{margin:0}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="/js/intake.js?v=20261129"></script>
+<script src="/js/intake.js?v=20261214"></script>
 <script src="/js/scary-goal.js?v=20261130"></script>
 <script>
 /* ===== EDIT THESE ===== */
@@ -782,6 +795,7 @@ const CONFIG = {
 function applySite(){
   const S = window.SITE || {}, list = (S.events||[]).slice().sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
   if(S.squad) CONFIG.squad = S.squad;
+  CONFIG.contact = (S.settings && S.settings.contact) || {};
   if(!list.length) return;
   const now = Date.now(), up = list.filter(e=>Date.parse(e.ends_at) > now);
   const pick = up[0] || list[list.length-1], st = new Date(pick.starts_at), en = new Date(pick.ends_at);
@@ -796,7 +810,13 @@ function applySite(){
     private: pick.venue_private === true,
     start: pick.starts_at, end: pick.ends_at, open: pick.registration_open !== false, capacity: pick.capacity,
     theme: pick.theme || "", subtitle: pick.subtitle || "", blurb: pick.blurb || "",
-    priceOn: Math.max(0, +pick.price_onsite || 0), priceOff: Math.max(0, +pick.price_online || 0),
+    ...(()=>{ // early price until price_change_at, then the later price
+      const chg = pick.price_change_at ? Date.parse(pick.price_change_at) : 0, late = chg && Date.now() >= chg;
+      const on = Math.max(0, +pick.price_onsite || 0), off = Math.max(0, +pick.price_online || 0);
+      const lon = +pick.price_onsite_late || 0, loff = +pick.price_online_late || 0;
+      return { priceOn: late && lon ? lon : on, priceOff: late && loff ? loff : off,
+        early: chg && !late && (lon > on || loff > off) ? { until: new Date(chg).toLocaleDateString("en-GB",{ weekday:"short", day:"numeric", month:"short", timeZone:"Africa/Lagos" }), on: lon > on ? lon : 0, off: loff > off ? loff : 0 } : null };
+    })(),
     onlineTime: pick.online_start && pick.online_end ? (()=>{ const day = st.toLocaleDateString("en-CA",{ timeZone:"Africa/Lagos" }), a = new Date(`${day}T${pick.online_start}:00+01:00`), b = new Date(`${day}T${pick.online_end}:00+01:00`); return { range:`${t(a)} to ${t(b)}`, mins: Math.round((b-a)/60000) }; })() : null });
   CONFIG.nextEvent = up[0] ? { session: up[0].session, when: CONFIG.event.short } : null;
 }
@@ -905,7 +925,8 @@ home(){ const h = lagosNow().getHours(); const evBlock = `<div class="sec-head">
   <div class="meta"><small>Session ${evNextNum()} · In person · Free</small><h3>${esc(CONFIG.event.name)}</h3><p>Date coming soon · <b class="ev-cta">Get on the list</b></p></div>`
   : `<div class="date"><small>${CONFIG.event.mon}</small><b>${CONFIG.event.day}</b></div>
   <div class="meta"><small>Session ${esc(CONFIG.event.session)}</small><h3>${esc(CONFIG.event.theme || CONFIG.event.name)}</h3><p>${esc(CONFIG.event.place || "Abuja")} · ${esc(CONFIG.event.startTime || "11:00am")}${CONFIG.event.priceOff ? " · Online too" : ""}</p>
-    <div class="ev-prices">${CONFIG.event.priceOn ? `<span>Room <b>${naira(CONFIG.event.priceOn)}</b></span>${CONFIG.event.priceOff ? `<span>Online <b>${naira(CONFIG.event.priceOff)}</b></span>` : ""}` : `<span><b>Free</b> · pass required</span>`}<b class="ev-cta">${CONFIG.event.open === false ? "Get on the list" : "Get your ticket"}</b></div></div>`}
+    <div class="ev-prices">${CONFIG.event.priceOn ? `<span>Room <b>${naira(CONFIG.event.priceOn)}</b></span>${CONFIG.event.priceOff ? `<span>Online <b>${naira(CONFIG.event.priceOff)}</b></span>` : ""}` : `<span><b>Free</b> · pass required</span>`}<b class="ev-cta">${CONFIG.event.open === false ? "Get on the list" : "Get your ticket"}</b></div>
+    ${CONFIG.event.early ? `<p class="ev-early">Early price ends ${esc(CONFIG.event.early.until)}</p>` : ""}</div>`}
   <span class="arrow">${I.arrow}</span>
 </a>`;
   const evOn = !evOver();
@@ -1735,6 +1756,7 @@ async function startEvent(opt){
   el.innerHTML = `<h3 id="ev-h">${only ? "Pay for someone's seat" : paidEv ? "Get your ticket" : "Get your free pass"}</h3>
     ${evFacts()}
     <p class="ev-left" id="ev-left" hidden></p>
+    ${E.early && !only ? `<p class="ev-dead"><b>Early price until ${esc(E.early.until)}.</b> ${E.early.on ? `In the room goes up to ${naira(E.early.on)}` : ""}${E.early.on && E.early.off ? ", online to " + naira(E.early.off) : E.early.off ? `Online goes up to ${naira(E.early.off)}` : ""} after that.</p>` : ""}
     <form id="ev-form" novalidate>
       ${twoWays ? `<div class="field"><label>How are you joining?</label><div class="opts" id="ev-modes">
         <button type="button" class="opt" data-mode="onsite" aria-pressed="true"><i class="r"></i><span><b>In person, Abuja · ${naira(E.priceOn)}</b><span>${E.private ? `${esc(E.place || "Abuja")}. Exact venue comes with your pass. Limited seats.` : `${esc(E.address || E.place || "Abuja")}. Limited seats.`}</span></span></button>
@@ -1756,12 +1778,13 @@ async function startEvent(opt){
       ${evRef() ? `<p class="ev-inv" id="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field by-wrap"><label for="ev-by">Who invited you?</label><input id="ev-by" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ev-by-list" placeholder="Start typing a name, or where you saw this"><ul class="by-list" id="ev-by-list" role="listbox" hidden></ul></div>
       <div class="field" id="ev-friend-f" hidden><label for="ev-friend">Your friend's name</label><input id="ev-friend" maxlength="80" autocomplete="off" placeholder="First and last name"></div>`}
       <div class="err" id="ev-err" hidden></div>
+      <div class="ev-help" id="ev-help" hidden></div>
       <p class="ev-sum" id="ev-sum" hidden></p>
       <button class="btn btn-ink btn-block" type="submit" id="ev-sub">${btnLabel()}</button>
       ${paidEv ? `<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>` : ""}
     </form>
     <p class="ev-ask" id="ev-ask" hidden></p>
-    ${opt.sponsor ? "" : `<p class="ev-partner">Want to sponsor as a business, or partner with us? <button type="button" class="ev-link" id="ev-partner">Talk to me</button></p>`}
+    ${opt.sponsor ? "" : `${evIntlHTML()}${evTrustHTML()}<p class="ev-partner">Want to sponsor as a business, or partner with us? <button type="button" class="ev-link" id="ev-partner">Talk to me</button></p>`}
     ${opt.sponsor && mine ? `<button type="button" class="btn btn-line btn-block" id="ev-back" style="margin-top:12px">Back to my pass</button>` : ""}`;
   byPicker($("#ev-by"), $("#ev-by-list"));
   const byIn = $("#ev-by"), frF = $("#ev-friend-f");
@@ -1832,7 +1855,7 @@ async function startEvent(opt){
       PaystackPop.setup({
         key: CONFIG.paystackKey, email: r.pay.email, amount: r.pay.amount_kobo, currency:"NGN", ref: r.pay.reference,
         metadata:{ custom_fields:[{ display_name:"Event", variable_name:"event", value:`${E.name} ${E.session}` },{ display_name:"Ticket", variable_name:"ticket", value: only ? "Sponsor only" : mode==="online"?"Online":"In the room" },{ display_name:"Seats for others", variable_name:"sponsored_seats", value: seats ? `${seats} ${sm==="online"?"online":"in the room"}` : "0" }] },
-        onClose: ()=>{ reset(); show("Payment closed before it finished. You haven't been charged. Tap pay to try again."); },
+        onClose: ()=>{ reset(); evPayHelp(body.name, "closed"); },
         callback: async (res)=>{
           btn.innerHTML = '<span class="spin"></span> Confirming payment';
           let c = { ok:false };
@@ -1846,6 +1869,7 @@ async function startEvent(opt){
     reset();
     if(r.error==="full") return evFull(el);
     if(r.error==="seats_left"){ sm = "onsite"; seatsLeft = r.left; seats = Math.min(seats, Math.max(only?1:0, r.left - (only||mode!=="onsite"?0:1))); sync(); return show(r.left > 0 ? `Only ${seatWord(r.left)} left in the room. I've lowered your sponsored seats to fit.` : "The room is full, so there are no seats left to sponsor."); }
+    if(r.error==="payment_not_successful") return evPayHelp(body.name, "failed");
     show(r.error==="over" ? "This session has already happened." : r.error==="missing_location" ? "Tell us the city you live in." : "Something went wrong. Try again in a moment.");
   });
 }
@@ -1947,6 +1971,40 @@ function evSponsorDone(el, s){
   evWireInvite(el); evLoadCircle(el);
   $("#ev-back").addEventListener("click", ()=>startEvent());
   el.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+/* ways to reach Genie (set in Admin > Bookings > Event > Contact) */
+function evWa(text){ const c = CONFIG.contact || {}; let d = String(c.whatsapp||"").replace(/\D/g,""); if(!d) return ""; if(d.startsWith("0")) d = "234"+d.slice(1); return "https://wa.me/"+d+(text?"?text="+encodeURIComponent(text):""); }
+function evReach(text, label){
+  const c = CONFIG.contact || {}, wa = evWa(text);
+  if(wa) return `<a class="ev-link" href="${wa}" target="_blank" rel="noopener">${label || "Message me on WhatsApp"}</a>`;
+  if(c.email) return `<a class="ev-link" href="mailto:${esc(c.email)}?subject=${encodeURIComponent("Forward with Genie")}&body=${encodeURIComponent(text||"")}">${label ? label.replace("on WhatsApp","by email") : "Email me"}</a>`;
+  return "";
+}
+/* the payment window was closed or the card failed: don't leave them stuck */
+function evPayHelp(name, why){
+  const box = $("#ev-help"), err = $("#ev-err"); if(err) err.hidden = true; if(!box) return;
+  const first = String(name||"").trim().split(" ")[0], E = CONFIG.event;
+  const reach = evReach(`Hi Genie, it's ${first || "me"}. I tried to get a ticket for ${E.name} (${E.short}) but the payment didn't go through. Can you help?`, "message me on WhatsApp");
+  box.innerHTML = `<b>${why === "failed" ? "The payment didn't go through." : "The payment window closed."}</b> You haven't been charged.
+    <span>Tap pay to try again. Some banks block online payments, and cards from outside Nigeria sometimes fail.${reach ? ` If it keeps failing, ${reach} and I'll sort it out with you.` : ""}</span>`;
+  box.hidden = false; box.scrollIntoView({ behavior:"smooth", block:"center" });
+}
+function evIntlHTML(){
+  const c = CONFIG.contact || {}, E = CONFIG.event;
+  if(!c.intl || !(c.whatsapp || c.email) || !(E.priceOn || E.priceOff)) return "";
+  return `<p class="ev-intl">${esc(c.intl)} ${evReach(`Hi Genie, I'm outside Nigeria and I'd like a ticket for ${E.name} (${E.short}). How can I pay?`, "Message me")}</p>`;
+}
+/* who's behind this, and where to check him out */
+function evTrustHTML(){
+  const c = CONFIG.contact || {}, E = CONFIG.event, n = Math.max(0, parseInt(E.session,10) - 1);
+  const links = [c.tiktok ? `<a href="https://www.tiktok.com/@${esc(c.tiktok)}" target="_blank" rel="noopener">TikTok</a>` : "", c.instagram ? `<a href="https://www.instagram.com/${esc(c.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ""].filter(Boolean).join("");
+  const reach = evReach(`Hi Genie, I have a question about ${E.name} (${E.short}).`);
+  return `<div class="ev-trust">
+    <div class="ev-trust-top">${CONFIG.photo ? `<img src="${esc(CONFIG.photo)}" alt="Genie" loading="lazy">` : ""}<div><b>Hosted by Genie</b>
+      <span>${n ? `${n} sessions held in Abuja since May 2026` : "Monthly sessions in Abuja"}${c.followers ? ` · ${esc(c.followers)} on TikTok` : ""}</span></div></div>
+    ${links ? `<div class="ev-trust-links">${links}</div>` : ""}
+    <p>You pay through Paystack, and your ticket comes to your email straight away.${reach ? ` Questions before you pay? ${reach}.` : ""}</p>
+  </div>`;
 }
 /* a business or organisation that wants to sponsor or partner */
 function evPartner(el){

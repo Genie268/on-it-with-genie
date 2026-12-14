@@ -39,6 +39,11 @@
  *                                      Inner Circle settings (public_settings "circle": threshold, name, perks).
  * POST { action:"set_goal", event, code, goal, scary }   The scary thing, set after paying (code = pass code).
  *
+ * Early price: events.price_change_at + price_onsite_late / price_online_late. After that moment every new
+ *   checkout is charged the later price (the page shows "until <date>, then <price>").
+ * POST { action:"add_ticket", token, event, name, email, phone?, location?, mode, amount }   Admin only: a ticket paid
+ *      outside Paystack (MoMo, transfer). Confirms it and emails the pass like any other ticket.
+ *
  * Events (date, venue, capacity, theme, prices, passes open or not) live in the events table and are
  * edited in Admin > Bookings > Event. Nothing about a session is hardcoded here.
  * Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, PAYSTACK_SECRET_KEY
@@ -62,7 +67,13 @@ function toEv(r: any): Ev {
     when: `${d({ weekday: "long", day: "numeric", month: "long" })}, ${time}`, short: d({ weekday: "short", day: "numeric", month: "short" }).replace(",", ""), time,
     venue: r.venue || r.venue_short || "Venue to be announced", venueShort: r.venue_short || r.venue || "Abuja", address: r.address || "Abuja", maps: r.maps || "",
     capacity: Number(r.capacity) > 0 ? Number(r.capacity) : 15, open: r.registration_open !== false, venuePrivate: r.venue_private === true, area: r.venue_area || "Abuja",
-    theme: r.theme || "", subtitle: r.subtitle || "", priceOnsite: Math.max(0, Number(r.price_onsite) || 0), priceOnline: Math.max(0, Number(r.price_online) || 0), onlineLink: r.online_link || "", ...onlineWin(r, st, time) };
+    theme: r.theme || "", subtitle: r.subtitle || "", ...prices(r), onlineLink: r.online_link || "", ...onlineWin(r, st, time) };
+}
+/* the price right now: the later price once price_change_at has passed */
+function prices(r: any) {
+  const late = r.price_change_at && Date.now() >= Date.parse(r.price_change_at);
+  const on = Math.max(0, Number(r.price_onsite) || 0), off = Math.max(0, Number(r.price_online) || 0);
+  return { priceOnsite: late && Number(r.price_onsite_late) > 0 ? Number(r.price_onsite_late) : on, priceOnline: late && Number(r.price_online_late) > 0 ? Number(r.price_online_late) : off };
 }
 /* the hour online people join (online_start/online_end "HH:MM" Lagos); falls back to the whole session */
 function onlineWin(r: any, st: Date, time: string) {
@@ -469,6 +480,31 @@ async function setGoal(p: Record<string, unknown>) {
   return json({ ok: true });
 }
 
+/* Genie adds a ticket someone paid for outside Paystack (MoMo, bank transfer) */
+async function addTicket(p: Record<string, unknown>) {
+  if (!(await verifyToken(String(p.token ?? "")))) return json({ ok: false, error: "invalid_or_expired_token" }, 401);
+  const event = clean(p.event, 20), e = (await loadEvents())[event];
+  if (!e) return json({ ok: false, error: "Session not found" }, 404);
+  if (Date.parse(e.end) < Date.now()) return json({ ok: false, error: "This session is over" }, 409);
+  const name = clean(p.name, 80), email = clean(p.email, 120).toLowerCase(), phone = clean(p.phone, 30), location = clean(p.location, 80);
+  const mode = p.mode === "online" ? "online" : "onsite", amount = Math.max(0, Math.round(Number(p.amount) || 0));
+  if (!name) return json({ ok: false, error: "Add their name" }, 400);
+  if (!validEmail(email)) return json({ ok: false, error: "Check their email" }, 400);
+  if (mode === "onsite" && (await taken(event)) >= e.capacity) return json({ ok: false, error: "The room is full" }, 409);
+  const { data: had } = await sb.from("event_registrations").select("*").eq("event", event).eq("email", email).maybeSingle();
+  if (had && had.status === "confirmed" && !had.released_at) return json({ ok: false, error: "They already have a ticket" }, 409);
+  const fields = { name, phone: phone || null, location: location || null, mode, amount, status: "confirmed", paid_at: new Date().toISOString(), sponsored: false, released_at: null, reminded_at: null, pay_ref: `MANUAL_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`, invited_by: clean(p.note, 80) || "Paid outside Paystack" };
+  let row: any = null;
+  if (had) { const { data } = await sb.from("event_registrations").update(fields).eq("id", had.id).select().single(); row = data; }
+  else for (let i = 0; i < 4 && !row; i++) {
+    const { data, error } = await sb.from("event_registrations").insert({ event, email, pass_code: passCode(e.session), invite_code: inviteCode(name), ...fields }).select().single();
+    if (!error) row = data; else console.error(error);
+  }
+  if (!row) return json({ ok: false, error: "Couldn't save the ticket" }, 500);
+  await deliver(e, row);
+  return json({ ok: true, pass: passOut(row) });
+}
+
 /* Genie hands out a sponsored seat (from a request, or to anyone he names) */
 async function giveSeat(p: Record<string, unknown>) {
   if (!(await verifyToken(String(p.token ?? "")))) return json({ ok: false, error: "invalid_or_expired_token" }, 401);
@@ -539,6 +575,7 @@ Deno.serve(async (req) => {
     if (p.action === "give_seat") return await giveSeat(p);
     if (p.action === "set_goal") return await setGoal(p);
     if (p.action === "partner") return await partner(p);
+    if (p.action === "add_ticket") return await addTicket(p);
     if (p.action !== "register") return json({ ok: false, error: "unknown_action" }, 400);
     const event = clean(p.event, 20), e = (await loadEvents())[event];
     if (!e) return json({ ok: false, error: "no_event" }, 404);

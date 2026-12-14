@@ -26,7 +26,7 @@ window.SITE = { events: [], squad: null };
     if(!d || typeof d !== "object") return;
     var i = (d.settings && d.settings.intake) || {};
     window.INTAKE = { open: i.open !== false, closes: i.closes || null, nextOpens: i.next_opens || null, cap: i.cap || null };
-    window.SITE = { events: Array.isArray(d.events) ? d.events : [], squad: d.squad || null };
+    window.SITE = { events: Array.isArray(d.events) ? d.events : [], squad: d.squad || null, settings: d.settings || {} };
   }
   try{ apply(JSON.parse(localStorage.getItem(KEY) || "null")); }catch(e){}
   window.SITE_READY = fetch(URL_ + "/rest/v1/rpc/public_site", { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + ANON, "Content-Type": "application/json" }, body: "{}" })
