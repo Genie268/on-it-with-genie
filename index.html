@@ -929,7 +929,7 @@ home(){ const h = lagosNow().getHours(); const evBlock = `<div class="sec-head">
   <div class="meta"><small>Session ${evNextNum()} · In person · Free</small><h3>${esc(CONFIG.event.name)}</h3><p>Date coming soon · <b class="ev-cta">Get on the list</b></p></div>`
   : `<div class="date"><small>${CONFIG.event.mon}</small><b>${CONFIG.event.day}</b></div>
   <div class="meta"><small>Session ${esc(CONFIG.event.session)}</small><h3>${esc(CONFIG.event.theme || CONFIG.event.name)}</h3><p>${esc(CONFIG.event.place || "Abuja")} · ${esc(CONFIG.event.startTime || "11:00am")}${CONFIG.event.priceOff ? " · Online too" : ""}</p>
-    <div class="ev-prices">${CONFIG.event.priceOn ? `${CONFIG.event.priceOff ? `<span><i>Online</i><b>${naira(CONFIG.event.priceOff)}</b></span>` : ""}<span class="room"><i>In the room</i><b>${naira(CONFIG.event.priceOn)}</b></span>` : `<span class="free"><b>Free</b> · pass required</span>`}<b class="ev-cta">${CONFIG.event.open === false ? "Get on the list" : "Get your ticket"}</b></div>
+    <div class="ev-prices">${CONFIG.event.priceOn ? `${CONFIG.event.priceOff ? `<span><i>Online</i><b>${naira(CONFIG.event.priceOff)}</b></span>` : ""}<span class="room"><i>In the room with Genie</i><b>${naira(CONFIG.event.priceOn)}</b></span>` : `<span class="free"><b>Free</b> · pass required</span>`}<b class="ev-cta">${CONFIG.event.open === false ? "Get on the list" : "Get your ticket"}</b></div>
     ${CONFIG.event.early ? `<p class="ev-early">Early price ends ${esc(CONFIG.event.early.until)}</p>` : ""}</div>`}
   <span class="arrow">${I.arrow}</span>
 </a>`;
