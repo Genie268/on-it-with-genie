@@ -174,8 +174,12 @@ p{margin:0}
 .ev-banner .meta h3{font-family:"Anton",var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(24px,6.6vw,30px);line-height:1;letter-spacing:0;margin-top:6px;color:#fff}
 .ev-banner .meta p{color:rgba(244,242,236,.72);margin-top:6px}
 .ev-prices{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
-.ev-prices span{font-size:12.5px;white-space:nowrap;color:rgba(244,242,236,.75);border:1px solid rgba(244,242,236,.18);border-radius:999px;padding:5px 10px}
-.ev-prices span b{color:#fff;margin-left:2px}
+.ev-prices span{display:flex;flex-direction:column;gap:2px;white-space:nowrap;border:1px solid rgba(244,242,236,.14);border-radius:10px;padding:7px 12px 8px;background:rgba(244,242,236,.03)}
+.ev-prices span i{font-style:normal;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,242,236,.55);font-family:ui-monospace,Menlo,monospace}
+.ev-prices span b{color:#fff;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.ev-prices span.room{border-color:rgba(215,64,28,.55);background:rgba(215,64,28,.08)}
+.ev-prices span.room i{color:#E9876B}
+.ev-prices span.free{flex-direction:row;align-items:center;gap:6px;font-size:12.5px;color:rgba(244,242,236,.75)}
 .ev-prices .ev-cta{margin-left:auto;background:#F4F2EC;color:#0F0F10;border-radius:999px;padding:7px 12px;font-size:13px}
 .ev-banner .arrow{display:none}
 
@@ -925,7 +929,7 @@ home(){ const h = lagosNow().getHours(); const evBlock = `<div class="sec-head">
   <div class="meta"><small>Session ${evNextNum()} · In person · Free</small><h3>${esc(CONFIG.event.name)}</h3><p>Date coming soon · <b class="ev-cta">Get on the list</b></p></div>`
   : `<div class="date"><small>${CONFIG.event.mon}</small><b>${CONFIG.event.day}</b></div>
   <div class="meta"><small>Session ${esc(CONFIG.event.session)}</small><h3>${esc(CONFIG.event.theme || CONFIG.event.name)}</h3><p>${esc(CONFIG.event.place || "Abuja")} · ${esc(CONFIG.event.startTime || "11:00am")}${CONFIG.event.priceOff ? " · Online too" : ""}</p>
-    <div class="ev-prices">${CONFIG.event.priceOn ? `<span>Room <b>${naira(CONFIG.event.priceOn)}</b></span>${CONFIG.event.priceOff ? `<span>Online <b>${naira(CONFIG.event.priceOff)}</b></span>` : ""}` : `<span><b>Free</b> · pass required</span>`}<b class="ev-cta">${CONFIG.event.open === false ? "Get on the list" : "Get your ticket"}</b></div>
+    <div class="ev-prices">${CONFIG.event.priceOn ? `${CONFIG.event.priceOff ? `<span><i>Online</i><b>${naira(CONFIG.event.priceOff)}</b></span>` : ""}<span class="room"><i>In the room</i><b>${naira(CONFIG.event.priceOn)}</b></span>` : `<span class="free"><b>Free</b> · pass required</span>`}<b class="ev-cta">${CONFIG.event.open === false ? "Get on the list" : "Get your ticket"}</b></div>
     ${CONFIG.event.early ? `<p class="ev-early">Early price ends ${esc(CONFIG.event.early.until)}</p>` : ""}</div>`}
   <span class="arrow">${I.arrow}</span>
 </a>`;
