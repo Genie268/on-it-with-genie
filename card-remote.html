@@ -125,7 +125,7 @@ input:focus,textarea:focus{border-color:var(--soft)}
     <section id="run" style="display:flex;flex-direction:column;gap:12px">
       <div class="chips" id="chips"></div>
       <div class="panel now" id="now"></div>
-      <div class="legend"><span><b class="s">SAY</b>out loud</span><span><b class="r">READ</b>scripture</span><span><b class="n">NEXT</b>bridge, then tap</span><span><b class="d">DO</b>just for you</span></div>
+      <div class="legend"><span><b class="s">SAY</b>out loud</span><span><b class="r">READ</b>quote or verse</span><span><b class="n">NEXT</b>bridge, then tap</span><span><b class="d">DO</b>just for you</span></div>
       <div class="script" id="script"></div>
       <div class="panel hide" id="extra"></div>
       <div class="upnext" id="upnext"></div>
@@ -164,7 +164,7 @@ input:focus,textarea:focus{border-color:var(--soft)}
     <section id="edit" class="hide">
       <div class="panel">
         <label>Title</label><input type="text" id="f_title">
-        <label>Church or event name</label><input type="text" id="f_host">
+        <label>Church or event name (top of every phone)</label><input type="text" id="f_host">
         <label>Logo link</label><input type="text" id="f_logo" placeholder="/card-assets/logo.png">
         <p class="note">Shows at the top of every phone and on the lock screen. Leave empty to show the name instead.</p>
         <label>Welcome note</label><textarea id="f_intro" rows="2"></textarea>
@@ -176,6 +176,27 @@ input:focus,textarea:focus{border-color:var(--soft)}
           <label>Lock screen verse reference</label><input type="text" id="f_wall_ref">
           <label>Lock screen verse</label><textarea id="f_wall_verse" rows="2"></textarea>
           <label>Your script for the reveal</label><textarea id="f_reveal_notes" rows="5"></textarea>
+        </div>
+        <div class="stepedit">
+          <h2>Wording on the phones<em>optional</em></h2>
+          <p class="note">Leave any box empty to keep the default.</p>
+          <label>Card name on their final card</label><input type="text" id="o_card_name" placeholder="GOAL CARD">
+          <label>Small tag beside it</label><input type="text" id="o_card_tag" placeholder="SMART + 1">
+          <label>Label above their crossed-out answer</label><input type="text" id="o_worry_label" placeholder="What I was worried about">
+          <label>Line before their goal</label><input type="text" id="o_instead_label" placeholder="Instead, I want to">
+          <label>Lock screen heading</label><input type="text" id="o_wall_title" placeholder="MY SMART + 1 GOAL">
+          <label>Lock screen colours (background, accent)</label>
+          <div style="display:flex;gap:8px"><input type="text" id="o_wall_bg" placeholder="#111B3D"><input type="text" id="o_wall_accent" placeholder="#E2513F"></div>
+          <label>Tag after verse references</label><input type="text" id="o_verse_tag" placeholder="BSB (type - to show nothing)">
+          <label>WhatsApp message to their person</label><textarea id="o_wa_template" rows="5" placeholder="{to} = their person's name, {lines} = their answers"></textarea>
+          <p class="note">{to} becomes their person's first name, {lines} becomes their answers.</p>
+          <label>Button on their final card (label)</label><input type="text" id="o_cta_label" placeholder="e.g. Join the Flockr">
+          <label>Button link</label><input type="text" id="o_cta_url" placeholder="e.g. https://eugeneobo.com/flockr/FWG07">
+          <label>Small line under the button</label><input type="text" id="o_cta_note">
+          <label>Big screen: line above the QR code</label><input type="text" id="o_screen_kick" placeholder="Get your Goal Card">
+          <label>Big screen at the end (small line, headline, sub line)</label>
+          <input type="text" id="o_reveal_kick" placeholder="SMART + 1" style="margin-bottom:8px"><input type="text" id="o_reveal_h" style="margin-bottom:8px"><input type="text" id="o_reveal_p">
+          <label>Who is in the room (helps the follow-up questions)</label><input type="text" id="o_ai_context" placeholder="e.g. a young person in a Nigerian church">
         </div>
         <div class="stepedit">
           <h2>Change PIN</h2>
@@ -198,14 +219,14 @@ input:focus,textarea:focus{border-color:var(--soft)}
 <script>
 const SB_URL = 'https://vbafqulhbskaswkyjjdn.supabase.co';
 const SB_KEY = 'sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
-const SLUG = (new URLSearchParams(location.search).get('e') || 'rlc').toLowerCase();
+const SLUG = (new URLSearchParams(location.search).get('e') || (/^\/live(\/|$)/.test(location.pathname) ? 'live' : 'rlc')).toLowerCase();
 const PK = 'goalcard-pin:' + SLUG;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ev = null, st = {}, pin = '', busy = false, timerEnd = null, tick = null, tab = 'run';
 
 const qs = SLUG === 'rlc' ? '' : '?e=' + SLUG;
-const aURL = location.origin + '/card' + qs, sURL = location.origin + '/card/screen' + qs;
+const aURL = SLUG === 'live' ? location.origin + '/live' : location.origin + '/card' + qs, sURL = SLUG === 'live' ? location.origin + '/live/screen' : location.origin + '/card/screen' + qs;
 $('#aLink').textContent = aURL.replace(/^https?:\/\//,''); $('#sLink').textContent = sURL.replace(/^https?:\/\//,'');
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   try{ await navigator.clipboard.writeText(b.dataset.copy==='a'?aURL:sURL); b.textContent='Copied'; setTimeout(()=>b.textContent='Copy',1200) }catch(e){}
@@ -348,6 +369,15 @@ function fillEdit(){
   $('#f_intro_notes').value = ev.intro_notes || ''; $('#f_reveal_notes').value = ev.reveal_notes || '';
   $('#f_wall_ref').value = ev.wall_ref; $('#f_wall_verse').value = ev.wall_verse; $('#f_newpin').value = '';
   $('#f_steps').innerHTML = ev.steps.map(stepEditor).join('');
+  const o = ev.opts || {};
+  OPT_KEYS.forEach(k => { const el = $('#o_' + k); if(el) el.value = k === 'verse_tag' && o[k] === '' ? '-' : (o[k] || ''); });
+}
+const OPT_KEYS = ['card_name','card_tag','worry_label','instead_label','wall_title','wall_bg','wall_accent','verse_tag','wa_template','cta_label','cta_url','cta_note','screen_kick','reveal_kick','reveal_h','reveal_p','ai_context'];
+function readOpts(){
+  const o = {...(ev.opts || {})};
+  OPT_KEYS.forEach(k => { const el = $('#o_' + k); if(!el) return; const v = el.value.trim();
+    if(k === 'verse_tag' && v === '-') o[k] = ''; else if(v) o[k] = v; else delete o[k]; });
+  return o;
 }
 $('#save').onclick = async () => {
   const steps = [...document.querySelectorAll('#f_steps .stepedit')].map(d => {
@@ -367,6 +397,7 @@ $('#save').onclick = async () => {
       p_intro:$('#f_intro').value.trim(), p_steps:steps, p_wall_ref:$('#f_wall_ref').value.trim(), p_wall_verse:$('#f_wall_verse').value.trim(),
       p_new_pin: np.length>=4 ? np : null, p_logo_url:$('#f_logo').value.trim(), p_intro_notes:$('#f_intro_notes').value, p_reveal_notes:$('#f_reveal_notes').value});
     if(np.length>=4){ pin = np; try{localStorage.setItem(PK,pin)}catch(e){} }
+    ev = await rpc('goalcard_update_opts', {p_slug:SLUG, p_pin:pin, p_opts:readOpts()});
     m.className='msg ok'; m.textContent = np && np.length<4 ? 'Saved. PIN not changed (use 4 or more digits).' : 'Saved. Phones update in a few seconds.';
     draw();
   }catch(e){ m.className='msg err'; m.textContent = e.message; }

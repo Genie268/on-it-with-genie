@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Squad · with Genie</title>
-<meta name="description" content="Declare your goal in front of your squad. Check in every week.">
+<title>Flockr · with Genie</title>
+<meta name="description" content="Declare your goal in front of people working on theirs. Check in every week.">
 <meta name="theme-color" content="#ffffff">
-<meta property="og:title" content="Join the squad">
-<meta property="og:description" content="Declare your goal in front of your squad. Check in every week.">
+<meta property="og:title" content="Join me on Flockr">
+<meta property="og:description" content="Declare your goal in front of people working on theirs. Check in every week.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%230F0F10'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial' font-weight='800' font-size='17' fill='%23C8EF62'%3EG%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -326,7 +326,7 @@ body.wall{background:var(--cream)}
 </style>
 </head>
 <body>
-<div id="root"><div class="wrap"><p style="padding:60px 0;text-align:center;color:var(--muted)">Loading your squad…</p></div></div>
+<div id="root"><div class="wrap"><p style="padding:60px 0;text-align:center;color:var(--muted)">Loading…</p></div></div>
 <script src="/js/intake.js?v=20261106"></script>
 <script>
 const API = "https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/squads-api";
@@ -339,7 +339,7 @@ const color = s => COLORS[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0) % CO
 const initials = n => String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
 const niceDate = iso => iso ? new Date(iso+"T12:00:00Z").toLocaleDateString("en-GB",{ weekday:"short", day:"numeric", month:"short", timeZone:"UTC" }) : "";
 const addDays = (iso, n) => new Date(Date.parse(iso+"T12:00:00Z") + n*86400000).toISOString().slice(0,10);
-const ERR = { missing_name:"Add your name.", bad_email:"Check your email address.", missing_goal:"Write the goal you're declaring.", closed:"This squad is closed.", not_found:"That squad doesn't exist. Check the code.", bad_token:"That link has expired. Use the link in your email.", over:"This squad has finished.", locked:"Your declaration is locked now. That's the point of declaring it." };
+const ERR = { missing_name:"Add your name.", bad_email:"Check your email address.", missing_goal:"Write the goal you're declaring.", closed:"This group is closed.", not_found:"That group doesn't exist. Check the code.", bad_token:"That link has expired. Use the link in your email.", over:"This group has finished.", locked:"Your declaration is locked now. That's the point of declaring it." };
 const REV = () => !!(D && D.me && D.me.revising);   // Genie opened this person's goal for one change
 
 const parts = location.pathname.split("/").filter(Boolean);
@@ -351,18 +351,18 @@ const KEY = "squad_" + CODE;
 let ME = qs.get("me") || "";
 try{ if(ME) localStorage.setItem(KEY, ME); else ME = localStorage.getItem(KEY) || ""; }catch(_){}
 if(qs.get("me")){ qs.delete("me"); history.replaceState(null, "", location.pathname + (qs.toString()?"?"+qs:"")); }
-const SQ = () => `/squad/${CODE}`;
-const profLink = id => `/squad/${CODE}/m/${id}`;
+const SQ = () => `/flockr/${CODE}`;
+const profLink = id => `/flockr/${CODE}/m/${id}`;
 let D = null, editing = false, pick = "", SEL = null, NEWP = false, TAB = "posts";
 
 async function load(){
   if(!CODE) return codeScreen();
   const r = await fetch(`${API}?code=${encodeURIComponent(CODE)}${ME?`&me=${ME}`:""}`).then(x=>x.json()).catch(()=>({ ok:false, error:"network" }));
-  if(!r.ok){ if(r.error==="not_found") return codeScreen("That squad code doesn't exist."); return fail(); }
+  if(!r.ok){ if(r.error==="not_found") return codeScreen("That group code doesn't exist."); return fail(); }
   if(ME && !r.me){ try{ localStorage.removeItem(KEY); }catch(_){} ME = ""; }
   D = r; render();
 }
-function fail(){ $("#root").innerHTML = `<div class="wrap">${bar("Squad")}<div class="blk"><h2>Couldn't load the squad</h2><p class="sub">Check your connection and try again.</p><button class="b blue full" onclick="load()">Try again</button></div></div>`; }
+function fail(){ $("#root").innerHTML = `<div class="wrap">${bar("Flockr")}<div class="blk"><h2>Couldn't load this group</h2><p class="sub">Check your connection and try again.</p><button class="b blue full" onclick="load()">Try again</button></div></div>`; }
 function render(){ if(WALL) wall(); else if(PID) profile(); else if(D.me && !editing) home(); else joinScreen(); fitTitles(); wireFeed(); }
 function fitTitles(){
   $$(".title").forEach(t=>{ t.style.fontSize=""; let f=parseFloat(getComputedStyle(t).fontSize), n=0;
@@ -409,7 +409,7 @@ function titleHTML(name){
 function storiesHTML(meId){
   const list = D.members.slice().sort((a,b)=> (b.id===meId) - (a.id===meId) || (b.coach?1:0) - (a.coach?1:0) || fresh(b) - fresh(a));
   if(!list.length) return "";
-  return `<nav class="stories" aria-label="Squad members">${list.map(m=>`<a class="story${m.id===meId?" me":""}" href="${profLink(m.id)}">${ringAv(m, 58, fresh(m))}<span>${m.id===meId?"Your profile":fnm(m)}</span></a>`).join("")}</nav>`;
+  return `<nav class="stories" aria-label="Members">${list.map(m=>`<a class="story${m.id===meId?" me":""}" href="${profLink(m.id)}">${ringAv(m, 58, fresh(m))}<span>${m.id===meId?"Your profile":fnm(m)}</span></a>`).join("")}</nav>`;
 }
 
 /* ---------- feed ---------- */
@@ -494,10 +494,10 @@ function openReel(m){
 
 /* ---------- no code ---------- */
 function codeScreen(msg){
-  $("#root").innerHTML = `<div class="wrap">${bar("Squad")}<div class="blk" style="margin-top:24px"><h2>Join a squad</h2><p class="sub">${esc(msg||"Type the code you were given.")}</p>
-    <form id="cf"><div class="f"><input id="c" autocomplete="off" autocapitalize="characters" placeholder="e.g. FWG06" aria-label="Squad code" style="text-transform:uppercase;font-family:var(--mono);letter-spacing:.08em"></div>
-    <button class="b blue full" type="submit">Open squad</button></form></div></div>`;
-  $("#cf").addEventListener("submit", e=>{ e.preventDefault(); const c = $("#c").value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,""); if(c) location.href = "/squad/" + c; });
+  $("#root").innerHTML = `<div class="wrap">${bar("Flockr")}<div class="blk" style="margin-top:24px"><h2>Join a Flockr group</h2><p class="sub">${esc(msg||"Type the code you were given.")}</p>
+    <form id="cf"><div class="f"><input id="c" autocomplete="off" autocapitalize="characters" placeholder="e.g. FWG06" aria-label="Group code" style="text-transform:uppercase;font-family:var(--mono);letter-spacing:.08em"></div>
+    <button class="b blue full" type="submit">Open group</button></form></div></div>`;
+  $("#cf").addEventListener("submit", e=>{ e.preventDefault(); const c = $("#c").value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,""); if(c) location.href = "/flockr/" + c; });
 }
 
 /* ---------- join + declare ---------- */
@@ -515,7 +515,7 @@ function joinScreen(){
   const by = me.deadline || s.ends_on, shown = D.members.slice(-5);
   $("#root").innerHTML = `<div class="wrap">${bar(esc(s.name), editing ? SQ() : "")}
     ${editing ? "" : `<section class="sq-hd">
-      <div class="mono">Squad · ${esc(s.code)} · ${s.weeks} weeks</div>
+      <div class="mono">Flockr · ${esc(s.code)} · ${s.weeks} weeks</div>
       <h2 class="title">${titleHTML(s.name)}</h2>
       <p>Say what you'll get done in front of people who will ask you about it every week.</p>
       ${s.price ? `<div class="free"><s>&#8358;${Number(s.price).toLocaleString("en-NG")}</s>Free for Session ${esc(s.code.replace(/\D/g,"").slice(-2) || "")}</div>` : ""}
@@ -524,7 +524,7 @@ function joinScreen(){
     ${pickHTML()}
     <form class="blk" id="jf" novalidate ${showPicker() ? "hidden" : ""}>
       <h2>${editing ? (REV() ? "Change your goal" : "Edit your declaration") : SEL ? `${esc(SEL.first)}, declare it` : "Declare it"}</h2>
-      <p class="sub">${editing ? (REV() ? `One change only. Your squad will see it used to say "${esc(me.goal||"")}".` : "Your squad sees the new version straight away.") : SEL ? `${SEL.goal ? "This is the goal you registered with. Sharpen it if you need to." : "One goal. Specific enough that anyone could check it."} <button type="button" class="tl" id="notme">Not you?</button>` : "One goal. Specific enough that anyone could check it."}</p>
+      <p class="sub">${editing ? (REV() ? `One change only. Your group will see it used to say "${esc(me.goal||"")}".` : "Your group sees the new version straight away.") : SEL ? `${SEL.goal ? "This is the goal you registered with. Sharpen it if you need to." : "One goal. Specific enough that anyone could check it."} <button type="button" class="tl" id="notme">Not you?</button>` : "One goal. Specific enough that anyone could check it."}</p>
       <div class="f big"><label for="goal">I will…</label><textarea id="goal" maxlength="200" rows="2" placeholder="Post 30 TikToks" required>${esc(me.goal||(SEL&&SEL.goal)||(!editing&&pre.goal)||"")}</textarea></div>
       <div class="row2">
         <div class="f"><label for="dl">By</label><input id="dl" type="date" value="${esc(by)}" min="${esc(s.starts_on)}" ${REV()?"disabled":""}></div>
@@ -532,11 +532,11 @@ function joinScreen(){
       </div>
       <div class="f"><label for="fs">First step <em>(next 48 hours)</em></label><input id="fs" maxlength="200" value="${esc(me.first_step||(!editing&&pre.first)||"")}" placeholder="Write 5 video ideas tonight"></div>
       ${editing || SEL ? "" : `<div class="f"><label for="nm">Your name</label><input id="nm" autocomplete="name" value="${esc(pre.name||"")}" required></div>
-      <div class="f"><label for="em">Email <em>(your squad link goes here)</em></label><input id="em" type="email" inputmode="email" autocomplete="email" required></div>
+      <div class="f"><label for="em">Email <em>(your Flockr link goes here)</em></label><input id="em" type="email" inputmode="email" autocomplete="email" required></div>
       <div class="f"><label for="ph">WhatsApp <em>(optional)</em></label><input id="ph" type="tel" inputmode="tel" autocomplete="tel"></div>`}
       <div class="err" id="jerr" hidden></div>
       <button class="b blue full" id="jb" type="submit" style="margin-top:4px">${editing ? (REV() ? "Save my new goal" : "Save") : "Declare it"}</button>
-      ${editing ? `<p class="note"><button type="button" class="tl" id="cancel">Cancel</button></p>` : `<p class="note">Your squad sees your name and goal. Your email and number stay private.</p>`}
+      ${editing ? `<p class="note"><button type="button" class="tl" id="cancel">Cancel</button></p>` : `<p class="note">People in your group see your name and goal. Your email and number stay private.</p>`}
     </form>
     ${editing ? "" : `${D.members.length ? `<div class="label">Already declared</div>${storiesHTML("")}` : ""}
     ${(D.posts||[]).length ? feedHTML(D.posts.slice(0,20)) : ""}`}
@@ -624,7 +624,7 @@ function home(){
     : `<div class="blk today ${todays.length?"done":""}">
       <div class="today-h"><span class="day-pill">Day ${dno} of ${s.weeks*7}</span>${todays.length?`<span class="ok">✓ You showed up today</span>`:`<span class="due">Not posted yet today</span>`}</div>
       <h2>${todays.length ? "Done for today. Want to add more?" : "What did you do towards your goal today?"}</h2>
-      <p class="sub">${todays.length ? "Your squad can see it on your profile." : "One line or one photo is enough. Your squad sees it."}</p>
+      <p class="sub">${todays.length ? "Your group can see it on your profile." : "One line or one photo is enough. Your group sees it."}</p>
       <form id="pf"><textarea id="pt" maxlength="500" rows="2" placeholder="e.g. Wrote 2 pages of chapter 3" aria-label="What you did today"></textarea>
         <div class="pf-row"><label class="b">${I.img}<span>Add photo</span><input type="file" accept="image/*" hidden id="pi"></label><span class="prev" id="pp"></span><button class="b blue" id="pb" type="submit">Post</button></div>
         <div class="err" id="perr" hidden></div></form>
@@ -661,11 +661,11 @@ function home(){
   const counts = ordered.filter(m=>stat(m).today).length;
 
   $("#root").innerHTML = `<div class="wrap">${bar(esc(s.name))}
-    ${my.photo ? "" : `<label class="photo-ask"><span class="pa-av">${av({ name:my.name }, 52)}<i>+</i></span><span><b>Add your photo</b><small>So your squad knows who you are.</small></span><span class="b blue">Add</span><input type="file" accept="image/*" hidden id="ph-in"></label><div class="err" id="pherr" hidden style="margin:0 16px"></div>`}
+    ${my.photo ? "" : `<label class="photo-ask"><span class="pa-av">${av({ name:my.name }, 52)}<i>+</i></span><span><b>Add your photo</b><small>So your group knows who you are.</small></span><span class="b blue">Add</span><input type="file" accept="image/*" hidden id="ph-in"></label><div class="err" id="pherr" hidden style="margin:0 16px"></div>`}
     <a class="me-card" href="${profLink(my.id)}">${ringAv(meFull, 56, !!me.video)}<span><small>Your declaration</small><b><em>WILL</em> ${esc(my.goal)}</b><span>${my.deadline?`By ${esc(niceDate(my.deadline))} · `:""}${st.days} day${st.days===1?"":"s"} shown up</span></span><span class="chev">›</span></a>
     ${todayCard}
     ${check}
-    <div class="label lab-row"><span>Your squad${!before&&!over?` · ${counts} of ${ordered.length} posted today`:""}</span></div>
+    <div class="label lab-row"><span>Your group${!before&&!over?` · ${counts} of ${ordered.length} posted today`:""}</span></div>
     <div class="seg" role="tablist">${[["day","Today"],["week","This week"],["month","All days"]].map(([k,l])=>`<button type="button" role="tab" class="${VIEW===k?"on":""}" data-v="${k}">${l}</button>`).join("")}</div>
     <div class="board">${board}</div>
     <div class="label">Latest updates</div>
@@ -716,7 +716,7 @@ function nextEventCTA(ref){
   const now = Date.now(), up = ((window.SITE && SITE.events) || []).filter(e=>Date.parse(e.ends_at) > now).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0];
   const when = up ? new Date(up.starts_at).toLocaleDateString("en-GB",{ weekday:"short", day:"numeric", month:"short", timeZone:"Africa/Lagos" }).replace(",","").toUpperCase() : "";
   const open = up && up.registration_open !== false;
-  return `<div class="cta"><small>${esc((up && up.title) || "Forward with Genie")}${up ? ` · Session ${esc(up.session)}` : ""}</small><b>${up ? `${esc(when)} · ABUJA` : "NEXT SESSION SOON · ABUJA"}</b><p>This squad declared it in a room in Abuja. ${open ? "Get your own free pass and declare yours." : "Get on the list and declare yours at the next one."}</p><a class="b red full" href="/events?ref=${esc(ref)}">${open ? "Get your free pass" : "Get on the list"}</a></div>`;
+  return `<div class="cta"><small>${esc((up && up.title) || "Forward with Genie")}${up ? ` · Session ${esc(up.session)}` : ""}</small><b>${up ? `${esc(when)} · ABUJA` : "NEXT SESSION SOON · ABUJA"}</b><p>These people declared it in a room in Abuja. ${open ? "Get your own free pass and declare yours." : "Get on the list and declare yours at the next one."}</p><a class="b red full" href="/events?ref=${esc(ref)}">${open ? "Get your free pass" : "Get on the list"}</a></div>`;
 }
 /* ---------- public profile: swipe left/right through the squad ---------- */
 let PCAL = "week", PCUR = "";
@@ -753,7 +753,7 @@ function profile(){
   const s = D.squad, list = [...D.members.filter(x=>x.video), ...D.members.filter(x=>!x.video)];  // people with a video first
   if(!PCUR) PCUR = PID;
   let m = list.find(x=>x.id===PCUR);
-  if(!m){ $("#root").innerHTML = `<div class="wrap">${bar("Profile", SQ())}<div class="empty"><b>Profile not found</b>This person may have left the squad.<div style="margin-top:16px"><a class="b blue" href="${SQ()}">See the squad</a></div></div></div>`; return; }
+  if(!m){ $("#root").innerHTML = `<div class="wrap">${bar("Profile", SQ())}<div class="empty"><b>Profile not found</b>This person may have left the group.<div style="margin-top:16px"><a class="b blue" href="${SQ()}">See the group</a></div></div></div>`; return; }
   const ref = firstName(m.name).toLowerCase().replace(/[^a-z]/g,"");
   $("#root").innerHTML = `<div class="wrap">${bar(nm(m), SQ())}
     <div class="pager" id="pager">${list.map(profPanel).join("")}</div>
@@ -807,10 +807,10 @@ function profile(){
 let seen = new Set(), qrDone = false;
 function wall(){
   document.body.classList.add("wall");
-  const s = D.squad, url = `${location.host}/squad/${s.code}`;
+  const s = D.squad, url = `${location.host}/flockr/${s.code}`;
   if(!$(".wl")){
     $("#root").innerHTML = `<div class="wl"><aside class="wl-side">
-        <div class="top"><span>Squad · ${esc(s.code)}</span><span>${s.weeks} weeks</span></div>
+        <div class="top"><span>Flockr · ${esc(s.code)}</span><span>${s.weeks} weeks</span></div>
         <h1 class="title">${titleHTML(s.name)}</h1>
         <div class="wl-count" id="wcount"></div>
         <div class="wl-qr"><div id="qr"></div><div><b>Scan to declare</b><span>${esc(url)}</span></div></div>

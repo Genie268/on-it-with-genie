@@ -151,7 +151,6 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .pp.host small{color:var(--red)}
 .pp.pastor{border-color:#C9A227;background:#FBF6E6}
 .pp.pastor small{color:#9A7A10}
-.pp.pastor b::before{content:'Pastor ';}
 .pp.on{border-color:var(--red);box-shadow:0 0 0 3px rgba(210,64,47,.18)}
 .pp .tick{display:none;position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:12px;font-weight:900;place-items:center}
 .pp.on .tick{display:grid}
@@ -196,7 +195,7 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 <script>
 const SB_URL = 'https://vbafqulhbskaswkyjjdn.supabase.co';
 const SB_KEY = 'sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
-const SLUG = (new URLSearchParams(location.search).get('e') || 'rlc').toLowerCase();
+const SLUG = (new URLSearchParams(location.search).get('e') || (/^\/live(\/|$)/.test(location.pathname) ? 'live' : 'rlc')).toLowerCase();
 const LS = 'goalcard:' + SLUG;
 
 const DEFAULT = {
@@ -206,6 +205,11 @@ const DEFAULT = {
   steps:[{"key": "worry", "type": "question", "q": "What are you worried about for next year?", "hint": "Be honest. Only you will see this.", "ex": "e.g. That nothing will change for me", "ref": "Matthew 6:27", "verse": "Who of you by worrying can add a single hour to his life?"}, {"key": "worry_poll", "type": "poll", "q": "{name}, what is that worry mostly about?", "hint": "Tap one. Then look at the screen.", "options": ["Money", "Health", "School or exams", "Work or career", "Family", "Direction and purpose", "Relationships"], "ref": "", "verse": ""}, {"key": "goal", "type": "question", "letter": "S", "word": "Specific", "lbl": "I want to", "q": "{name}, what exactly do you want?", "hint": "Pick one thing. Say it so plainly a stranger would understand.", "ex": "e.g. Start selling shoes online", "ref": "Habakkuk 2:2", "verse": "Write down this vision and clearly inscribe it on tablets, so that a herald may run with it."}, {"key": "measure", "type": "question", "letter": "M", "word": "Measurable", "lbl": "How I'll know", "ai": true, "q": "{name}, how will you know you've done it?", "q0": "How will you know you've done it?", "hint": "Put a number on it. How many? How much? How often?", "ex": "e.g. 20 pairs sold", "ref": "", "verse": ""}, {"key": "system", "type": "question", "letter": "A", "word": "Achievable", "lbl": "Every week I will", "ai": true, "q": "{name}, what will you do every week to make it happen?", "q0": "What will you do every week to make it happen?", "hint": "This is your system. Something small you can repeat every week, starting this week.", "ex": "e.g. Post 5 shoes on my WhatsApp status every Monday", "ref": "Luke 14:28", "verse": "Which of you, wishing to build a tower, does not first sit down and count the cost to see if he has the resources to complete it?"}, {"key": "why", "type": "question", "letter": "R", "word": "Relevant", "lbl": "Why it matters", "ai": true, "q": "{name}, why does this matter to you?", "q0": "Why does this matter to you?", "hint": "What changes in your life when you get it done?", "ex": "e.g. I can pay my own school fees", "ref": "", "verse": ""}, {"key": "when", "type": "question", "letter": "T", "word": "Time-bound", "lbl": "Done by", "q": "By when?", "hint": "Pick a real date.", "ex": "e.g. 31 March 2027", "ref": "Ecclesiastes 3:1", "verse": "To everything there is a season, and a time for every purpose under heaven."}, {"key": "person", "type": "partner", "letter": "+1", "word": "One person", "lbl": "Checking on me", "ai": true, "q": "{name}, who will you tell?", "q0": "Who will you tell?", "hint": "Someone you respect. Someone you would hate to let down.", "ex": "e.g. My elder sister, Tolu", "ref": "Ecclesiastes 4:10", "verse": "For if one falls, his companion can lift him up; but pity the one who falls without another to help him up!"}]
 };
 
+/* per-event wording, set from the remote's Edit tab. Missing keys keep the church defaults. */
+const OPT_DEFAULTS = {verse_tag:'BSB', card_name:'GOAL CARD', card_tag:'SMART + 1', worry_label:'What I was worried about', instead_label:'Instead, I want to',
+  wa_template:"Hi{to}, I set a goal in church today. I picked you because I respect you and I don't want to let you down.\n\n{lines}\n\nPlease ask me about it every Sunday. Don't let me off easy.",
+  wall_title:'MY SMART + 1 GOAL', wall_bg:'#111B3D', wall_accent:'#E2513F', cta_label:'', cta_url:'', cta_note:''};
+const O = k => { const v = cfg.opts && cfg.opts[k]; return (v === undefined || v === null || (typeof v === 'string' && !v.trim() && k !== 'verse_tag')) ? OPT_DEFAULTS[k] : v; };
 let cfg = DEFAULT, live = {current_step:0, free_mode:false, updated_at:null};
 let answers = {}, view = 0, lastUnlocked = -1, fails = 0, offline = false;
 let counts = {}, pollKey = null, timerEnd = null, timerTick = null;
@@ -255,10 +259,10 @@ function setBrand(){
 
 async function loadAll(keepView){
   try{
-    const rows = await rest(`goalcard_events?slug=eq.${encodeURIComponent(SLUG)}&select=title,host,intro,logo_url,wall_ref,wall_verse,steps,current_step,free_mode,updated_at`);
+    const rows = await rest(`goalcard_events?slug=eq.${encodeURIComponent(SLUG)}&select=title,host,intro,logo_url,wall_ref,wall_verse,steps,current_step,free_mode,updated_at,opts`);
     if(rows[0]){
       const r = rows[0];
-      cfg = {title:r.title, host:r.host, intro:r.intro, logo_url:r.logo_url, wall_ref:r.wall_ref, wall_verse:r.wall_verse,
+      cfg = {title:r.title, host:r.host, intro:r.intro, logo_url:r.logo_url, wall_ref:r.wall_ref, wall_verse:r.wall_verse, opts:r.opts || {},
              steps:Array.isArray(r.steps) && r.steps.length ? r.steps : DEFAULT.steps};
       live = {current_step:r.current_step, free_mode:r.free_mode, updated_at:r.updated_at};
     }
@@ -358,7 +362,7 @@ async function aiQuestion(s){
   const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 6500);
   try{
     const r = await fetch(AI_URL, {method:'POST', signal:ctrl.signal, headers:{'Content-Type':'application/json', apikey:SB_KEY},
-      body: JSON.stringify({step:s.key, answers:aiCtx()})});
+      body: JSON.stringify({step:s.key, answers:aiCtx(), slug:SLUG})});
     const j = await r.json(); if(!j || !j.q) return null;
     answers._ai[s.key] = {sig, q:j.q}; persist(); return j.q;
   }catch(e){ return null; } finally { clearTimeout(t); }
@@ -368,7 +372,7 @@ function prefetchNext(){
 }
 function verseHTML(s){
   if(!s.ref || !s.verse) return '';
-  return `<div class="verse"><b>${esc(s.ref)}<span>BSB</span></b><p>${esc(s.verse)}</p></div>`;
+  return `<div class="verse"><b>${esc(s.ref)}${O('verse_tag') ? `<span>${esc(O('verse_tag'))}</span>` : ''}</b><p>${esc(s.verse)}</p></div>`;
 }
 function art(s){ return `<div class="art">${window.GC_ART ? GC_ART(s.key, s.type) : ''}</div>`; }
 
@@ -465,7 +469,7 @@ function renderPair(m, s){
         ${head(view)}
         <h2 class="q">${esc(personal(s.q))}</h2>
         <p class="hint">${esc(personal(s.hint))}</p>
-        <div class="label">Read your want to them</div>
+        <div class="label">Read it to them</div>
         <div class="say-goal ${goal?'':'empty'}">${goal ? esc(goal) : 'Go back to your goal card and write it first.'}</div>
         <div class="timer hide" id="timer">
           <div class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" stroke="#EDE4D3" stroke-width="7" fill="none"/><circle id="arc" cx="40" cy="40" r="34" stroke="#D2402F" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="0"/></svg><b id="secs">60</b></div>
@@ -551,7 +555,7 @@ function drawPeople(){
   const list = room.filter(p => !q || p.is_host || p.name.toLowerCase().includes(q));
   if(!list.length){ box.innerHTML = `<div class="empty-room">${q ? 'Nobody with that name yet. Type it below.' : 'People will show up here as they join.'}</div>`; return; }
   box.innerHTML = list.map(p => `<button class="pp ${p.id===sel?'on':''} ${p.is_host?'host':''} ${p.role?'pastor':''}" data-id="${esc(p.id)}" data-name="${esc(p.name)}">
-      ${avatar(p, 58)}<b>${esc(p.name)}</b><small>${p.is_host ? 'Your speaker' : p.role ? esc(p.role) + (+p.picked ? ` · ${p.picked} picked` : '') : (+p.picked ? `${p.picked} picked` : '&nbsp;')}</small>
+      ${avatar(p, 58)}<b>${p.role && /pastor/i.test(p.role) ? 'Pastor ' : ''}${esc(p.name)}</b><small>${p.is_host ? 'Your speaker' : p.role ? esc(p.role) + (+p.picked ? ` · ${p.picked} picked` : '') : (+p.picked ? `${p.picked} picked` : '&nbsp;')}</small>
       <i class="tick">✓</i></button>`).join('');
   box.querySelectorAll('.pp').forEach(b => b.onclick = () => {
     const id = b.dataset.id, nm = b.dataset.name;
@@ -684,9 +688,9 @@ function renderReveal(m){
   m.innerHTML = `
     <div class="card reveal"><div class="art">${window.GC_ART ? GC_ART('reveal') : ''}</div>
       <div class="body">
-        <div class="num"><span>${name ? esc(name.toUpperCase()) + "'S" : 'YOUR'} GOAL CARD</span><span class="for">SMART + 1</span></div>
-        ${worry ? `<div class="row" style="border-top:0;padding-top:6px"><small>What I was worried about</small><div class="v"><span class="struck" id="strk">${esc(worry)}</span></div></div>` : ''}
-        <span class="instead" id="inst">${worry ? 'Instead, I want to' : 'I want to'}</span>
+        <div class="num"><span>${name ? esc(name.toUpperCase()) + "'S" : 'YOUR'} ${esc(O('card_name'))}</span><span class="for">${esc(O('card_tag'))}</span></div>
+        ${worry ? `<div class="row" style="border-top:0;padding-top:6px"><small>${esc(O('worry_label'))}</small><div class="v"><span class="struck" id="strk">${esc(worry)}</span></div></div>` : ''}
+        <span class="instead" id="inst">${worry ? esc(O('instead_label')) : 'I want to'}</span>
         <h1 style="margin-top:0">${goal ? esc(goal) : '<span class="empty-note">Write your goal on the S card</span>'}</h1>
         ${rows}
         <div class="label" style="margin:22px 0 8px">Your profile in the room</div>
@@ -696,7 +700,7 @@ function renderReveal(m){
         </div>
         <p class="tiny">Add a photo so people can find you. Your number is only shown to the person you pair with.</p>
         <div id="circle"></div>
-        <div class="verse"><b>${esc(cfg.wall_ref)}<span>BSB</span></b><p>${esc(cfg.wall_verse)}</p></div>
+        ${cfg.wall_verse ? `<div class="verse"><b>${esc(cfg.wall_ref)}${O('verse_tag') ? `<span>${esc(O('verse_tag'))}</span>` : ''}</b><p>${esc(cfg.wall_verse)}</p></div>` : ''}
       </div>
     </div>
     <div class="actions">
@@ -706,6 +710,7 @@ function renderReveal(m){
       <a class="btn wa full ${missing?'hide':''}" id="waBtn" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.4A9 9 0 1 1 21 12z"/></svg>
         Send it to ${person && person.length <= 14 && !/[,\s]/.test(person.trim()) ? esc(person) : 'them'} on WhatsApp</a>
+      ${O('cta_url') && O('cta_label') ? `<a class="btn red full" id="ctaBtn" href="${esc(O('cta_url'))}" target="_blank" rel="noopener">${esc(O('cta_label'))}</a>${O('cta_note') ? `<p class="tiny" style="text-align:center;margin:2px 0 0">${esc(O('cta_note'))}</p>` : ''}` : ''}
       <button class="small-link" id="editBtn">Change my answers</button>
     </div>`;
   setTimeout(()=>{
@@ -727,7 +732,7 @@ function renderReveal(m){
   setTimeout(loadLinks, 50); clearInterval(roomTick); roomTick = setInterval(() => { if($('#circle')) loadLinks(); else clearInterval(roomTick); }, 8000);
   const lines = L.slice(0,-1).filter(x=>get(x.key)).map(x=>`${x.lbl || x.word}: ${get(x.key)}`).join('\n');
   const hiName = person && person.length <= 14 && !/[,\s]/.test(person.trim()) ? ' ' + person : '';
-  const msg = `Hi${hiName}, I set a goal in church today. I picked you because I respect you and I don't want to let you down.\n\n${lines}\n\nPlease ask me about it every Sunday. Don't let me off easy.`;
+  const msg = String(O('wa_template')).replace(/\{to\}/g, hiName).replace(/\{lines\}/g, lines).replace(/\{name\}/g, name);
   const pw = answers.partner && links && links.partner && waNumber(links.partner.phone);
   $('#waBtn').href = 'https://wa.me/' + (pw || '') + '?text=' + encodeURIComponent(msg);
   window.waMsg = () => msg;
@@ -759,7 +764,7 @@ async function makeWallpaper(){
   const W = 1080, H = 2340, X = 96, MW = W - X*2;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#111B3D'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = O('wall_bg'); ctx.fillRect(0,0,W,H);
   ctx.fillStyle = 'rgba(255,255,255,.035)';
   for(let y=0;y<H;y+=36) for(let x=0;x<W;x+=36){ ctx.beginPath(); ctx.arc(x,y,2,0,7); ctx.fill(); }
 
@@ -775,8 +780,8 @@ async function makeWallpaper(){
   function block(y0, draw, opts){
     let y = y0;
     const T = (txt, x, yy) => { if(draw) ctx.fillText(txt, x, yy); };
-    ctx.fillStyle = '#E2513F'; ctx.font = `800 32px ${BODY}`;
-    T((name ? name.toUpperCase() + ', ' : '') + 'MY SMART + 1 GOAL', X, y); y += 26;
+    ctx.fillStyle = O('wall_accent'); ctx.font = `800 32px ${BODY}`;
+    T((name ? name.toUpperCase() + ', ' : '') + String(O('wall_title')).toUpperCase(), X, y); y += 26;
     const g = fit(ctx, goal, MW, 4, opts.goalMax, 54, 900, HEAD);
     ctx.fillStyle = '#FFFDF8';
     for(const l of g.lines){ y += g.size * 1.02; T(l, X, y); }
@@ -784,7 +789,7 @@ async function makeWallpaper(){
     const rows = letters().slice(1).map(x=>[x.letter, (x.lbl || x.word).toUpperCase(), get(x.key)]).filter(r=>r[2]);
     for(const [L, lab, v] of rows){
       y += 22;
-      if(draw){ ctx.fillStyle = L==='+1' ? '#E2513F' : 'rgba(255,253,248,.14)'; ctx.beginPath(); ctx.roundRect(X, y-6, 52, 52, 12); ctx.fill();
+      if(draw){ ctx.fillStyle = L==='+1' ? O('wall_accent') : 'rgba(255,253,248,.14)'; ctx.beginPath(); ctx.roundRect(X, y-6, 52, 52, 12); ctx.fill();
         ctx.fillStyle = '#FFFDF8'; ctx.font = `900 ${L.length>1?24:30}px ${HEAD}`; const lw = ctx.measureText(L).width; ctx.fillText(L, X + 26 - lw/2, y + 31); }
       ctx.fillStyle = 'rgba(255,253,248,.5)'; ctx.font = `800 24px ${BODY}`; T(lab, X + 76, y + 10);
       const f = fit(ctx, v, MW - 76, opts.lines, opts.rowMax, 30, 700, BODY);
@@ -809,7 +814,7 @@ async function makeWallpaper(){
   let by = H - 330 - vl.length * 46;
   ctx.font = `500 34px ${BODY}`; ctx.fillStyle = 'rgba(255,253,248,.72)';
   for(const l of vl){ ctx.fillText(l, X, by); by += 46; }
-  ctx.fillStyle = '#E2513F'; ctx.font = `800 28px ${BODY}`; ctx.fillText((cfg.wall_ref||'').toUpperCase(), X, by + 16);
+  ctx.fillStyle = O('wall_accent'); ctx.font = `800 28px ${BODY}`; ctx.fillText((cfg.wall_ref||'').toUpperCase(), X, by + 16);
   if(logo){
     const lh = 92, lw = logo.width * (lh / logo.height);
     ctx.drawImage(logo, X, H - 214, lw, lh);

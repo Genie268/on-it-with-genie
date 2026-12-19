@@ -71,8 +71,10 @@ p{font-size:1.8vw;color:#6B6357;margin:0;max-width:34ch;line-height:1.35}
 </div>
 <script>
 const SB_URL='https://vbafqulhbskaswkyjjdn.supabase.co', SB_KEY='sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
-const SLUG=(new URLSearchParams(location.search).get('e')||'rlc').toLowerCase();
-const link = location.origin + '/card' + (SLUG==='rlc' ? '' : '?e=' + SLUG);
+const SLUG=(new URLSearchParams(location.search).get('e')||(/^\/live(\/|$)/.test(location.pathname)?'live':'rlc')).toLowerCase();
+const link = location.origin + (SLUG==='rlc' ? '/card' : SLUG==='live' ? '/live' : '/card?e=' + SLUG);
+const OD = {verse_tag:'BSB', screen_kick:'Get your Goal Card', reveal_kick:'SMART + 1', reveal_h:'Specific. Measurable. Achievable. Relevant. Time-bound. Plus one.', reveal_p:'Make it your lock screen. Then send it to the person who will check on you.'};
+const O = k => { const v = ev && ev.opts && ev.opts[k]; return (v === undefined || v === null || (typeof v === 'string' && !v.trim() && k !== 'verse_tag')) ? OD[k] : v; };
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#url').textContent = link.replace(/^https?:\/\/(www\.)?/,'');
@@ -83,7 +85,7 @@ try{
 }catch(e){ $('#qr').textContent = link; }
 const clean = t => String(t||'').replace(/\{name\},\s*/g,'').replace(/,\s*\{name\}/g,'').replace(/\s*\{name\}/g,'').replace(/^./,c=>c.toUpperCase());
 
-let ev=null, st=null, mode='', timerEnd=null, tick=null;
+var ev=null; let st=null, mode='', timerEnd=null, tick=null;
 async function rest(){ const r=await fetch(`${SB_URL}/rest/v1/goalcard_events?slug=eq.${SLUG}&select=*`,{headers:{apikey:SB_KEY},cache:'no-store'}); return (await r.json())[0]; }
 async function state(){ const r=await fetch(`${SB_URL}/rest/v1/rpc/goalcard_state`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG})}); return r.json(); }
 
@@ -101,7 +103,7 @@ function draw(){
   const i=ev.current_step, n=ev.steps.length, s = i>=1&&i<=n ? ev.steps[i-1] : null;
   $('#ppl').classList.toggle('hide', !st || !st.people); if(st) $('#ppl b').textContent = st.people;
   $('#url').classList.toggle('hide', i>0); $('#mini').classList.toggle('hide', i===0);
-  let kick='Get your Goal Card', h='Scan the code', p='Keep the page open. Each card opens as we go.', vref='', vtext='';
+  let kick=O('screen_kick'), h='Scan the code', p='Keep the page open. Each card opens as we go.', vref='', vtext='';
   clearInterval(tick); tick=null;
   if(i===0){ setRight('', 'qr'); }
   else if(s){
@@ -125,7 +127,7 @@ function draw(){
       setRight(`<div class="artbox">${GC_ART(s.key, s.type)}</div>`, 'art'+i);
     }
   } else {
-    kick='SMART + 1'; h='Specific. Measurable. Achievable. Relevant. Time-bound. Plus one.'; p='Make it your lock screen. Then send it to the person who will check on you.';
+    kick=O('reveal_kick'); h=O('reveal_h'); p=O('reveal_p');
     vref=ev.wall_ref; vtext=ev.wall_verse;
     setRight(`<div class="artbox">${GC_ART('reveal')}</div>`, 'reveal');
   }
@@ -134,7 +136,7 @@ function draw(){
   $('#wstrip').innerHTML = L.map((x,k)=>`<span class="${k<li?'done':''} ${k===li?'now':''}">${esc(x.letter)}</span>`).join('');
   $('#kick').textContent=kick; $('#h').textContent=h; $('#p').textContent=p;
   $('#h').style.fontSize = h.length>44 ? '4.6vw' : h.length>28 ? '5.4vw' : '6.6vw';
-  $('#verse').classList.toggle('hide', !vref); $('#vref').textContent = (vref||'').toUpperCase() + ' · BSB'; $('#vtext').textContent = vtext||'';
+  $('#verse').classList.toggle('hide', !vref); $('#vref').textContent = (vref||'').toUpperCase() + (O('verse_tag') ? ' · ' + O('verse_tag') : ''); $('#vtext').textContent = vtext||'';
 }
 
 async function loop(){

@@ -154,7 +154,8 @@
       try{
         const blob = await cardImage(S, opts);
         const file = new File([blob], "my-scary-thing.png", { type:"image/png" });
-        const text = `My scary thing: ${S.goal.trim()}. ${opts.eventLine ? opts.eventLine + ". " : ""}eugeneobo.com/events`;
+        const link = opts.shareLink || "https://eugeneobo.com/events";
+        const text = `My scary thing for 2027: ${S.goal.trim()}. Come with me. ${opts.eventLine ? opts.eventLine + ". " : ""}${link}`;
         if(navigator.canShare && navigator.canShare({ files:[file] })) await navigator.share({ files:[file], text });
         else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-scary-thing.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000); }
       }catch(_){}
@@ -191,7 +192,7 @@
     x.fillStyle = "#F4F2EC"; x.fillRect(0, H - 300, W, 300);
     x.fillStyle = "#0B0B0C"; x.font = `400 64px Anton, ${sans}`; x.fillText("DO THE SCARY THING.", L, H - 190);
     x.font = `600 32px ${sans}`; x.fillStyle = "#3A3A3D"; x.fillText(opts.eventLine || "Forward with Genie", L, H - 135);
-    x.font = `700 32px ${sans}`; x.fillStyle = "#0B0B0C"; x.fillText("eugeneobo.com/events", L, H - 88);
+    x.font = `700 32px ${sans}`; x.fillStyle = "#0B0B0C"; x.fillText(String(opts.shareLink || "eugeneobo.com/events").replace(/^https?:\/\/(www\.)?/, ""), L, H - 88);
     return await new Promise(r => c.toBlob(r, "image/png"));
   }
 

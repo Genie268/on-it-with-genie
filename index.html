@@ -773,7 +773,7 @@ p{margin:0}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/js/intake.js?v=20261214"></script>
-<script src="/js/scary-goal.js?v=20261130"></script>
+<script src="/js/scary-goal.js?v=20261219"></script>
 <script>
 /* ===== EDIT THESE ===== */
 const CONFIG = {
@@ -961,7 +961,7 @@ ${evOn ? evBlock.replace('<div class="sec-head"><h2>Upcoming event</h2></div>', 
   ${card("communication","t-lilac",I.mic,"Communication","Find exactly where your speaking breaks down, then fix it. Start with a free 4-minute test.",[["Free test","free"],["Courses coming soon","soon"]])}
 </div>
 ${quotesHTML()}
-<div class="sec-head" id="sq-head" hidden><h2>People finishing things right now</h2><a class="link" href="/squad/${CONFIG.squad}">See all</a></div>
+<div class="sec-head" id="sq-head" hidden><h2>People finishing things right now</h2><a class="link" href="/flockr/${CONFIG.squad}">See all</a></div>
 <div class="goals" id="sq-goals"></div>
 ${evOver() ? evBlock : ""}`;},
 
@@ -1611,7 +1611,7 @@ async function fillGoals(){
     const list = r.members.filter(m=>m.goal).sort((a,b)=>(b.started?1:0)-(a.started?1:0)).slice(0,6);
     box.innerHTML = list.map(m=>{ const first = m.coach ? "Genie" : String(m.name||"").trim().split(/\s+/)[0]; const n = posts.filter(p=>p.member_id===m.id).length;
       const col = AV_COL[[...String(m.name)].reduce((a,c)=>a+c.charCodeAt(0),0) % AV_COL.length];
-      return `<a class="goal" href="/squad/${CONFIG.squad}/m/${esc(m.id)}"><span class="g-av" style="background:${m.photo?"#ddd":col}">${m.photo?`<img src="${esc(m.photo)}" alt="" loading="lazy">`:esc(first.slice(0,1).toUpperCase())}</span>
+      return `<a class="goal" href="/flockr/${CONFIG.squad}/m/${esc(m.id)}"><span class="g-av" style="background:${m.photo?"#ddd":col}">${m.photo?`<img src="${esc(m.photo)}" alt="" loading="lazy">`:esc(first.slice(0,1).toUpperCase())}</span>
         <span class="g-t"><b>${esc(first)}${m.coach?' <i class="g-tick" aria-label="Coach"></i>':""}</b><span><em>will</em> ${esc(m.goal)}</span><small class="${m.started?"on":""}">${m.started ? (n ? `Started · ${n} update${n>1?"s":""}` : "Started") : "Declared"}</small></span></a>`; }).join("");
     $("#sq-head").hidden = false;
   }catch(_){}
@@ -2115,7 +2115,7 @@ function evPass(el, p, again){
   const gEl = $("#ev-goal");
   if(gEl && window.ScaryGoal){
     let sent = false;
-    const g = ScaryGoal.mount(gEl, { prefill: goalTestLine(), eventStart: e.start, eventDate: new Date(e.start).toLocaleDateString("en-GB",{ day:"numeric", month:"long", timeZone:"Africa/Lagos" }), eventLine: `Forward with Genie · ${e.short || ""}${e.place ? " · " + e.place : ""}`,
+    const g = ScaryGoal.mount(gEl, { prefill: goalTestLine(), eventStart: e.start, eventDate: new Date(e.start).toLocaleDateString("en-GB",{ day:"numeric", month:"long", timeZone:"Africa/Lagos" }), eventLine: `Forward with Genie · ${e.short || ""}${e.place ? " · " + e.place : ""}`, shareLink: evInviteLink(p.name, p.invite),
       onChange: ()=>trySave() });
     async function trySave(){
         if(sent || !g.done()) return; sent = true;

@@ -156,6 +156,42 @@
           "value": "no-cache, no-store, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/live",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/live/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/flockr",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/flockr/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -178,6 +214,26 @@
     {
       "source": "/goal",
       "destination": "/goal.html"
+    },
+    {
+      "source": "/live",
+      "destination": "/card.html"
+    },
+    {
+      "source": "/live/remote",
+      "destination": "/card-remote.html"
+    },
+    {
+      "source": "/live/screen",
+      "destination": "/card-screen.html"
+    },
+    {
+      "source": "/flockr",
+      "destination": "/squad.html"
+    },
+    {
+      "source": "/flockr/(.*)",
+      "destination": "/squad.html"
     },
     {
       "source": "/squad",
