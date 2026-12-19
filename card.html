@@ -175,7 +175,7 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand" id="brand">Relentless Love Church</div>
+    <div class="brand" id="brand"></div>
     <div class="dots" id="dots"></div>
   </div>
   <main id="main"></main>
@@ -210,7 +210,11 @@ const OPT_DEFAULTS = {verse_tag:'BSB', card_name:'GOAL CARD', card_tag:'SMART + 
   wa_template:"Hi{to}, I set a goal in church today. I picked you because I respect you and I don't want to let you down.\n\n{lines}\n\nPlease ask me about it every Sunday. Don't let me off easy.",
   wall_title:'MY SMART + 1 GOAL', wall_bg:'#111B3D', wall_accent:'#E2513F', cta_label:'', cta_url:'', cta_note:''};
 const O = k => { const v = cfg.opts && cfg.opts[k]; return (v === undefined || v === null || (typeof v === 'string' && !v.trim() && k !== 'verse_tag')) ? OPT_DEFAULTS[k] : v; };
-let cfg = DEFAULT, live = {current_step:0, free_mode:false, updated_at:null};
+let cfg = DEFAULT;
+/* other events never show the church defaults: use the last copy this phone saw, else a blank frame until it loads */
+if(SLUG !== 'rlc'){ let c = null; try{ c = JSON.parse(localStorage.getItem('goalcard-cfg:' + SLUG)); }catch(e){}
+  cfg = (c && Array.isArray(c.steps) && c.steps.length) ? c : {...DEFAULT, host:'', title:'', opts:{}}; }
+let live = {current_step:0, free_mode:false, updated_at:null};
 let answers = {}, view = 0, lastUnlocked = -1, fails = 0, offline = false;
 let counts = {}, pollKey = null, timerEnd = null, timerTick = null;
 try{ answers = JSON.parse(localStorage.getItem(LS)) || {} }catch(e){}
@@ -265,6 +269,7 @@ async function loadAll(keepView){
       cfg = {title:r.title, host:r.host, intro:r.intro, logo_url:r.logo_url, wall_ref:r.wall_ref, wall_verse:r.wall_verse, opts:r.opts || {},
              steps:Array.isArray(r.steps) && r.steps.length ? r.steps : DEFAULT.steps};
       live = {current_step:r.current_step, free_mode:r.free_mode, updated_at:r.updated_at};
+      try{ localStorage.setItem('goalcard-cfg:' + SLUG, JSON.stringify(cfg)); }catch(e){}
     }
     fails = 0; offline = false;
   }catch(e){ fails++; if(fails >= 2) offline = true; }
@@ -840,6 +845,7 @@ async function makeWallpaper(){
 function closeModal(){ $('#modal').classList.remove('on'); }
 
 document.addEventListener('visibilitychange', () => { if(!document.hidden) poll(); });
+setBrand();
 loadAll().then(poll);
 rpc('goalcard_join', {p_slug:SLUG, p_device:answers._device}).catch(()=>{});
 saveProfile(answers.photo && !answers._photoSent ? answers.photo : undefined);
