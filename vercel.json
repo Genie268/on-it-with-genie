@@ -192,6 +192,15 @@
           "value": "no-cache, no-store, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/1-1coaching",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -265,6 +274,18 @@
     },
     {
       "source": "/events/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/1-1coaching",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/1-1coaching/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/1-1Coaching",
       "destination": "/index.html"
     },
     {

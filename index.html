@@ -2992,7 +2992,7 @@ function reveal(){
   $("#app").querySelectorAll(".board .tile").forEach((t,i)=>t.style.setProperty("--i", i));
 }
 function route(){
-  let key = (location.hash || (/^\/events?\/?$/i.test(location.pathname) ? "#event" : "#home")).slice(1);
+  let key = (location.hash || (/^\/events?\/?$/i.test(location.pathname) ? "#event" : /^\/1-1coaching\/?$/i.test(location.pathname) ? "#coaching" : "#home")).slice(1);
   const scrollToServices = key === "services";
   if(scrollToServices) key = "home";
   if(key==="accountability"){ location.replace("/app"); return; }
