@@ -28,6 +28,10 @@
  *   sponsor_mode:"onsite"|"online" picks which kind of seat they pay for (online ones don't use room seats).
  *   sponsor_public:false keeps their name off the sponsor wall (first names only are ever shown).
  *   Seats live in event_sponsorships. Room seats hold capacity from the moment they're paid.
+ * Guests ("Bringing someone?"): register {..., guests:[{name,email,phone?}] (max 5), guest_mode?}
+ *   buys tickets for friends in the same payment. Guests get the buyer's ticket type (guest_mode when the
+ *   buyer isn't coming: mode:"sponsor"). The order sits in event_guest_orders under the same pay_ref; once
+ *   paid, each guest gets their own pass by email (ref = the buyer's invite code, so they count as brought).
  * POST { action:"partner", event, name, organization, email, phone, message }   A business that wants to sponsor/partner.
  * POST { action:"request_seat", event, name, email, phone, location, reason }   Asks Genie for a sponsored seat.
  * POST { action:"give_seat", token, event, request_id? | name,email,phone,location }   Admin only: hands out a
@@ -353,7 +357,7 @@ async function nudgeUnpaid(EVENTS: Record<string, Ev>) {
 const passOut = (r: any) => ({ code: r.pass_code, name: r.name, mode: r.mode || "onsite", invite: r.invite_code || "", goal: !!r.goal });
 
 /* after a seat is confirmed (free, or paid and verified): contact list, the pass email, tell Genie */
-async function deliver(e: Ev, row: any, seats = 0, seatMode = "onsite") {
+async function deliver(e: Ev, row: any, seats = 0, seatMode = "onsite", giftFrom = "", guestNames: string[] = []) {
   const { name, email, phone, goal, ref } = row, invitedBy = row.invited_by || "", online = row.mode === "online", paid = row.amount > 0;
   const { data: c } = await sb.from("contacts").select("email").eq("email", email).maybeSingle();
   if (c) await sb.from("contacts").update({ last_source: "event", last_seen: new Date().toISOString(), name, phone }).eq("email", email);
@@ -363,18 +367,19 @@ async function deliver(e: Ev, row: any, seats = 0, seatMode = "onsite") {
   const goalLine = goal
     ? `Your scary thing: ${goal}${row.scary_proof ? `\nDone when: ${row.scary_proof}` : ""}${row.scary_by ? `, by ${row.scary_by}` : ""}.\nBring it to the room. We'll plan your first scary move together.`
     : "Bring the one goal you keep pushing to next week.";
-  const sponsLine = seats ? `\n\nYou also paid for ${seats} ${seatMode === "online" ? "online " : ""}seat${seats > 1 ? "s" : ""} for ${seats > 1 ? `${seats} people` : "someone"} who couldn't afford it. I'll pick them myself. Thank you.` : "";
+  const guestLine = guestNames.length ? `\n\nYou also got ${guestNames.length > 1 ? "tickets" : "a ticket"} for ${guestNames.join(", ")}. ${guestNames.length > 1 ? "Their passes have" : "Their pass has"} gone to their own email.` : "";
+  const sponsLine = (seats ? `\n\nYou also paid for ${seats} ${seatMode === "online" ? "online " : ""}seat${seats > 1 ? "s" : ""} for ${seats > 1 ? `${seats} people` : "someone"} who couldn't afford it. I'll pick them myself. Thank you.` : "") + guestLine;
   if (online) {
     await sendEmail(email, `You're in (online): ${e.title}, ${e.when.split(",")[0]}`,
-      `Hi ${first(name)},\n\nYou're in. You're joining online.\n\n${e.title} · Session ${e.session}\n${topic}${e.when.split(",").slice(0, 2).join(",")}, ${e.onlineTime} (online)\n\nTicket: ${row.pass_code}${paid ? ` · Paid ₦${row.amount.toLocaleString("en-NG")}` : ""}\n${e.onlineLink ? `Join here: ${e.onlineLink}\nUse the email you bought your ticket with, so you get straight in.` : "Your join link comes to this email the day before."}\n\n${goalLine}${sponsLine}\n\nGenie`,
+      `Hi ${first(name)},\n\n${giftFrom ? `${giftFrom} got you a ticket. ` : ""}You're in. You're joining online.\n\n${e.title} · Session ${e.session}\n${topic}${e.when.split(",").slice(0, 2).join(",")}, ${e.onlineTime} (online)\n\nTicket: ${row.pass_code}${giftFrom ? ` · Paid for by ${first(giftFrom)}` : paid ? ` · Paid ₦${row.amount.toLocaleString("en-NG")}` : ""}\n${e.onlineLink ? `Join here: ${e.onlineLink}\nUse the email you bought your ticket with, so you get straight in.` : "Your join link comes to this email the day before."}\n\n${goalLine}${sponsLine}\n\nGenie`,
       ics({ ...e, start: e.onlineStart, end: e.onlineEnd, venue: "Online", address: e.onlineLink || "Link by email" }, row.pass_code));
   } else {
     let pdf: { filename: string; content: string }[] = [];
     try { pdf = [{ filename: `${row.pass_code}.pdf`, content: b64(await passPdf(e, name, row.pass_code)) }]; } catch (err) { console.error("pdf failed", err); }
-    const money = row.sponsored ? "Someone paid for your seat so you could be in the room. Make it count." : paid ? `Paid: ₦${row.amount.toLocaleString("en-NG")}.` : "Entry is free.";
+    const money = giftFrom ? `${first(giftFrom)} paid for your seat.` : row.sponsored ? "Someone paid for your seat so you could be in the room. Make it count." : paid ? `Paid: ₦${row.amount.toLocaleString("en-NG")}.` : "Entry is free.";
     const freeIt = paid ? "Can't come any more? Reply to this email and tell me." : `Can't come any more? Free your seat so someone on the waitlist can come: ${SITE}/events?release=${row.release_token}`;
     await sendEmail(email, `Your pass: ${e.title}, ${e.when.split(",")[0]}`,
-      `Hi ${first(name)},\n\nYou're in. Here's your pass.\n\n${e.title} · Session ${e.session}\n${topic}${fmtWhen(e)}\n\nPass code: ${row.pass_code}\nYour pass is attached. Save it to your phone and show it at the door.\n\n${goalLine} ${money}${sponsLine}\n\n${freeIt}\n\nGenie`,
+      `Hi ${first(name)},\n\n${giftFrom ? `${giftFrom} got you a ticket. ` : ""}You're in. Here's your pass.\n\n${e.title} · Session ${e.session}\n${topic}${fmtWhen(e)}\n\nPass code: ${row.pass_code}\nYour pass is attached. Save it to your phone and show it at the door.\n\n${goalLine} ${money}${sponsLine}\n\n${freeIt}\n\nGenie`,
       ics(e, row.pass_code), {}, pdf);
   }
   const to = await notifyEmail(), count = await taken(row.event);
@@ -413,7 +418,7 @@ async function deliver(e: Ev, row: any, seats = 0, seatMode = "onsite") {
     if (n === ci.threshold) await sendEmail(to, `${owner.name} just joined your ${ci.name}`,
       `${owner.name} has now brought ${n} people to Forward with Genie. The latest is ${name}.\n\nThat puts them in your ${ci.name}:\n${ci.perks.map((x: string) => "- " + x).join("\n")}\n\nEmail: ${owner.email}\nYou'll see them marked in Admin > Bookings > Event.`, undefined, { reply_to: owner.email });
   }
-  await sendEmail(to, `New ${online ? "online " : ""}ticket: ${name}${via ? ` via ${via.replace(" (invite link)", "")}` : ""}${seats ? ` +${seats} sponsored` : ""} (${count}/${e.capacity}${onl ? ` +${onl} online` : ""})`, text, undefined, { reply_to: email, html });
+  await sendEmail(to, `New ${online ? "online " : ""}ticket: ${name}${via ? ` via ${via.replace(" (invite link)", "")}` : ""}${seats ? ` +${seats} sponsored` : ""}${guestNames.length ? ` +${guestNames.length} guest${guestNames.length > 1 ? "s" : ""}` : ""}${giftFrom ? ` (paid for by ${giftFrom})` : ""} (${count}/${e.capacity}${onl ? ` +${onl} online` : ""})`, text, undefined, { reply_to: email, html });
 }
 
 /* someone paid for sponsored seats only: thank them, tell Genie */
@@ -430,35 +435,80 @@ async function deliverSponsor(e: Ev, sp: any) {
     undefined, { reply_to: sp.email });
 }
 
+/* a paid guest order: give every guest their own pass */
+async function issueGuests(e: Ev, go: any, refCode: string | null) {
+  const list = Array.isArray(go.guests) ? go.guests : [], out: { name: string; email: string; code: string }[] = [], skipped: string[] = [];
+  const each = Math.round(Number(go.amount) / Math.max(1, list.length));
+  for (let i = 0; i < list.length; i++) {
+    const g = list[i];
+    const { data: had } = await sb.from("event_registrations").select("*").eq("event", go.event).eq("email", g.email).maybeSingle();
+    if (had && had.status === "confirmed" && !had.released_at) { skipped.push(g.name); continue; }
+    const fields = { name: g.name, phone: g.phone || null, mode: go.mode, amount: each, status: "confirmed", paid_at: new Date().toISOString(), sponsored: false, released_at: null, reminded_at: null, pay_ref: `${go.pay_ref}_G${i + 1}`, ref: refCode, invited_by: `${go.name} (paid for them)` };
+    let row: any = null;
+    if (had) { const { data, error } = await sb.from("event_registrations").update(fields).eq("id", had.id).select().single(); if (error) console.error(error); row = data; }
+    else for (let k = 0; k < 4 && !row; k++) {
+      const { data, error } = await sb.from("event_registrations").insert({ event: go.event, email: g.email, pass_code: passCode(e.session), invite_code: inviteCode(g.name), ...fields }).select().single();
+      if (!error) row = data; else console.error(error);
+    }
+    if (!row) { skipped.push(g.name); continue; }
+    try { await deliver(e, row, 0, "onsite", go.name); } catch (err) { console.error("guest deliver failed", err); }
+    out.push({ name: row.name, email: row.email, code: row.pass_code });
+  }
+  await sb.from("event_guest_orders").update({ issued: out }).eq("id", go.id);
+  if (skipped.length) {
+    const to = await notifyEmail();
+    if (to) await sendEmail(to, `Check: ${go.name}'s guest tickets`, `${go.name} paid for tickets for ${list.length} ${list.length > 1 ? "people" : "person"}, but ${skipped.length > 1 ? "these couldn't" : "this one couldn't"} be issued (they may already have a ticket): ${skipped.join(", ")}.\n\nThat's ₦${each.toLocaleString("en-NG")} each already paid. Sort it out with ${go.name}: ${go.email}, ${go.phone || "-"}.`, undefined, { reply_to: go.email });
+  }
+  return out;
+}
+/* someone bought tickets for friends but isn't coming: their receipt */
+async function guestReceipt(e: Ev, go: any, out: { name: string }[]) {
+  if (!out.length) return;
+  await sendEmail(go.email, `You got ${out.length > 1 ? `${out.length} tickets` : "a ticket"} for ${e.title}`,
+    `Hi ${first(go.name)},\n\nYou got ${out.length > 1 ? "tickets" : "a ticket"} for ${out.map((x) => x.name).join(", ")} to ${e.title} (Session ${e.session}), ${e.when.split(",")[0]}. ${out.length > 1 ? "Their passes have" : "Their pass has"} gone to their own email.\n\nPaid: ₦${Number(go.amount).toLocaleString("en-NG")}\nReference: ${go.pay_ref}\n\nGenie`);
+}
+const guestsOut = (go: any) => (go && Array.isArray(go.issued) ? go.issued.map((x: any) => ({ name: x.name, email: x.email })) : []);
+
 /* Paystack said (or the page says) a ticket or sponsorship was paid: check it ourselves, then confirm once */
 async function confirmPaid(p: Record<string, unknown>) {
   const reference = clean(p.reference, 80);
   if (!reference.startsWith("FWG_")) return json({ ok: false, error: "bad_reference" }, 400);
   const { data: row } = await sb.from("event_registrations").select("*").eq("pay_ref", reference).maybeSingle();
   const { data: sp } = await sb.from("event_sponsorships").select("*").eq("pay_ref", reference).maybeSingle();
-  if (!row && !sp) return json({ ok: false, error: "not_found" }, 404);
-  if (row && row.status === "confirmed") return json({ ok: true, already: true, pass: passOut(row) });
-  if (!row && sp.status === "confirmed") return json({ ok: true, already: true, sponsor: { seats: sp.seats, name: sp.name, invite: sp.invite_code || "" } });
+  const { data: go } = await sb.from("event_guest_orders").select("*").eq("pay_ref", reference).maybeSingle();
+  if (!row && !sp && !go) return json({ ok: false, error: "not_found" }, 404);
+  const spOut = (x: any) => (x ? { sponsor: { seats: x.seats, name: x.name, invite: x.invite_code || "" } } : {});
+  if (row && row.status === "confirmed") return json({ ok: true, already: true, pass: passOut(row), guests: guestsOut(go) });
+  if (!row && (!sp || sp.status === "confirmed") && (!go || go.status === "confirmed")) return json({ ok: true, already: true, ...spOut(sp), guests: guestsOut(go) });
   if (!PAYSTACK) return json({ ok: false, error: "not_configured" }, 500);
   const r = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${PAYSTACK}` } });
   const v = await r.json().catch(() => ({}));
-  const d = v?.data, expected = row ? row.amount : sp.amount;
+  const d = v?.data, expected = row ? row.amount : (sp ? Number(sp.amount) : 0) + (go ? Number(go.amount) : 0);
   if (!v?.status || d?.status !== "success" || Number(d?.amount) < expected * 100 || d?.currency !== "NGN") return json({ ok: false, error: "payment_not_successful" }, 402);
   // the sponsored seats in this payment (only one caller wins)
   let spWon: any = null;
   if (sp) { const { data } = await sb.from("event_sponsorships").update({ status: "confirmed", paid_at: new Date().toISOString(), registration_id: row?.id ?? null }).eq("id", sp.id).eq("status", "pending").select().maybeSingle(); spWon = data; }
+  let goWon: any = null;
+  if (go) { const { data } = await sb.from("event_guest_orders").update({ status: "confirmed", paid_at: new Date().toISOString(), registration_id: row?.id ?? null }).eq("id", go.id).eq("status", "pending").select().maybeSingle(); goWon = data; }
   if (row) {
     // only one caller wins (the page and the webhook can land together)
     const { data: won } = await sb.from("event_registrations").update({ status: "confirmed", paid_at: new Date().toISOString(), released_at: null }).eq("id", row.id).eq("status", "pending").select().maybeSingle();
-    if (!won) { const { data: now } = await sb.from("event_registrations").select("*").eq("id", row.id).maybeSingle(); return json({ ok: true, already: true, pass: passOut(now ?? row) }); }
+    if (!won) { const { data: now } = await sb.from("event_registrations").select("*").eq("id", row.id).maybeSingle(); return json({ ok: true, already: true, pass: passOut(now ?? row), guests: guestsOut(go) }); }
     const e = (await loadEvents())[won.event];
-    if (e) await deliver(e, won, sp ? Number(sp.seats) || 0 : 0, sp?.mode || "onsite"); else console.error("paid ticket for unknown event", won.event);
-    return json({ ok: true, pass: passOut(won) });
+    let gl: { name: string; email: string; code: string }[] = [];
+    if (e) {
+      await deliver(e, won, sp ? Number(sp.seats) || 0 : 0, sp?.mode || "onsite", "", goWon ? (goWon.guests || []).map((g: any) => g.name) : []);
+      if (goWon) gl = await issueGuests(e, goWon, won.invite_code || null);
+    } else console.error("paid ticket for unknown event", won.event);
+    return json({ ok: true, pass: passOut(won), guests: gl.map((x) => ({ name: x.name, email: x.email })) });
   }
-  if (!spWon) return json({ ok: true, already: true, sponsor: { seats: sp.seats, name: sp.name, invite: sp.invite_code || "" } });
-  const e = (await loadEvents())[spWon.event];
-  if (e) await deliverSponsor(e, spWon); else console.error("sponsorship for unknown event", spWon.event);
-  return json({ ok: true, sponsor: { seats: spWon.seats, name: spWon.name, invite: spWon.invite_code || "" } });
+  if (!spWon && !goWon) return json({ ok: true, already: true, ...spOut(sp), guests: guestsOut(go) });
+  const e = (await loadEvents())[(spWon || goWon).event];
+  if (!e) { console.error("payment for unknown event", (spWon || goWon).event); return json({ ok: true, ...spOut(spWon), guests: [] }); }
+  if (spWon) await deliverSponsor(e, spWon);
+  let gl: { name: string; email: string; code: string }[] = [];
+  if (goWon) { gl = await issueGuests(e, goWon, null); await guestReceipt(e, goWon, gl); }
+  return json({ ok: true, ...spOut(spWon || sp), guests: gl.map((x) => ({ name: x.name, email: x.email })), buyer: (spWon || goWon).name });
 }
 
 /* someone who can't afford a ticket asks for a sponsored seat */
@@ -617,27 +667,42 @@ Deno.serve(async (req) => {
     const mode = p.mode === "online" ? "online" : p.mode === "sponsor" ? "sponsor" : "onsite";
     const sMode = p.sponsor_mode === "online" && e.priceOnline > 0 ? "online" : "onsite", sPrice = sMode === "online" ? e.priceOnline : e.priceOnsite;
     const seats = sPrice > 0 ? Math.max(0, Math.min(20, Math.round(Number(p.sponsor_seats) || 0))) : 0, showName = p.sponsor_public !== false;
-    if (mode === "sponsor" && seats < 1) return json({ ok: false, error: "no_seats" }, 400);
+    const gMode = mode === "sponsor" ? (p.guest_mode === "online" && e.priceOnline > 0 ? "online" : "onsite") : mode, gPrice = gMode === "online" ? e.priceOnline : e.priceOnsite;
+    const guests = (gPrice > 0 && Array.isArray(p.guests) ? p.guests.slice(0, 5) : []).map((g: any) => ({ name: clean(g?.name, 80), email: clean(g?.email, 120).toLowerCase(), phone: clean(g?.phone, 30) }));
+    const gAmount = guests.length * gPrice, gNeed = gMode === "onsite" ? guests.length : 0;
+    if (mode === "sponsor" && seats < 1 && !guests.length) return json({ ok: false, error: "no_seats" }, 400);
     const sc = (p.scary && typeof p.scary === "object") ? p.scary as Record<string, unknown> : {};
     const lv = Math.round(Number(sc.level));
     const scary = { scary_fear: clean(sc.fear, 60) || null, scary_level: lv >= 1 && lv <= 10 ? lv : null, scary_proof: clean(sc.proof, 100) || null, scary_by: clean(sc.by, 40) || null };
     if (!validEmail(email)) return json({ ok: false, error: "bad_email" }, 400);
     if (phone.replace(/\D/g, "").length < 7) return json({ ok: false, error: "missing_phone" }, 400);
     if (location.length < 2) return json({ ok: false, error: "missing_location" }, 400);
+    if (guests.length) {
+      for (let i = 0; i < guests.length; i++) if (!guests[i].name || !validEmail(guests[i].email)) return json({ ok: false, error: "guest_details", index: i }, 400);
+      const ems = guests.map((g: any) => g.email);
+      if (new Set(ems).size !== ems.length || (mode !== "sponsor" && ems.includes(email))) return json({ ok: false, error: "guest_same_email" }, 400);
+      const { data: got } = await sb.from("event_registrations").select("email,name").eq("event", event).in("email", ems).eq("status", "confirmed").is("released_at", null);
+      if (got && got.length) return json({ ok: false, error: "guest_has_ticket", email: got[0].email }, 409);
+    }
+    const saveGuests = async (reference: string) => !guests.length ? null : (await sb.from("event_guest_orders").insert({ event, name, email, phone, location: location || null, mode: gMode, guests, amount: gAmount, pay_ref: reference })).error;
 
     // sponsoring seats only: no ticket for themselves
     if (mode === "sponsor") {
-      if (sMode === "onsite") { const left = e.capacity - (await taken(event)); if (seats > left) return json({ ok: false, error: "seats_left", left: Math.max(0, left) }, 409); }
-      const reference = `FWG_${e.session}_S${crypto.randomUUID().replace(/-/g, "").slice(0, 13)}`, amount = seats * sPrice;
-      const { error } = await sb.from("event_sponsorships").insert({ event, name, email, phone, location: location || null, seats, amount, pay_ref: reference, invite_code: inviteCode(name), mode: sMode, show_name: showName });
-      if (error) { console.error(error); return json({ ok: false, error: "save_failed" }, 500); }
+      const sNeed = (sMode === "onsite" ? seats : 0) + gNeed;
+      if (sNeed) { const left = e.capacity - (await taken(event)); if (sNeed > left) return json({ ok: false, error: "seats_left", left: Math.max(0, left) }, 409); }
+      const reference = `FWG_${e.session}_S${crypto.randomUUID().replace(/-/g, "").slice(0, 13)}`, amount = seats * sPrice + gAmount;
+      if (seats) {
+        const { error } = await sb.from("event_sponsorships").insert({ event, name, email, phone, location: location || null, seats, amount: seats * sPrice, pay_ref: reference, invite_code: inviteCode(name), mode: sMode, show_name: showName });
+        if (error) { console.error(error); return json({ ok: false, error: "save_failed" }, 500); }
+      }
+      const gErr = await saveGuests(reference); if (gErr) { console.error(gErr); return json({ ok: false, error: "save_failed" }, 500); }
       return json({ ok: true, pay: { reference, amount_kobo: amount * 100, email, mode } });
     }
-    const price = (mode === "online" ? e.priceOnline : e.priceOnsite) + seats * sPrice;
+    const price = (mode === "online" ? e.priceOnline : e.priceOnsite) + seats * sPrice + gAmount;
     const { data: had } = await sb.from("event_registrations").select("*").eq("event", event).eq("email", email).maybeSingle();
     const cap = e.capacity;
     if (had && !had.released_at && had.status === "confirmed") return json({ ok: true, already: true, pass: passOut(had) });
-    const need = (mode === "onsite" ? 1 : 0) + (sMode === "onsite" ? seats : 0);
+    const need = (mode === "onsite" ? 1 : 0) + (sMode === "onsite" ? seats : 0) + gNeed;
     if (need) {
       const left = cap - (await taken(event));
       if (need > left) return json(mode === "onsite" && left <= 0 ? { ok: false, error: "full" } : { ok: false, error: "seats_left", left: Math.max(0, left) }, 409);
@@ -666,6 +731,7 @@ Deno.serve(async (req) => {
         const { error } = await sb.from("event_sponsorships").insert({ event, name, email, phone, location: location || null, seats, amount: seats * sPrice, pay_ref: reference, invite_code: inviteCode(name), mode: sMode, show_name: showName });
         if (error) { console.error(error); return json({ ok: false, error: "save_failed" }, 500); }
       }
+      const gErr = await saveGuests(reference); if (gErr) { console.error(gErr); return json({ ok: false, error: "save_failed" }, 500); }
       return json({ ok: true, pay: { reference, amount_kobo: price * 100, email, mode } });
     }
 

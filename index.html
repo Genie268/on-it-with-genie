@@ -458,6 +458,13 @@ p{margin:0}
 .ev-spon-body{padding:0 14px 14px}.ev-spon-body[hidden]{display:none}
 .ev-spon-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;font-weight:600}
 .ev-spon-body .ev-only{margin:12px 0 0;font-size:13.5px}
+.ev-g-card{display:grid;gap:8px;padding:12px;margin:0 0 10px;border-radius:12px;background:#FFFDF9;border:1px solid #E2D6C3}
+.ev-g-head{display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
+.ev-g-x{border:0;background:none;padding:4px 0;font:inherit;font-size:13px;font-weight:600;color:#9A4A33;cursor:pointer}
+.ev-g-card input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border-radius:10px;border:1.5px solid #E2D6C3;background:#fff;color:var(--ink)}
+.ev-g-card input:focus{outline:none;border-color:var(--ink)}
+.ev-g-add{width:100%;padding:10px;border-radius:12px;border:1.5px dashed #D9C7B0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}.ev-g-add[hidden]{display:none}
+#ev-panel .ev-guest.on{background:#EEF0E6;border-color:#B9C2A3}
 .ev-step{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);flex:none}
 .ev-step button{width:42px;height:42px;border:0;background:none;font-size:22px;line-height:1;font-weight:600;color:var(--ink);cursor:pointer}
 .ev-step button:disabled{opacity:.25;cursor:default}
@@ -1763,13 +1770,15 @@ async function startEvent(opt){
   if(CONFIG.event.open === false && !mine) return evSoon(el);
   if(mine && !opt.sponsor) return evPass(el, mine, true);
   const E = CONFIG.event, paidEv = E.priceOn > 0 || E.priceOff > 0, twoWays = E.priceOff > 0, canSpon = E.priceOn > 0;
-  let mode = "onsite", seats = opt.sponsor ? 1 : 0, only = !!opt.sponsor, seatsLeft = 99, sm = "onsite", sOpen = !!opt.sponsor;
+  let mode = "onsite", seats = opt.sponsor ? 1 : 0, only = !!opt.sponsor, seatsLeft = 99, sm = "onsite", sOpen = !!opt.sponsor && !opt.guest, gOpen = !!opt.guest, guests = opt.guest ? [{name:"",email:"",phone:""}] : [];
+  if(opt.guest) seats = 0;
   const priceOf = m => m==="online" ? E.priceOff : E.priceOn;
   const per = () => sm === "online" ? E.priceOff : E.priceOn;
-  const total = () => (only ? 0 : priceOf(mode)) + seats * per();
+  const gList = () => gOpen ? guests : [];
+  const total = () => (only ? 0 : priceOf(mode)) + seats * per() + gList().length * priceOf(mode);
   const seatWord = n => n===1 ? "1 seat" : n+" seats";
   const btnLabel = () => total() > 0 ? `Pay ${naira(total())}` : "Get my pass";
-  el.innerHTML = `<h3 id="ev-h">${only ? "Pay for someone's seat" : paidEv ? "Get your ticket" : "Get your free pass"}</h3>
+  el.innerHTML = `<h3 id="ev-h">${opt.guest ? "Get a ticket for a friend" : only ? "Pay for someone's seat" : paidEv ? "Get your ticket" : "Get your free pass"}</h3>
     ${evFacts()}
     <p class="ev-left" id="ev-left" hidden></p>
     ${E.early && !only ? `<p class="ev-dead"><b>Early price until ${esc(E.early.until)}.</b> ${E.early.on ? `In the room goes up to ${naira(E.early.on)}` : ""}${E.early.on && E.early.off ? ", online to " + naira(E.early.off) : E.early.off ? `Online goes up to ${naira(E.early.off)}` : ""} after that.</p>` : ""}
@@ -1784,8 +1793,16 @@ async function startEvent(opt){
       <div class="field"><label for="ev-loc">Where do you live?</label><input id="ev-loc" maxlength="80" autocomplete="address-level2" placeholder="City and country, e.g. Abuja, Nigeria" required></div>
       ${evRef() ? `<p class="ev-inv" id="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field by-wrap"><label for="ev-by">Who invited you?</label><input id="ev-by" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ev-by-list" placeholder="Start typing a name, or where you saw this"><ul class="by-list" id="ev-by-list" role="listbox" hidden></ul></div>
       <div class="field" id="ev-friend-f" hidden><label for="ev-friend">Your friend's name</label><input id="ev-friend" maxlength="80" autocomplete="off" placeholder="First and last name"></div>`}
-      ${canSpon ? `<div class="ev-spon" id="ev-spon">
-        <button type="button" class="ev-spon-tog" id="ev-spon-tog" aria-expanded="false" aria-controls="ev-spon-body"><i class="pl" aria-hidden="true"></i><span><b id="ev-spon-t">Sponsor a seat for someone who can't afford it</b><span id="ev-spon-each" aria-live="polite">Optional. I choose who gets it. Bringing a friend? They register on their own.</span></span></button>
+      ${canSpon ? `<div class="ev-spon ev-guest" id="ev-guest">
+        <button type="button" class="ev-spon-tog" id="ev-g-tog" aria-expanded="false" aria-controls="ev-g-body"><i class="pl" aria-hidden="true"></i><span><b id="ev-g-t">Bringing someone? Get their ticket too</b><span id="ev-g-sub" aria-live="polite">One payment. Their pass goes to their own email.</span></span></button>
+        <div class="ev-spon-body" id="ev-g-body" hidden>
+          <div id="ev-g-list"></div>
+          <button type="button" class="ev-g-add" id="ev-g-add">+ Add another person</button>
+          <button type="button" class="ev-link ev-only" id="ev-g-only"></button>
+        </div>
+      </div>
+      <div class="ev-spon" id="ev-spon">
+        <button type="button" class="ev-spon-tog" id="ev-spon-tog" aria-expanded="false" aria-controls="ev-spon-body"><i class="pl" aria-hidden="true"></i><span><b id="ev-spon-t">Sponsor a seat for someone who can't afford it</b><span id="ev-spon-each" aria-live="polite">Optional. I choose who gets it, not someone you're bringing.</span></span></button>
         <p class="ev-spon-n" id="ev-spon-n" hidden></p>
         <div class="ev-spon-body" id="ev-spon-body" hidden>
           <div class="ev-spon-row"><span>How many seats?</span><div class="ev-step" role="group" aria-label="Seats you're paying for"><button type="button" data-d="-1" aria-label="One seat less">−</button><output id="ev-seats" aria-live="polite">0</output><button type="button" data-d="1" aria-label="One seat more">+</button></div></div>
@@ -1810,21 +1827,41 @@ async function startEvent(opt){
     byIn.addEventListener("change", chk); byIn.addEventListener("blur", ()=>setTimeout(chk, 160)); $("#ev-by-list").addEventListener("mousedown", ()=>setTimeout(chk, 30)); }
   // show the inviter's real first name for personal invite links
   if(evRef()) fetch(EV_API()+"?event="+CONFIG.event.code+"&ref="+encodeURIComponent(evRef())).then(r=>r.json()).then(r=>{ const b = $("#ev-inv b"); if(b && r && r.inviter) b.textContent = r.inviter; }).catch(()=>{});
+  const gRender = () => {
+    const box = $("#ev-g-list"); if(!box) return;
+    box.innerHTML = guests.map((g,i)=>`<div class="ev-g-card" data-i="${i}">
+      <div class="ev-g-head"><b>Person ${i+1} · ${naira(priceOf(mode))}</b><button type="button" class="ev-g-x" data-x="${i}" aria-label="Remove person ${i+1}">Remove</button></div>
+      <input data-f="name" placeholder="Their full name" autocomplete="off" maxlength="80" value="${esc(g.name)}" aria-label="Person ${i+1} name">
+      <input data-f="email" type="email" inputmode="email" placeholder="Their email (their pass goes here)" autocomplete="off" maxlength="120" value="${esc(g.email)}" aria-label="Person ${i+1} email">
+      <input data-f="phone" type="tel" inputmode="tel" placeholder="Their WhatsApp (optional)" autocomplete="off" maxlength="30" value="${esc(g.phone)}" aria-label="Person ${i+1} WhatsApp">
+    </div>`).join("");
+    box.querySelectorAll(".ev-g-card input").forEach(inp=>inp.addEventListener("input", ()=>{ guests[Number(inp.closest(".ev-g-card").dataset.i)][inp.dataset.f] = inp.value; }));
+    box.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click", ()=>{ guests.splice(Number(b.dataset.x),1); if(!guests.length){ gOpen = false; if(only && seats < 1) only = false; } gRender(); sync(); }));
+  };
   const sync = () => {
+    const gt = $("#ev-g-tog");
+    if(gt){ gt.setAttribute("aria-expanded", String(gOpen)); $("#ev-g-body").hidden = !gOpen; $("#ev-guest").classList.toggle("on", gOpen);
+      $("#ev-g-t").textContent = gOpen ? (guests.length > 1 ? `Tickets for ${guests.length} people` : "Ticket for 1 person") : "Bringing someone? Get their ticket too";
+      $("#ev-g-sub").textContent = gOpen ? `${naira(guests.length*priceOf(mode))} · ${mode==="online"?"online, same as you":"in the room, same as you"}` : "One payment. Their pass goes to their own email.";
+      if(only && gOpen) $("#ev-g-sub").textContent = `${naira(guests.length*priceOf(mode))} · ${mode==="online"?"online":"in the room"}`;
+      $("#ev-g-add").hidden = guests.length >= 5;
+      $("#ev-g-only").textContent = only ? "I'm coming too. Get me a ticket as well." : "Not coming yourself? Just get their tickets.";
+      el.querySelectorAll(".ev-g-head b").forEach((b,i)=>b.textContent = `Person ${i+1} · ${naira(priceOf(mode))}`); }
     const s = $("#ev-sub"); if(s && !s.disabled) s.textContent = btnLabel();
     const o = $("#ev-seats"); if(o) o.textContent = seats;
     const st = el.querySelectorAll("#ev-spon .ev-step button");
-    if(st.length){ st[0].disabled = seats <= (only?1:0); st[1].disabled = seats >= (sm==="online" ? 20 : Math.min(20, seatsLeft - (only||mode!=="onsite"?0:1))); }
-    const each = $("#ev-spon-each"); if(each) each.textContent = sOpen && seats ? `${seatWord(seats)} · ${naira(seats*per())}` : "Optional. I choose who gets it. Bringing a friend? They register on their own.";
+    if(st.length){ st[0].disabled = seats <= (only && !gList().length ? 1 : 0); st[1].disabled = seats >= (sm==="online" ? 20 : Math.min(20, seatsLeft - (only||mode!=="onsite"?0:1) - (mode==="onsite"?gList().length:0))); }
+    const each = $("#ev-spon-each"); if(each) each.textContent = sOpen && seats ? `${seatWord(seats)} · ${naira(seats*per())}` : "Optional. I choose who gets it, not someone you're bringing.";
     const tg = $("#ev-spon-tog"), bd = $("#ev-spon-body"); if(tg){ tg.setAttribute("aria-expanded", String(sOpen)); bd.hidden = !sOpen; $("#ev-spon-t").textContent = sOpen ? (only ? "Seats you're sponsoring" : "Sponsored seats") : "Sponsor a seat for someone who can't afford it"; }
     el.querySelectorAll("#ev-spon [data-sm]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.sm===sm)));
     const pl = $("#ev-pub-l"); if(pl) pl.hidden = !seats;
     const sp = $("#ev-spon"); if(sp) sp.classList.toggle("on", sOpen);
     const sum = $("#ev-sum");
-    if(sum){ sum.hidden = only || !seats; if(seats && !only) sum.textContent = `${mode==="online"?"Your online ticket":"Your ticket"} ${naira(priceOf(mode))} + ${seatWord(seats)} for others ${naira(seats*per())}`; }
+    if(sum){ const parts = []; if(!only) parts.push(`${mode==="online"?"Your online ticket":"Your ticket"} ${naira(priceOf(mode))}`); const gn = gList().length; if(gn) parts.push(`${gn===1?"1 friend":gn+" friends"} ${naira(gn*priceOf(mode))}`); if(seats) parts.push(`${seatWord(seats)} sponsored ${naira(seats*per())}`);
+      sum.hidden = parts.length < 2; sum.textContent = parts.join(" + "); }
     const on = $("#ev-only"); if(on) on.textContent = only ? "I'm coming too. Get me a ticket as well." : "Not coming yourself? Just sponsor seats.";
-    const h = $("#ev-h"); if(h) h.textContent = only ? "Pay for someone's seat" : paidEv ? "Get your ticket" : "Get your free pass";
-    const mf = $("#ev-modes"); if(mf) mf.closest(".field").style.display = only ? "none" : "";
+    const h = $("#ev-h"); if(h) h.textContent = only ? (gOpen && !sOpen ? "Get tickets for your friends" : gOpen ? "Tickets and sponsored seats" : "Pay for someone's seat") : paidEv ? "Get your ticket" : "Get your free pass";
+    const mf = $("#ev-modes"); if(mf){ mf.closest(".field").style.display = only && !gOpen ? "none" : ""; mf.closest(".field").querySelector("label").textContent = only ? "How are they joining?" : "How are you joining?"; }
     const em = $("#ev-email-em"); if(em) em.textContent = only ? "(your receipt goes here)" : "(your pass goes here)";
   };
   el.querySelectorAll("#ev-modes .opt").forEach(b=>b.addEventListener("click", ()=>{
@@ -1832,11 +1869,15 @@ async function startEvent(opt){
     sync();
   }));
   el.querySelectorAll("#ev-spon [data-sm]").forEach(b=>b.addEventListener("click", ()=>{ sm = b.dataset.sm; if(sm==="onsite") seats = Math.min(seats, Math.max(only?1:0, seatsLeft - (only||mode!=="onsite"?0:1))); sync(); }));
-  el.querySelectorAll("#ev-spon .ev-step button").forEach(b=>b.addEventListener("click", ()=>{ seats = Math.max(only?1:0, Math.min(20, seats + Number(b.dataset.d))); if(!seats) sOpen = false; sync(); }));
-  const sTog = $("#ev-spon-tog"); if(sTog) sTog.addEventListener("click", ()=>{ sOpen = !sOpen; if(sOpen){ if(seats < 1) seats = 1; } else { seats = 0; only = false; } sync(); });
+  el.querySelectorAll("#ev-spon .ev-step button").forEach(b=>b.addEventListener("click", ()=>{ seats = Math.max(only && !gList().length ? 1 : 0, Math.min(20, seats + Number(b.dataset.d))); if(!seats){ sOpen = false; if(only && !gList().length) only = false; } sync(); }));
+  const gTog = $("#ev-g-tog"); if(gTog) gTog.addEventListener("click", ()=>{ gOpen = !gOpen; if(gOpen){ if(!guests.length) guests.push({name:"",email:"",phone:""}); gRender(); setTimeout(()=>$("#ev-g-list input")?.focus(), 60); } else { guests = []; if(only && seats < 1) only = false; gRender(); } sync(); });
+  const gAdd = $("#ev-g-add"); if(gAdd) gAdd.addEventListener("click", ()=>{ if(guests.length < 5){ guests.push({name:"",email:"",phone:""}); gRender(); sync(); const ins = $("#ev-g-list").querySelectorAll(".ev-g-card:last-child input"); ins[0]?.focus(); } });
+  const gOnly = $("#ev-g-only"); if(gOnly) gOnly.addEventListener("click", ()=>{ only = !only; sync(); });
+  const sTog = $("#ev-spon-tog"); if(sTog) sTog.addEventListener("click", ()=>{ sOpen = !sOpen; if(sOpen){ if(seats < 1) seats = 1; } else { seats = 0; if(!gList().length) only = false; } sync(); });
   const onlyBtn = $("#ev-only"); if(onlyBtn) onlyBtn.addEventListener("click", ()=>{ only = !only; if(only && seats < 1) seats = 1; sOpen = true; sync(); $("#ev-spon")?.scrollIntoView({ behavior:"smooth", block:"center" }); });
   const back = $("#ev-back"); if(back) back.addEventListener("click", ()=>startEvent());
   const prt = $("#ev-partner"); if(prt) prt.addEventListener("click", ()=>evPartner(el));
+  gRender();
   sync();
   fetch(EV_API()+"?event="+CONFIG.event.code).then(r=>r.json()).then(r=>{
     const l = $("#ev-left"); if(!l || !r || !r.ok) return;
@@ -1854,27 +1895,31 @@ async function startEvent(opt){
   $("#ev-form").addEventListener("submit", async ev=>{
     ev.preventDefault();
     const v = id => $("#"+id).value.trim(), err = $("#ev-err"), btn = $("#ev-sub");
-    const body = { action:"register", event:CONFIG.event.code, mode: only ? "sponsor" : mode, sponsor_seats: seats, sponsor_mode: sm, sponsor_public: !$("#ev-pub") || $("#ev-pub").checked, name:v("ev-name"), email:v("ev-email"), phone:v("ev-phone"), location:v("ev-loc"), ref:evRef(), invited_by: evInvitedBy() };
+    const body = { action:"register", event:CONFIG.event.code, mode: only ? "sponsor" : mode, sponsor_seats: seats, sponsor_mode: sm, sponsor_public: !$("#ev-pub") || $("#ev-pub").checked, guests: gList().map(g=>({ name:g.name.trim(), email:g.email.trim().toLowerCase(), phone:g.phone.trim() })), guest_mode: mode, name:v("ev-name"), email:v("ev-email"), phone:v("ev-phone"), location:v("ev-loc"), ref:evRef(), invited_by: evInvitedBy() };
     const show = m => { err.textContent = m; err.hidden = false; };
     if(!body.name) return show("Add your name.");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)) return show("Check your email address.");
     if(body.phone.replace(/\D/g,"").length < 7) return show("Add your WhatsApp number.");
     if(body.location.length < 2) return show("Tell us the city you live in.");
     if(!evRef() && !body.invited_by) return show($("#ev-friend-f") && !$("#ev-friend-f").hidden ? "Add your friend's name, so I know who brought you." : "Tell me who invited you, or where you saw this.");
-    if(only && seats < 1) return show("Add at least one seat.");
+    for(let i=0;i<body.guests.length;i++){ const g = body.guests[i]; if(!g.name) return show(`Add the name of person ${i+1}.`); if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(g.email)) return show(`Check the email for ${g.name}. Their pass goes there.`); }
+    const gEm = body.guests.map(g=>g.email); if(new Set(gEm).size !== gEm.length || (!only && gEm.includes(body.email.toLowerCase()))) return show("Each person needs their own email, so each pass goes to the right person.");
+    if(only && seats < 1 && !body.guests.length) return show("Add at least one seat.");
     err.hidden = true; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> ' + (total() > 0 ? "Opening payment" : "Getting your pass");
+    const gNames = body.guests.map(g=>g.name);
     const post = b => fetch(EV_API(), { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(b) }).then(x=>x.json()).catch(()=>({ ok:false }));
     const r = await post(body);
     const done = (x) => {
-      if(x.sponsor) return evSponsorDone(el, { name: x.sponsor.name || body.name, seats: x.sponsor.seats || seats, invite: x.sponsor.invite || "" });
-      const p = { code:x.pass.code, name:x.pass.name, mode:x.pass.mode||mode, sponsored: x.already ? 0 : seats, invite: x.pass.invite || "", goal: !!x.pass.goal }; evSave(p); return evPass(el, p, !!x.already); };
+      const gl = (x.guests && x.guests.length ? x.guests.map(g=>g.name) : (x.already ? [] : gNames));
+      if(!x.pass) return evSponsorDone(el, { name: (x.sponsor && x.sponsor.name) || x.buyer || body.name, seats: x.sponsor ? (x.sponsor.seats || seats) : 0, invite: (x.sponsor && x.sponsor.invite) || "", guests: gl });
+      const p = { code:x.pass.code, name:x.pass.name, mode:x.pass.mode||mode, sponsored: x.already ? 0 : seats, guests: gl, invite: x.pass.invite || "", goal: !!x.pass.goal }; evSave(p); return evPass(el, p, !!x.already); };
     const reset = () => { btn.disabled = false; btn.textContent = btnLabel(); };
     if(r.ok && r.pass) return done(r);
     if(r.ok && r.pay){
       if(typeof PaystackPop==="undefined"){ reset(); return show("Payment couldn't load. Refresh the page and try again."); }
       PaystackPop.setup({
         key: CONFIG.paystackKey, email: r.pay.email, amount: r.pay.amount_kobo, currency:"NGN", ref: r.pay.reference,
-        metadata:{ custom_fields:[{ display_name:"Event", variable_name:"event", value:`${E.name} ${E.session}` },{ display_name:"Ticket", variable_name:"ticket", value: only ? "Sponsor only" : mode==="online"?"Online":"In the room" },{ display_name:"Seats for others", variable_name:"sponsored_seats", value: seats ? `${seats} ${sm==="online"?"online":"in the room"}` : "0" }] },
+        metadata:{ custom_fields:[{ display_name:"Event", variable_name:"event", value:`${E.name} ${E.session}` },{ display_name:"Ticket", variable_name:"ticket", value: only ? "Sponsor only" : mode==="online"?"Online":"In the room" },{ display_name:"Seats for others", variable_name:"sponsored_seats", value: seats ? `${seats} ${sm==="online"?"online":"in the room"}` : "0" },{ display_name:"Friends' tickets", variable_name:"guests", value: gNames.length ? gNames.join(", ") : "0" }] },
         onClose: ()=>{ reset(); evPayHelp(body.name, "closed"); },
         callback: async (res)=>{
           btn.innerHTML = '<span class="spin"></span> Confirming payment';
@@ -1888,8 +1933,11 @@ async function startEvent(opt){
     }
     reset();
     if(r.error==="full") return evFull(el);
-    if(r.error==="seats_left"){ sm = "onsite"; seatsLeft = r.left; seats = Math.min(seats, Math.max(only?1:0, r.left - (only||mode!=="onsite"?0:1))); sync(); return show(r.left > 0 ? `Only ${seatWord(r.left)} left in the room. I've lowered your sponsored seats to fit.` : "The room is full, so there are no seats left to sponsor."); }
+    if(r.error==="seats_left"){ seatsLeft = r.left; if(gList().length && mode==="onsite") return show(r.left > 0 ? `Only ${seatWord(r.left)} left in the room. Remove ${gList().length > 1 ? "some people" : "your friend"} or choose online.` : "The room is full. Choose online instead."); sm = "onsite"; seats = Math.min(seats, Math.max(only?1:0, r.left - (only||mode!=="onsite"?0:1))); sync(); return show(r.left > 0 ? `Only ${seatWord(r.left)} left in the room. I've lowered your sponsored seats to fit.` : "The room is full, so there are no seats left to sponsor."); }
     if(r.error==="payment_not_successful") return evPayHelp(body.name, "failed");
+    if(r.error==="guest_has_ticket") return show(`${r.email} already has a ticket for this session. Remove them and try again.`);
+    if(r.error==="guest_details") return show(`Check the name and email for person ${(r.index||0)+1}.`);
+    if(r.error==="guest_same_email") return show("Each person needs their own email, so each pass goes to the right person.");
     show(r.error==="over" ? "This session has already happened." : r.error==="missing_location" ? "Tell us the city you live in." : "Something went wrong. Try again in a moment.");
   });
 }
@@ -1982,10 +2030,12 @@ function evWireInvite(el){
 }
 /* sponsored seats only: thank them, then the invite */
 function evSponsorDone(el, s){
-  const n = s.seats||1, mine = evSaved();
+  const n = s.seats||0, g = s.guests||[], mine = evSaved();
+  const gLine = g.length ? `${esc(g.join(", "))} ${g.length===1?"is":"are"} in. ${g.length===1?"Their pass has":"Their passes have"} gone to their email.` : "";
+  const sLine = n ? `${n===1?"Someone":n+" people"} who wanted to be there and couldn't afford it can now come. I'll pick them myself and send them their passes.` : "";
   el.innerHTML = `<div class="ev-thanks"><small>${esc(CONFIG.event.name)} · Session ${esc(CONFIG.event.session)}</small>
-      <h3>You paid for ${n===1?"a seat":n+" seats"}</h3>
-      <p>${n===1?"Someone":n+" people"} who wanted to be there and couldn't afford it can now come. I'll pick them myself and send them their passes. Your receipt is in your email.</p></div>
+      <h3>${g.length && !n ? (g.length===1?"Their ticket is sorted":"Their tickets are sorted") : n && !g.length ? `You paid for ${n===1?"a seat":n+" seats"}` : "All paid for"}</h3>
+      <p>${[gLine, sLine].filter(Boolean).join(" ")} Your receipt is in your email.</p></div>
     ${evInviteHTML(s.name, "sponsor", s.invite)}
     <button type="button" class="btn btn-line btn-block" id="ev-back" style="margin-top:12px">${mine ? "Back to my pass" : "Get a ticket for myself"}</button>`;
   evWireInvite(el); evLoadCircle(el);
@@ -2114,9 +2164,10 @@ function evPass(el, p, again){
       <a class="btn btn-line" id="ev-cal" href="${evCal(p)}" target="_blank" rel="noopener">Add to calendar</a>
       ${p.mode!=="online" ? `<a class="btn btn-line" id="ev-dir" href="${esc((p.venue && p.venue.maps) || e.maps || "#")}" target="_blank" rel="noopener" ${(p.venue && p.venue.maps) || e.maps ? "" : "hidden"}>Directions</a>` : ""}
     </div>
+    ${p.guests && p.guests.length ? `<p class="ev-spon-line">You also got ${p.guests.length===1?"a ticket":"tickets"} for <b>${esc(p.guests.join(", "))}</b>. ${p.guests.length===1?"Their pass has":"Their passes have"} gone to their email.</p>` : ""}
     ${p.sponsored ? `<p class="ev-spon-line">You also paid for <b>${p.sponsored===1?"1 seat":p.sponsored+" seats"}</b> for people who can't afford one. Thank you.</p>` : ""}
     ${evInviteHTML(p.name, p.mode, p.invite)}
-    ${e.priceOn > 0 ? `<p class="ev-ask">Know someone who should be there but can't afford it? <button type="button" class="ev-link" id="ev-more">Pay for their seat</button></p>` : ""}`;
+    ${e.priceOn > 0 ? `<p class="ev-ask">Bringing someone? <button type="button" class="ev-link" id="ev-friend-btn">Get their ticket</button><br>Know someone who can't afford it? <button type="button" class="ev-link" id="ev-more">Sponsor their seat</button></p>` : ""}`;
   $("#ev-save").addEventListener("click", ()=>evSavePng(p));
   evWireInvite(el); evLoadCircle(el);
   // private venue: only a pass holder gets it
@@ -2142,6 +2193,7 @@ function evPass(el, p, again){
     }
     trySave(); // already locked in on this phone earlier
   }
+  const frb = $("#ev-friend-btn"); if(frb) frb.addEventListener("click", ()=>{ startEvent({ sponsor:true, guest:true, name:p.name }); $("#ev-panel")?.scrollIntoView({ behavior:"smooth", block:"start" }); });
   const more = $("#ev-more"); if(more) more.addEventListener("click", ()=>{ startEvent({ sponsor:true, name:p.name }); $("#ev-panel")?.scrollIntoView({ behavior:"smooth", block:"start" }); });
 }
 /* draws the pass as a 1080x1350 image so it can live in the phone gallery */
