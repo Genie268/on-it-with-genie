@@ -1785,7 +1785,7 @@ async function startEvent(opt){
       ${evRef() ? `<p class="ev-inv" id="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field by-wrap"><label for="ev-by">Who invited you?</label><input id="ev-by" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ev-by-list" placeholder="Start typing a name, or where you saw this"><ul class="by-list" id="ev-by-list" role="listbox" hidden></ul></div>
       <div class="field" id="ev-friend-f" hidden><label for="ev-friend">Your friend's name</label><input id="ev-friend" maxlength="80" autocomplete="off" placeholder="First and last name"></div>`}
       ${canSpon ? `<div class="ev-spon" id="ev-spon">
-        <button type="button" class="ev-spon-tog" id="ev-spon-tog" aria-expanded="false" aria-controls="ev-spon-body"><i class="pl" aria-hidden="true"></i><span><b id="ev-spon-t">Add a seat for someone else</b><span id="ev-spon-each" aria-live="polite">Optional. For someone who can't afford a ticket.</span></span></button>
+        <button type="button" class="ev-spon-tog" id="ev-spon-tog" aria-expanded="false" aria-controls="ev-spon-body"><i class="pl" aria-hidden="true"></i><span><b id="ev-spon-t">Sponsor a seat for someone who can't afford it</b><span id="ev-spon-each" aria-live="polite">Optional. I choose who gets it. Bringing a friend? They register on their own.</span></span></button>
         <p class="ev-spon-n" id="ev-spon-n" hidden></p>
         <div class="ev-spon-body" id="ev-spon-body" hidden>
           <div class="ev-spon-row"><span>How many seats?</span><div class="ev-step" role="group" aria-label="Seats you're paying for"><button type="button" data-d="-1" aria-label="One seat less">−</button><output id="ev-seats" aria-live="polite">0</output><button type="button" data-d="1" aria-label="One seat more">+</button></div></div>
@@ -1815,14 +1815,14 @@ async function startEvent(opt){
     const o = $("#ev-seats"); if(o) o.textContent = seats;
     const st = el.querySelectorAll("#ev-spon .ev-step button");
     if(st.length){ st[0].disabled = seats <= (only?1:0); st[1].disabled = seats >= (sm==="online" ? 20 : Math.min(20, seatsLeft - (only||mode!=="onsite"?0:1))); }
-    const each = $("#ev-spon-each"); if(each) each.textContent = sOpen && seats ? `${seatWord(seats)} · ${naira(seats*per())}` : "Optional. For someone who can't afford a ticket.";
-    const tg = $("#ev-spon-tog"), bd = $("#ev-spon-body"); if(tg){ tg.setAttribute("aria-expanded", String(sOpen)); bd.hidden = !sOpen; $("#ev-spon-t").textContent = sOpen ? (only ? "Seats you're paying for" : "Seats for others") : "Add a seat for someone else"; }
+    const each = $("#ev-spon-each"); if(each) each.textContent = sOpen && seats ? `${seatWord(seats)} · ${naira(seats*per())}` : "Optional. I choose who gets it. Bringing a friend? They register on their own.";
+    const tg = $("#ev-spon-tog"), bd = $("#ev-spon-body"); if(tg){ tg.setAttribute("aria-expanded", String(sOpen)); bd.hidden = !sOpen; $("#ev-spon-t").textContent = sOpen ? (only ? "Seats you're sponsoring" : "Sponsored seats") : "Sponsor a seat for someone who can't afford it"; }
     el.querySelectorAll("#ev-spon [data-sm]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.sm===sm)));
     const pl = $("#ev-pub-l"); if(pl) pl.hidden = !seats;
     const sp = $("#ev-spon"); if(sp) sp.classList.toggle("on", sOpen);
     const sum = $("#ev-sum");
     if(sum){ sum.hidden = only || !seats; if(seats && !only) sum.textContent = `${mode==="online"?"Your online ticket":"Your ticket"} ${naira(priceOf(mode))} + ${seatWord(seats)} for others ${naira(seats*per())}`; }
-    const on = $("#ev-only"); if(on) on.textContent = only ? "I'm coming too. Get me a ticket as well." : "Not coming yourself? Just pay for someone else.";
+    const on = $("#ev-only"); if(on) on.textContent = only ? "I'm coming too. Get me a ticket as well." : "Not coming yourself? Just sponsor seats.";
     const h = $("#ev-h"); if(h) h.textContent = only ? "Pay for someone's seat" : paidEv ? "Get your ticket" : "Get your free pass";
     const mf = $("#ev-modes"); if(mf) mf.closest(".field").style.display = only ? "none" : "";
     const em = $("#ev-email-em"); if(em) em.textContent = only ? "(your receipt goes here)" : "(your pass goes here)";
