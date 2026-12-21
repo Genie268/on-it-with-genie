@@ -28,7 +28,7 @@ window.humanToken = (function(){
     if(!box){
       box = document.createElement("div");
       box.id = "ts-box";
-      box.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999";
+      box.style.cssText = "position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:99999";
       document.body.appendChild(box);
     }
     return new Promise((res, rej)=>{
