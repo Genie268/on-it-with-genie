@@ -1,14 +1,14 @@
 /*
- * booking-reminders: emails people before their call.
- * Runs every minute (pg_cron). For each confirmed booking:
- *   - 30 minutes before: "In 30 minutes"
- *   - 10 minutes before: "In 10 minutes"
- *   - at the start time:  "I'm on the call now"
- *   - 3 minutes before, to Genie: one alert per call with the name and the join link
+ * booking-reminders: two reminders before every call, for the client AND for Genie.
+ * Runs every minute (pg_cron). For each confirmed booking (clarity calls and coaching):
+ *   - 30 minutes before: the primer   (client email; Genie email + phone notification)
+ *   -  5 minutes before: the activator (client email; Genie email + phone notification)
+ * Genie's phone notification goes to the devices where he turned on notifications in Capture.
  * Each reminder is sent once. Someone who books late only gets the reminders still ahead of them.
  * Requires header x-cron-key matching private_settings.cron_key.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import webpush from "npm:web-push@3";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -16,6 +16,9 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
 const FROM = "Genie <genie@eugeneobo.com>";
 const OFFSET_MS = 60 * 60 * 1000; // Lagos
+const VAPID_PUB = Deno.env.get("VAPID_PUBLIC_KEY") || "";
+const VAPID_PRIV = Deno.env.get("VAPID_PRIVATE_KEY") || "";
+if (VAPID_PUB && VAPID_PRIV) webpush.setVapidDetails("mailto:oboeugene@gmail.com", VAPID_PUB, VAPID_PRIV);
 
 function label(ms: number) {
   const d = new Date(ms + OFFSET_MS);
@@ -27,7 +30,7 @@ function label(ms: number) {
 }
 
 async function send(to: string, subject: string, text: string) {
-  if (!RESEND) return false;
+  if (!RESEND || !to) return false;
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND}`, "Content-Type": "application/json" },
@@ -37,22 +40,37 @@ async function send(to: string, subject: string, text: string) {
   return r.ok;
 }
 
-function copy(kind: "30" | "10" | "live", b: any, meet: string) {
+// Genie's phone: the push subscriptions from his Capture app
+async function pushGenie(title: string, body: string, url: string, tag: string) {
+  if (!VAPID_PUB || !VAPID_PRIV) return 0;
+  const { data: subs } = await sb.from("capture_push").select("*");
+  let n = 0;
+  for (const s of subs ?? []) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        JSON.stringify({ title, body, url, tag, requireInteraction: true }));
+      n++;
+    } catch (e: any) {
+      console.error("push", e?.statusCode);
+      if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("capture_push").delete().eq("endpoint", s.endpoint);
+    }
+  }
+  return n;
+}
+
+const what = (b: any) => b.service === "free_call" ? "clarity session" : "coaching session";
+
+function clientCopy(kind: "30" | "5", b: any, meet: string) {
   const first = (b.name || "there").split(" ")[0];
   const at = label(Date.parse(b.starts_at));
-  const what = b.service === "free_call" ? "clarity call" : "mentorship session";
   const link = meet || "the link in your confirmation email";
   if (kind === "30") return {
-    subject: `In 30 minutes: your ${what} with Genie`,
-    text: `Hi ${first},\n\nYour ${what} with me starts at ${at} (Lagos time).\n\nJoin here: ${link}\n\nIt's a video call, so find a quiet spot and have your camera ready.\n\nGenie`,
-  };
-  if (kind === "10") return {
-    subject: `10 minutes: your ${what} with Genie`,
-    text: `Hi ${first},\n\nWe start at ${at}.\n\nJoin here: ${link}\n\nJoin a minute early and I'll let you in.\n\nGenie`,
+    subject: `In 30 minutes: your ${what(b)} with Genie`,
+    text: `Hi ${first},\n\nYour ${what(b)} with me starts at ${at} (Lagos time).\n\nJoin here: ${link}\n\nFind a quiet spot and have your camera ready. Bring the one thing you most want to get out of the session.\n\nGenie`,
   };
   return {
-    subject: `I'm on the call now`,
-    text: `Hi ${first},\n\nI'm ready for you. Join now: ${link}\n\nGenie`,
+    subject: `5 minutes: join your ${what(b)} with Genie`,
+    text: `Hi ${first},\n\nWe start at ${at}. Join now so we use every minute:\n${link}\n\nGenie`,
   };
 }
 
@@ -63,46 +81,52 @@ Deno.serve(async (req) => {
   if (!s.cron_key || req.headers.get("x-cron-key") !== s.cron_key) return new Response("forbidden", { status: 403 });
 
   const now = Date.now();
+  const meet = s.meet_link || "";
   const { data: due } = await sb.from("slot_bookings")
-    .select("id,service,name,email,phone,note,minutes,starts_at,reminded_30,reminded_10,reminded_live,reminded_genie")
+    .select("id,service,name,email,phone,note,minutes,starts_at,reminded_30,reminded_10,reminded_genie_30,reminded_genie")
     .eq("status", "confirmed")
-    .gte("starts_at", new Date(now - 5 * 60_000).toISOString())
+    .gte("starts_at", new Date(now - 2 * 60_000).toISOString())
     .lte("starts_at", new Date(now + 31 * 60_000).toISOString());
 
   let sent = 0;
-  // One alert to Genie, 3 minutes before each call: join now, and wrap up whoever is on now.
-  if (s.notify_email) {
-    for (const b of due ?? []) {
-      const mins = (Date.parse(b.starts_at) - now) / 60_000;
-      if (b.reminded_genie || mins > 3.5 || mins < -2) continue;
-      const { data: claimed } = await sb.from("slot_bookings").update({ reminded_genie: new Date().toISOString() }).eq("id", b.id).is("reminded_genie", null).select("id");
-      if (!claimed || !claimed.length) continue;
-      const at = label(Date.parse(b.starts_at));
-      const what = b.service === "free_call" ? "Clarity call" : `Mentorship (${b.minutes ?? 60} min)`;
-      const link = s.meet_link || "";
-      const text = `${b.name} at ${at}. Wrap up and join.\n\n${link}\n\n${what}\nWants to talk about: ${b.note || "-"}\nPhone: ${b.phone || "-"}\nEmail: ${b.email}`;
-      if (await send(s.notify_email, `${at} ${b.name}: join now`, text)) sent++;
-    }
-  }
+  const stamp = () => new Date().toISOString();
+  // claim a reminder first so an overlapping run can't send it twice
+  const claim = async (id: string, col: string, patch: Record<string, string>) => {
+    const { data } = await sb.from("slot_bookings").update(patch).eq("id", id).is(col, null).select("id");
+    return !!(data && data.length);
+  };
+
   for (const b of due ?? []) {
     const mins = (Date.parse(b.starts_at) - now) / 60_000;
-    let kind: "30" | "10" | "live" | null = null;
-    const patch: Record<string, string> = {};
-    const stamp = new Date().toISOString();
-    if (mins <= 0.5 && !b.reminded_live) {
-      kind = "live"; patch.reminded_live = stamp; patch.reminded_10 = b.reminded_10 ?? stamp; patch.reminded_30 = b.reminded_30 ?? stamp;
-    } else if (mins > 0.5 && mins <= 10 && !b.reminded_10) {
-      kind = "10"; patch.reminded_10 = stamp; patch.reminded_30 = b.reminded_30 ?? stamp;
-    } else if (mins > 10 && mins <= 30 && !b.reminded_30) {
-      kind = "30"; patch.reminded_30 = stamp;
+    const at = label(Date.parse(b.starts_at));
+    const len = b.service === "free_call" ? "10 min" : `${b.minutes ?? 60} min`;
+
+    // ---- Genie: primer at 30, activator at 5 ----
+    if (mins > 5.5 && mins <= 30 && !b.reminded_genie_30) {
+      if (await claim(b.id, "reminded_genie_30", { reminded_genie_30: stamp() })) {
+        const body = `${b.name}, ${what(b)} at ${at} (${len}). Wants to talk about: ${b.note || "-"}`;
+        if (s.notify_email) await send(s.notify_email, `In 30 min: ${b.name} at ${at}`,
+          `${b.name} at ${at}, ${what(b)} (${len}).\n\nWants to talk about: ${b.note || "-"}\n\nJoin: ${meet}\nPhone: ${b.phone || "-"}\nEmail: ${b.email}`);
+        await pushGenie(`In 30 min: ${b.name}`, body, meet || "/app", "bk30-" + b.id);
+        sent++;
+      }
+    } else if (mins <= 5.5 && mins > -2 && !b.reminded_genie) {
+      if (await claim(b.id, "reminded_genie", { reminded_genie: stamp(), reminded_genie_30: b.reminded_genie_30 ?? stamp() })) {
+        if (s.notify_email) await send(s.notify_email, `5 min: join ${b.name} now`,
+          `${b.name} at ${at}. Wrap up and join.\n\n${meet}\n\n${what(b)} (${len})\nWants to talk about: ${b.note || "-"}\nPhone: ${b.phone || "-"}`);
+        await pushGenie(`5 min: join ${b.name}`, `Wrap up and join. ${what(b)} at ${at}.`, meet || "/app", "bk5-" + b.id);
+        sent++;
+      }
     }
-    if (!kind) continue;
-    // Claim the reminder first so an overlapping run can't send it twice
-    const col = kind === "live" ? "reminded_live" : kind === "10" ? "reminded_10" : "reminded_30";
-    const { data: claimed } = await sb.from("slot_bookings").update(patch).eq("id", b.id).is(col, null).select("id");
-    if (!claimed || !claimed.length) continue;
-    const c = copy(kind, b, s.meet_link || "");
-    if (await send(b.email, c.subject, c.text)) sent++;
+
+    // ---- Client: primer at 30, activator at 5 (reminded_10 column holds the 5-minute one) ----
+    let kind: "30" | "5" | null = null, col = "", patch: Record<string, string> = {};
+    if (mins > 5.5 && mins <= 30 && !b.reminded_30) { kind = "30"; col = "reminded_30"; patch = { reminded_30: stamp() }; }
+    else if (mins <= 5.5 && mins > -2 && !b.reminded_10) { kind = "5"; col = "reminded_10"; patch = { reminded_10: stamp(), reminded_30: b.reminded_30 ?? stamp() }; }
+    if (kind && await claim(b.id, col, patch)) {
+      const c = clientCopy(kind, b, meet);
+      if (await send(b.email, c.subject, c.text)) sent++;
+    }
   }
   return new Response(JSON.stringify({ ok: true, checked: (due ?? []).length, sent }), { headers: { "Content-Type": "application/json" } });
 });

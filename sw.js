@@ -1,6 +1,6 @@
 // On It With Genie — Service Worker
 // CACHE_VERSION — bump on every deploy that must reach browsers immediately.
-const CACHE_VERSION = 'oiwg-bk1';
+const CACHE_VERSION = 'oiwg-bk2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -47,6 +47,7 @@ self.addEventListener('push', event => {
       badge: badgeUrl,
       tag: data.tag,
       renotify: true,
+      requireInteraction: !!data.requireInteraction,
       vibrate: [200, 100, 200],
       data: { url: data.url || '/app' }
     })
@@ -56,6 +57,11 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const url = event.notification.data?.url || '/app';
+  /* links to other sites (e.g. the Google Meet link in a call reminder) open directly */
+  if (/^https?:\/\//.test(url) && !url.startsWith(self.location.origin)) {
+    event.waitUntil(clients.openWindow(url));
+    return;
+  }
   const fullUrl = self.location.origin + (url.startsWith('/') ? url : '/' + url);
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
