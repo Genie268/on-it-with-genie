@@ -265,6 +265,15 @@ async function bkEvQuick(code, open, btn){
     showToast(open?"Passes open":"Passes closed","success"); await bkRefresh(); }
   catch(err){ btn.disabled = false; showToast(err.message,"error"); }
 }
+/* the "ask for a sponsored seat" link on the ticket page: on or off for this session */
+async function bkReqSwitch(code, el){
+  const e = (BK.data.events||[]).find(x=>x.code===code); if(!e) return;
+  const on = el.checked;
+  if(!confirm(on ? "Show the \"ask for a seat\" link on the ticket page again?" : "Hide the \"ask for a seat\" link? People already asking stay on your list.")){ el.checked = !on; return; }
+  try{ await bkFetch("event_save",{ code, session:e.session, title:e.title, date:bkYMD(e.starts_at), start:bkHM(e.starts_at), end:bkHM(e.ends_at), venue:e.venue||"", venue_short:e.venue_short||"", address:e.address||"", maps:e.maps||"", capacity:e.capacity, registration_open:e.registration_open, published:e.published, seat_requests_open:on });
+    showToast(on?"Ask-for-a-seat link is on.":"Ask-for-a-seat link is off.","success"); await bkRefresh(); }
+  catch(err){ el.checked = !on; showToast(err.message,"error"); }
+}
 /* Sponsored seats: people pay for seats, Genie decides who gets them */
 const EVENTS_API_URL = SUPABASE_URL + "/functions/v1/events-api";
 function bkSpon(d){
@@ -289,7 +298,10 @@ function bkSpon(d){
       ${q.reason?`<div class="bk-note"><b>${bkEsc(q.reason)}</b></div>`:""}
       <div class="bk-meta">${wa?`<a href="${wa}" target="_blank" rel="noopener">${bkEsc(q.phone)}</a>`:bkEsc(q.phone||"")}<span>${bkEsc(q.email)}</span></div></div>`; };
   const rest = reqs.filter(q=>q.status!=="open");
-  return `<div class="bk-card" style="margin-top:14px"><h4>Sponsored seats</h4>${tip}
+  const reqOn = ev.seat_requests_open !== false;
+  const reqSwitch = over ? "" : `<label class="bk-lab" style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px"><input type="checkbox" ${reqOn?"checked":""} onchange="bkReqSwitch('${code}',this)" style="margin-top:3px">
+    <span><b>"Ask for a seat" link</b>: ${reqOn?"On. People who can't afford a ticket can ask for a sponsored seat on the ticket page.":"Off. Nobody can ask from the ticket page. You can still give seats to people below, and people can still sponsor seats."}</span></label>`;
+  return `<div class="bk-card" style="margin-top:14px"><h4>Sponsored seats</h4>${tip}${reqSwitch}
     <div class="bk-evhead"><b>${left}</b> to give<span>In the room: ${room.left} to give (${room.t} paid for) · Online: ${onl.left} to give (${onl.t} paid for)${cash?` · ₦${cash.toLocaleString("en-NG")} from sponsors`:""}</span></div>
     ${open.length ? `<p class="h" style="margin:0 0 8px">${open.length} asking for a seat</p>${open.map(reqRow).join("")}` : `<p class="h">Nobody has asked for a seat yet. The "ask for a sponsored seat" link shows on the ticket page once there's a seat to give.</p>`}
     ${!over ? `<details class="bk-give"><summary>Give a seat to someone you have in mind</summary>

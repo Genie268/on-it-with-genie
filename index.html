@@ -831,7 +831,7 @@ function applySite(){
     when: dp({ weekday:"long", day:"numeric", month:"long" }).replace(/^(\w+) /,"$1, "), short: dp({ weekday:"short", day:"numeric", month:"short" }).replace(",",""),
     time: `${t(st)} to ${t(en)}`, startTime: t(st),
     place: pick.venue_private ? (pick.venue_area || "Abuja") : (pick.venue_short || pick.venue || ""), address: pick.venue_private ? "" : (pick.address || ""), maps: pick.venue_private ? "" : (pick.maps || ""),
-    private: pick.venue_private === true,
+    private: pick.venue_private === true, requestsOpen: pick.seat_requests_open !== false,
     start: pick.starts_at, end: pick.ends_at, open: pick.registration_open !== false, capacity: pick.capacity,
     theme: pick.theme || "", subtitle: pick.subtitle || "", blurb: pick.blurb || "",
     ...(()=>{ // early price until price_change_at, then the later price
@@ -1891,7 +1891,7 @@ async function startEvent(opt){
       const who = ns.length ? (ns.length === 1 ? ns[0] : ns.slice(0,3).join(", ") + (()=>{ const k = ns.length - Math.min(3,ns.length) + others; return k ? ` and ${k} other${k>1?"s":""}` : ""; })()) : "";
       n.textContent = `${seatWord(r.sponsored)} paid for so far${who ? ` by ${who}` : ""}.`; n.hidden = false; }
     const a = $("#ev-ask");
-    if(a && r.pool_left > 0 && !opt.sponsor){ a.innerHTML = `Can't afford a ticket right now? ${r.pool_left===1?"1 sponsored seat is":r.pool_left+" sponsored seats are"} waiting for someone like you. <button type="button" class="ev-link" id="ev-ask-btn">Ask for one</button>`; a.hidden = false; $("#ev-ask-btn").addEventListener("click", ()=>evRequest(el)); }
+    if(a && r.pool_left > 0 && !opt.sponsor && CONFIG.event.requestsOpen !== false){ a.innerHTML = `Can't afford a ticket right now? ${r.pool_left===1?"1 sponsored seat is":r.pool_left+" sponsored seats are"} waiting for someone like you. <button type="button" class="ev-link" id="ev-ask-btn">Ask for one</button>`; a.hidden = false; $("#ev-ask-btn").addEventListener("click", ()=>evRequest(el)); }
   }).catch(()=>{});
   $("#ev-form").addEventListener("submit", async ev=>{
     ev.preventDefault();
