@@ -156,6 +156,17 @@ p{margin:0}
 .app-tag{display:inline-flex;align-self:flex-start;align-items:center;gap:7px;font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:#C49A1C;border:1px solid rgba(196,154,28,.4);padding:5px 10px;border-radius:999px}
 #leave{position:fixed;inset:0;z-index:200;background:#060606;opacity:0;pointer-events:none;transition:opacity .28s ease}
 #leave.on{opacity:1;pointer-events:auto}
+.sp-fmt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sp-fmt div{background:var(--bg);border-radius:14px;padding:12px 14px}.sp-fmt b{display:block;font-size:15px}.sp-fmt span{font-size:13px;color:var(--muted)}
+.sp-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sp-chips button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 14px;font:inherit;font-size:14.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.sp-chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.sp-check{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--muted);margin-top:4px;cursor:pointer}.field .sp-check input{width:20px;height:20px;padding:0;border-radius:6px;flex:none;accent-color:var(--ink)}
+.sp-step{font-family:var(--mono,monospace);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:4px 0 12px}
+.sp-more{border:1.5px solid var(--line);border-radius:16px;margin:4px 0 16px}
+.sp-more>.ev-spon-tog{padding:12px 14px}
+.sp-more-body{padding:4px 14px 2px}
+.sp-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .t-mint{background:var(--mint)}.t-peach{background:var(--peach)}.t-lilac{background:var(--lilac)}.t-sky{background:var(--sky)}.t-sand{background:var(--sand)}
 
 .event{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;display:flex;align-items:center;gap:16px}
@@ -747,6 +758,7 @@ p{margin:0}
   .hero{grid-template-columns:1.25fr .9fr;padding:40px;align-items:stretch}
   .photo{min-height:340px}
   .grid{grid-template-columns:1fr 1fr}
+  .grid>.sp-card:last-child:nth-child(odd){grid-column:1/-1}
   .detail-hero{padding:36px}
   .slots{grid-template-columns:repeat(4,1fr)}
 }
@@ -774,6 +786,7 @@ p{margin:0}
     <nav class="topnav" aria-label="Main">
       <a href="#home" data-nav="home">Home</a>
       <a href="#call" data-nav="call" data-free data-closed-href="#coaching" data-closed-text="Book a session">Free session</a>
+      <a href="#speaking" data-nav="speaking">Speaking</a>
       <a href="#about" data-nav="about">About</a>
       <a href="/app?signin">Sign in</a>
     </nav>
@@ -852,6 +865,7 @@ const naira = n => "₦" + n.toLocaleString("en-NG");
 const price = h => (CONFIG.prices && CONFIG.prices[h]) || h*CONFIG.hourRate;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const I = {
+  stage:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="12" rx="2"/><path d="M12 15.5V20M8 20.5h8M7.5 11l3-3 2.5 2 3.5-3.5"/></svg>',
   arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>',
   video:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg>',
   target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
@@ -979,6 +993,7 @@ ${evOn ? evBlock.replace('<div class="sec-head"><h2>Upcoming event</h2></div>', 
   ${card("coaching","t-sky",I.people,"Coaching session","One hour on the thing you can't shake. You leave with the real problem named and a plan to start the same day.",[[naira(CONFIG.hourRate),"dark"],["1 hour"],["","next",'data-next="mentorship"']])}
   ${card("call","t-mint",I.video,"Clarity session","Ten minutes, free. You leave knowing what's really in the way and your first step.",[["Free","free"],["10 min"],["","next",'data-next="free_call"']])}
   ${card("communication","t-lilac",I.mic,"Communication","Find exactly where your speaking breaks down, then fix it. Start with a free 4-minute test.",[["Free test","free"],["Courses coming soon","soon"]])}
+  ${card("speaking","t-sand sp-card",I.stage,"Book me to speak","Conferences, churches, campuses and teams. A practical session where everyone leaves with a goal they can act on that week.",[["For organisers","dark"],["In person or online"]])}
 </div>
 ${quotesHTML()}
 <div class="sec-head" id="sq-head" hidden><h2>People finishing things right now</h2><a class="link" href="/flockr/${CONFIG.squad}">See all</a></div>
@@ -1187,7 +1202,42 @@ about(){ return `
       <a class="btn btn-ink" href="#call" data-free data-closed-href="#coaching" data-closed-text="Book a coaching session">Book a free clarity session</a>
       <a class="btn btn-line" href="#services">See services</a>
     </div>
+    <p class="hint" style="margin-top:16px">Organising an event? <a href="#speaking" style="color:inherit;font-weight:700;text-decoration:underline">Book me to speak</a>.</p>
   </div>
+</div>`;},
+
+speaking(){ return `
+${backLink()}
+<div class="detail">
+  <div id="lcol">
+    <section class="detail-hero t-sand">
+      <span class="eyebrow">Speaking · In person or online</span>
+      <h1>Book me to speak at your event.</h1>
+      <p>Conferences, churches, campuses and teams. Your people don't just listen. They work on their own goal while I speak, and leave with something they can act on that week.</p>
+      <p class="proof-line"><b>300+</b> coached one-on-one · <b>30K+</b> on TikTok</p>
+      <button type="button" class="btn btn-ink" style="margin-top:16px" onclick="document.getElementById('sp-box').scrollIntoView({behavior:'smooth',block:'start'})">Send a request</button>
+    </section>
+    <div class="panel">
+      <h3>What I speak on</h3>
+      <ul class="list">
+        <li>${I.tick}<span><b>Finishing what you start.</b> Why people stall, and how to move when you don't feel like it.</span></li>
+        <li>${I.tick}<span><b>Goals you can actually check.</b> Turning "this year will be different" into something specific.</span></li>
+        <li>${I.tick}<span><b>Speaking so people listen.</b> Saying what you mean without freezing or rambling.</span></li>
+        <li>${I.tick}<span><b>Learning for yourself.</b> Staying sharp when school can't keep up with how fast things change.</span></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Ways I can come in</h3>
+      <div class="sp-fmt">
+        <div><b>Talk</b><span>15 to 45 minutes</span></div>
+        <div><b>Workshop</b><span>1 to 3 hours, hands-on</span></div>
+        <div><b>Panel or Q&amp;A</b><span>Any length</span></div>
+        <div><b>Online</b><span>Anywhere you are</span></div>
+      </div>
+      <p class="hint" style="margin:14px 0 0">Not sure which fits? Tell me about your audience below and I'll suggest one.</p>
+    </div>
+  </div>
+  <div class="panel" id="sp-box"></div>
 </div>`;},
 };
 
@@ -2079,6 +2129,81 @@ function evTrustHTML(){
     <p>You pay through Paystack, and your ticket comes to your email straight away.${reach ? ` Questions before you pay? ${reach}.` : ""}</p>
   </div>`;
 }
+/* ---------- Speaking: organisers ask me to speak ---------- */
+const SP_API = () => CONFIG.api.replace("booking-api","speaking-api");
+const SP = { TYPES:["Conference","Church","School or campus","Company or team","Something else"], SIZES:["Under 50","50 to 200","200 to 500","500+"],
+  LENGTHS:["15 to 30 minutes","30 to 60 minutes","Workshop, 1 to 3 hours","Not sure yet"], BUDGETS:["Under ₦100k","₦100k to ₦300k","₦300k to ₦1m","Above ₦1m","Let's discuss"] };
+function spChips(id, list){ return `<div class="sp-chips" id="${id}" role="group">${list.map(t=>`<button type="button" aria-pressed="false" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>`; }
+function startSpeaking(){
+  const box = $("#sp-box"); if(!box) return;
+  const st = (window.SITE && window.SITE.settings && window.SITE.settings.speaking) || {};
+  if(st.open === false){ box.innerHTML = `<h3>Not taking requests right now</h3><p class="hint" style="margin:6px 0 0">I'm fully booked for now. Check back soon, or follow me on TikTok for when I open up again.</p>`; return; }
+  const today = new Date().toLocaleDateString("en-CA", { timeZone:"Africa/Lagos" });
+  box.innerHTML = `<h3>Tell me about your event</h3>
+    <p class="hint" style="margin:0 0 18px">Takes about a minute. I read every request myself.</p>
+    <form id="sp-form" novalidate>
+      <p class="sp-step">Your event</p>
+      <div class="field"><label>What kind of event?</label>${spChips("sp-type", SP.TYPES)}</div>
+      <div class="field"><label for="sp-date">When is it?</label><input id="sp-date" type="date" min="${today}">
+        <label class="sp-check"><input type="checkbox" id="sp-flex"> Date isn't fixed yet</label></div>
+      <div class="field"><label for="sp-loc">Where?</label><input id="sp-loc" maxlength="120" placeholder="e.g. Wuse, Abuja or online"></div>
+      <div class="field"><label>How many people?</label>${spChips("sp-size", SP.SIZES)}</div>
+      <div class="field"><label for="sp-out">What should people leave with?</label><textarea id="sp-out" maxlength="1200" placeholder="e.g. Our youths set goals for 2027 and actually stick to them"></textarea></div>
+      <p class="sp-step">You</p>
+      <div class="field"><label for="sp-name">Your name</label><input id="sp-name" autocomplete="name" maxlength="80"></div>
+      <div class="field"><label for="sp-org">Organisation, church or school</label><input id="sp-org" autocomplete="organization" maxlength="120"></div>
+      <div class="field"><label for="sp-email">Email</label><input id="sp-email" type="email" inputmode="email" autocomplete="email"></div>
+      <div class="field"><label for="sp-phone">WhatsApp number</label><input id="sp-phone" type="tel" inputmode="tel" autocomplete="tel"></div>
+      <div class="sp-more" id="sp-more">
+        <button type="button" class="ev-spon-tog" id="sp-more-tog" aria-expanded="false" aria-controls="sp-more-body"><i class="pl" aria-hidden="true"></i><span><b>Add more details</b><span>Optional. Talk length, budget, event name.</span></span></button>
+        <div class="sp-more-body" id="sp-more-body" hidden>
+          <div class="field"><label for="sp-ename">Event name <em>(optional)</em></label><input id="sp-ename" maxlength="120"></div>
+          <div class="field"><label>How long should I speak? <em>(optional)</em></label>${spChips("sp-len", SP.LENGTHS)}</div>
+          <div class="field"><label>Budget for the speaker <em>(optional)</em></label>${spChips("sp-bud", SP.BUDGETS)}</div>
+          <div class="field"><label for="sp-heard">How did you hear about me? <em>(optional)</em></label><input id="sp-heard" maxlength="120" placeholder="e.g. TikTok, a friend"></div>
+        </div>
+      </div>
+      <div class="sp-hp" aria-hidden="true"><label>Website<input id="sp-web" tabindex="-1" autocomplete="off"></label></div>
+      <div class="err" id="sp-err" hidden></div>
+      <button class="btn btn-ink btn-block" type="submit" id="sp-sub">Send request</button>
+      <p class="hint" style="text-align:center">I'll reply by WhatsApp or email with my availability.</p>
+    </form>`;
+  // single-choice chips; tap again to clear
+  box.querySelectorAll(".sp-chips").forEach(g=>g.addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));
+    b.setAttribute("aria-pressed", String(on));
+  }));
+  const chip = id => { const b = box.querySelector(`#${id} [aria-pressed="true"]`); return b ? b.dataset.v : ""; };
+  $("#sp-flex").addEventListener("change", e=>{ const d = $("#sp-date"); d.disabled = e.target.checked; if(e.target.checked) d.value = ""; });
+  $("#sp-more-tog").addEventListener("click", ()=>{ const t = $("#sp-more-tog"), open = t.getAttribute("aria-expanded") !== "true";
+    t.setAttribute("aria-expanded", String(open)); $("#sp-more-body").hidden = !open; $("#sp-more").classList.toggle("ev-spon", true); $("#sp-more").classList.toggle("on", open); });
+  $("#sp-form").addEventListener("submit", async ev=>{
+    ev.preventDefault();
+    const v = id => $("#"+id).value.trim(), err = $("#sp-err"), btn = $("#sp-sub");
+    const show = (m, focus) => { err.textContent = m; err.hidden = false; if(focus){ const f = $("#"+focus); f && f.scrollIntoView({ behavior:"smooth", block:"center" }); } };
+    const b = { action:"submit", event_type:chip("sp-type"), event_date:v("sp-date"), date_flexible:$("#sp-flex").checked, location:v("sp-loc"), audience:chip("sp-size"),
+      outcome:v("sp-out"), name:v("sp-name"), organization:v("sp-org"), email:v("sp-email"), phone:v("sp-phone"),
+      event_name:v("sp-ename"), talk_length:chip("sp-len"), budget:chip("sp-bud"), heard_from:v("sp-heard"), website:v("sp-web") };
+    if(!b.event_type) return show("Pick the kind of event.", "sp-type");
+    if(!b.event_date && !b.date_flexible) return show("Add the date, or tick that it isn't fixed yet.", "sp-date");
+    if(!b.location) return show("Tell me where it is.", "sp-loc");
+    if(!b.audience) return show("Pick roughly how many people.", "sp-size");
+    if(b.outcome.split(/\s+/).filter(Boolean).length < 3) return show("Tell me a little about what people should leave with.", "sp-out");
+    if(!b.name) return show("Add your name.", "sp-name");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email)) return show("Check your email address.", "sp-email");
+    if(b.phone.replace(/\D/g,"").length < 7) return show("Add a WhatsApp number I can reach you on.", "sp-phone");
+    err.hidden = true; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Sending';
+    const r = await fetch(SP_API(), { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(b) }).then(x=>x.json()).catch(()=>({ ok:false }));
+    if(!r.ok){ btn.disabled = false; btn.textContent = "Send request";
+      return show(r.error==="too_many" ? "You've sent a few already. Give it an hour, or reply to the email I sent you." : r.error==="closed" ? "I've just paused speaking requests. Check back soon." : "Something went wrong. Try again in a moment."); }
+    box.innerHTML = `<div class="ev-thanks"><small>Request sent</small><h3>Thank you, ${esc(b.name.split(" ")[0])}</h3><p>I'll read it myself and get back to you on WhatsApp or at ${esc(b.email)}. A copy of what you sent is in your inbox.</p></div>
+      <a class="btn btn-line btn-block" href="#home" style="margin-top:12px">Back to home</a>`;
+    box.scrollIntoView({ behavior:"smooth", block:"start" });
+  });
+}
+
 /* a business or organisation that wants to sponsor or partner */
 function evPartner(el){
   el.innerHTML = `<h3>Partner with Forward with Genie</h3>
@@ -2998,7 +3123,7 @@ function reveal(){
   $("#app").querySelectorAll(".board .tile").forEach((t,i)=>t.style.setProperty("--i", i));
 }
 function route(){
-  let key = (location.hash || (/^\/events?\/?$/i.test(location.pathname) ? "#event" : /^\/1-1coaching\/?$/i.test(location.pathname) ? "#coaching" : "#home")).slice(1);
+  let key = (location.hash || (/^\/events?\/?$/i.test(location.pathname) ? "#event" : /^\/1-1coaching\/?$/i.test(location.pathname) ? "#coaching" : /^\/speaking\/?$/i.test(location.pathname) ? "#speaking" : "#home")).slice(1);
   const scrollToServices = key === "services";
   if(scrollToServices) key = "home";
   if(key==="accountability"){ location.replace("/app"); return; }
@@ -3012,6 +3137,7 @@ function route(){
   if(key==="coaching"){ startBooker("mentorship"); if(B.fromTest) setTimeout(()=>$("#booker")?.scrollIntoView({ behavior:"smooth", block:"start" }), 120); }
   if(key==="test") startTest();
   if(key==="event") startEvent();
+  if(key==="speaking") startSpeaking();
   if(key==="home") fillNext();
   wireWaitForms(); freeGate();
   if(scrollToServices) setTimeout(()=>document.getElementById("services")?.scrollIntoView({ behavior:"smooth" }), 30);

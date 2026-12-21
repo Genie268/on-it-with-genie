@@ -201,6 +201,15 @@
           "value": "no-cache, no-store, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/speaking",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -274,6 +283,18 @@
     },
     {
       "source": "/events/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/Speaking",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/speaking/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/speaking",
       "destination": "/index.html"
     },
     {

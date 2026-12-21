@@ -147,7 +147,7 @@ async function bkLoad(){
   catch(e){ const c=el("admin-content"); if(c && adminCurrentTab==="bookings") c.innerHTML = `<div class="bk-empty">Couldn't load bookings: ${bkEsc(e.message)}<br><br><button class="bk-btn" onclick="BK.data=null;adminTab('bookings')">Try again</button></div>`; }
   BK.loading = false;
 }
-async function bkRefresh(){ await bkLoad(); bkRender(); }
+async function bkRefresh(){ SPK.data = null; await bkLoad(); bkRender(); }
 
 function bkRender(){
   const c = el("admin-content"); if(!c || adminCurrentTab!=="bookings" || !BK.data) return;
@@ -155,8 +155,8 @@ function bkRender(){
   const d = BK.data, now = Date.parse(d.now);
   const upcoming = d.bookings.filter(b=>b.status==="confirmed" && Date.parse(b.ends_at) > now);
   const optedIn = d.contacts.filter(x=>x.opted_in).length;
-  const tabs = [["calls","Calls"],["event","Event"],["squads","Squads"],["videos","Videos"],["mentorship","Mentorship"],["test","Comm test"],["lists","Waitlists & emails"],["hours","Switches & hours"]];
-  const body = { calls:bkCalls, event:bkEvent, squads:bkSquads, videos:bkVideos, mentorship:bkMentorship, test:bkTest, lists:bkLists, hours:bkHours }[BK.view](d, now);
+  const tabs = [["calls","Calls"],["event","Event"],["squads","Squads"],["videos","Videos"],["mentorship","Mentorship"],["test","Comm test"],["speaking","Speaking"],["lists","Waitlists & emails"],["hours","Switches & hours"]];
+  const body = { calls:bkCalls, event:bkEvent, squads:bkSquads, videos:bkVideos, mentorship:bkMentorship, test:bkTest, speaking:bkSpeaking, lists:bkLists, hours:bkHours }[BK.view](d, now);
   c.innerHTML = `<div class="bk">
     <div class="bk-stats">
       <div class="bk-stat"><b>${upcoming.filter(b=>b.service==="free_call").length}</b><span>Clarity calls coming</span></div>
@@ -168,6 +168,57 @@ function bkRender(){
       <button onclick="bkRefresh()" title="Refresh">↻</button></div>
     ${body}
   </div>`;
+}
+
+/* ---------- Speaking: organisers who want Genie at their event ---------- */
+const SPEAK_URL = SUPABASE_URL + "/functions/v1/speaking-api";
+const SPK = { data:null, loading:false, show:"open" };
+async function spkFetch(action, params){
+  const r = await fetch(SPEAK_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ action, token:getAdminToken(), ...(params||{}) }) });
+  const d = await r.json().catch(()=>({ ok:false, error:"network" }));
+  if(d.error==="invalid_or_expired_token"){ setAdminToken(""); S._adminAuth=false; renderAdmin(); throw new Error("Session expired"); }
+  if(!d.ok) throw new Error(d.error||"error");
+  return d;
+}
+async function spkLoad(){ SPK.loading = true; try{ SPK.data = await spkFetch("list"); }catch(e){ SPK.data = { error:e.message }; } SPK.loading = false; if(BK.view==="speaking") bkRender(); }
+function bkSpeaking(){
+  if(!SPK.data){ if(!SPK.loading) spkLoad(); return `<div class="bk-empty">Loading speaking requests…</div>`; }
+  if(SPK.data.error) return `<div class="bk-empty">Couldn't load: ${bkEsc(SPK.data.error)}<br><br><button class="bk-btn" onclick="SPK.data=null;bkRender()">Try again</button></div>`;
+  const all = SPK.data.requests||[], open = SPK.data.open !== false;
+  const live = all.filter(x=>x.status==="new"||x.status==="replied"), done = all.filter(x=>x.status==="booked"||x.status==="declined");
+  let tipSeen = false; try{ tipSeen = localStorage.getItem("bk_tip_speak")==="1"; }catch(_){}
+  const tip = tipSeen ? "" : `<div class="bk-tip"><b>New: speaking requests</b>
+    <p>Organisers can now ask you to speak from <b>eugeneobo.com/speaking</b>. There's a "Book me to speak" card on the home page and a Speaking link at the top.</p>
+    <p>Each request lands here and in your email. Hit reply on that email to answer them, or tap their WhatsApp below. They get an automatic "I got your request" email, nothing more.</p>
+    <p>Mark each one as you go: <b>Replied</b>, <b>Booked</b> or <b>Declined</b>. Turn the switch off when you're fully booked and the form closes on the site.</p>
+    <button class="bk-btn" onclick="try{localStorage.setItem('bk_tip_speak','1')}catch(_){};bkRender()">Got it</button></div>`;
+  const when = x => x.event_date ? new Date(x.event_date+"T12:00:00Z").toLocaleDateString("en-GB",{ weekday:"short", day:"numeric", month:"short", year:"numeric", timeZone:"UTC" }) : "Date not fixed";
+  const tag = st => ({ new:`<span class="bk-tag warn">New</span>`, replied:`<span class="bk-tag ment">Replied</span>`, booked:`<span class="bk-tag free">Booked</span>`, declined:`<span class="bk-tag grey">Declined</span>` })[st]||"";
+  const row = x => { const wa = bkWa(x.phone), sb = (st,l) => x.status===st ? "" : `<button class="bk-btn${st==="booked"?" gold":""}" onclick="spkStatus('${x.id}','${st}',this)">${l}</button>`;
+    return `<div class="bk-row"><div class="bk-top"><div><div class="bk-name" style="font-size:15px;margin:0">${bkEsc(x.organization||x.name)}${tag(x.status)}</div>
+      <div class="bk-code">${bkEsc(x.event_type)}${x.event_name?" · "+bkEsc(x.event_name):""} · ${bkEsc(when(x))} · ${bkEsc(x.location)}</div></div></div>
+      <div class="bk-meta" style="margin-top:6px"><span>${bkEsc(x.audience)} people</span>${x.talk_length?`<span>${bkEsc(x.talk_length)}</span>`:""}${x.budget?`<span>Budget: ${bkEsc(x.budget)}</span>`:""}${x.heard_from?`<span>Heard via ${bkEsc(x.heard_from)}</span>`:""}</div>
+      <div class="bk-note">${bkEsc(x.outcome)}</div>
+      <div class="bk-meta">${x.organization?`<span>${bkEsc(x.name)}</span>`:""}${wa?`<a href="${wa}" target="_blank" rel="noopener">WhatsApp ${bkEsc(x.phone)}</a>`:""}<a href="mailto:${bkEsc(x.email)}">${bkEsc(x.email)}</a><span>Sent ${bkEsc(bkLagos(x.created_at,{ day:"numeric", month:"short" }))}</span></div>
+      <div class="bk-acts" style="margin-top:10px">${sb("replied","Replied")}${sb("booked","Booked")}${sb("declined","Declined")}${x.status!=="new"?sb("new","Back to new"):""}</div></div>`; };
+  return `${tip}<div class="bk-card">
+    <h4>Speaking requests</h4>
+    <label class="bk-lab" style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px"><input type="checkbox" ${open?"checked":""} onchange="spkSwitch(this)" style="margin-top:3px">
+      <span><b>Speaking form</b>: ${open?"Open. Organisers can send requests from eugeneobo.com/speaking.":"Closed. The page says you're fully booked for now."}</span></label>
+    ${live.length ? live.map(row).join("") : `<p class="h">No open requests yet. Share eugeneobo.com/speaking with organisers.</p>`}
+    ${done.length ? `<details class="bk-give"><summary>Booked and declined (${done.length})</summary>${done.map(row).join("")}</details>` : ""}
+  </div>`;
+}
+async function spkStatus(id, status, btn){
+  btn.disabled = true;
+  try{ await spkFetch("status",{ id, status }); const x = (SPK.data.requests||[]).find(r=>r.id===id); if(x) x.status = status; bkRender(); }
+  catch(e){ btn.disabled = false; showToast(e.message,"error"); }
+}
+async function spkSwitch(el){
+  const on = el.checked;
+  if(!confirm(on ? "Open the speaking form on the site?" : "Close the speaking form? The page will say you're fully booked for now.")){ el.checked = !on; return; }
+  try{ await spkFetch("switch",{ open:on }); SPK.data.open = on; showToast(on?"Speaking form is open.":"Speaking form is closed.","success"); bkRender(); }
+  catch(e){ el.checked = !on; showToast(e.message,"error"); }
 }
 
 /* ---------- Event: passes and door check-in ---------- */
