@@ -2,7 +2,7 @@
    Turned on by putting the Turnstile site key in TURNSTILE_SITE_KEY below. While it's empty,
    humanToken() returns "" and checkouts work exactly as before.
    Most people never see anything; Cloudflare only shows a small box when it's unsure. */
-const TURNSTILE_SITE_KEY = "";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAG6ekl03KDj41qL-";
 
 window.humanToken = (function(){
   let loading = null, wid = null, box = null, cur = null;
@@ -21,6 +21,9 @@ window.humanToken = (function(){
   function settle(fn, v){ const c = cur; cur = null; if(c){ clearTimeout(c.timer); fn === "res" ? c.res(v) : c.rej(v); } }
   return async function humanToken(){
     if(!TURNSTILE_SITE_KEY) return "";
+    try{ return await run(); }catch(e){ console.warn("human check unavailable", e); return ""; }
+  };
+  async function run(){
     await load();
     if(!box){
       box = document.createElement("div");
@@ -43,7 +46,7 @@ window.humanToken = (function(){
       }
       window.turnstile.execute(wid);
     });
-  };
+  }
 })();
 
 /* the words people see when a checkout is refused by the gate */
