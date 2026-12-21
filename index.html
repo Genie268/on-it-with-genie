@@ -1580,7 +1580,7 @@ function renderPlan(el){
     $("#booker")?.scrollIntoView({ behavior:"smooth", block:"start" });
   };
 }
-const PAY_CHANNELS = { transfer:["bank_transfer"], card:["card"], other:["ussd","bank"] };
+const PAY_CHANNELS = { transfer:["bank_transfer"], card:["card","apple_pay"], other:["ussd","bank"] };
 function payMethodsHTML(){
   const m = B.payMethod || "transfer";
   const opt = (v,t,sub)=>`<label class="paym-o"><input type="radio" name="paym" value="${v}" ${m===v?"checked":""}><span><b>${t}</b><em>${sub}</em></span></label>`;

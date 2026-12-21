@@ -260,7 +260,7 @@ async function initiatePayment(){
   try{
     const h=PaystackPop.setup({
       key:PAYSTACK_PUBLIC_KEY,email,amount:fk,currency:"NGN",
-      channels:({transfer:["bank_transfer"],card:["card"],other:["ussd","bank"]})[document.querySelector("[name=paym]:checked")?.value||"transfer"],
+      channels:({transfer:["bank_transfer"],card:["card","apple_pay"],other:["ussd","bank"]})[document.querySelector("[name=paym]:checked")?.value||"transfer"],
       ref:"OIWG_"+Date.now()+"_"+Math.random().toString(36).substr(2,6),
       metadata:{challenger_id:S.user.supabaseId,access_code:S._accessCode||undefined,custom_fields:[{display_name:"Challenger",variable_name:"name",value:S.user?.name||""},{display_name:"Tier",variable_name:"tier",value:TIERS[dur].name}]},
       onClose:()=>{trackEvent("payment_closed",{duration:dur,method:document.querySelector("[name=paym]:checked")?.value||"transfer"});el("pay-btn").disabled=false;el("pay-btn").textContent="Pay & Start →";el("pay-status").textContent="Payment cancelled";el("pay-status").style.color="#d9503a";},
