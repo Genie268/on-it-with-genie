@@ -262,6 +262,7 @@ async function eventSave(p: P) {
   if ("subtitle" in p) row.subtitle = clean(p.subtitle, 120) || null;
   if ("blurb" in p) row.blurb = clean(p.blurb, 300) || null;
   if ("venue_private" in p) row.venue_private = p.venue_private === true;
+  if ("seat_requests_open" in p) row.seat_requests_open = p.seat_requests_open === true;
   if ("venue_area" in p) row.venue_area = clean(p.venue_area, 60) || null;
   if ("online_link" in p) { const l = clean(p.online_link, 300); if (l && !/^https?:\/\//.test(l)) return { ok: false, error: "The online link must start with https://" }; row.online_link = l || null; }
   if ("online_start" in p || "online_end" in p) {
