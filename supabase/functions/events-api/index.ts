@@ -104,6 +104,34 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 const clean = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
+/* Checkout gate (Paystack asked for it after card testing): a Cloudflare Turnstile bot check
+   (only once TURNSTILE_SECRET is set) and a limit on how many checkouts one IP / email can start
+   in 30 minutes. Returns "" when the checkout may go ahead, else an error code. */
+async function checkoutGate(req: Request, scope: string, email: string, token: unknown): Promise<string> {
+  const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+  const secret = Deno.env.get("TURNSTILE_SECRET") ?? "";
+  if (secret) {
+    const t = typeof token === "string" ? token.slice(0, 4096) : "";
+    if (!t) return "human_check";
+    try {
+      const fd = new FormData();
+      fd.append("secret", secret); fd.append("response", t);
+      if (ip !== "unknown") fd.append("remoteip", ip);
+      const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: fd });
+      const v = await r.json().catch(() => null);
+      if (v && v.success === false) return "human_check";
+    } catch (e) { console.error("turnstile verify failed (letting it through)", e); }
+  }
+  const since = new Date(Date.now() - 30 * 60_000).toISOString();
+  const em = (email || "").trim().toLowerCase();
+  const { count: byIp } = await sb.from("checkout_attempts").select("id", { count: "exact", head: true }).eq("ip", ip).gte("created_at", since);
+  let byEmail = 0;
+  if (em) { const { count } = await sb.from("checkout_attempts").select("id", { count: "exact", head: true }).eq("email", em).gte("created_at", since); byEmail = count ?? 0; }
+  if ((byIp ?? 0) >= 30 || byEmail >= 6) { console.warn("checkout limit", scope, ip, em, byIp, byEmail); return "too_many"; }
+  await sb.from("checkout_attempts").insert({ ip, email: em || null, scope });
+  return "";
+}
+
 /* sponsored seats for an event: paid for, given out, still to give */
 async function pool(event: string, mode = "onsite") {
   const { data } = await sb.from("event_sponsorships").select("seats").eq("event", event).eq("status", "confirmed").eq("mode", mode);
@@ -684,6 +712,8 @@ Deno.serve(async (req) => {
       const { data: got } = await sb.from("event_registrations").select("email,name").eq("event", event).in("email", ems).eq("status", "confirmed").is("released_at", null);
       if (got && got.length) return json({ ok: false, error: "guest_has_ticket", email: got[0].email }, 409);
     }
+    const willPay = mode === "sponsor" || (mode === "online" ? e.priceOnline : e.priceOnsite) + seats * sPrice + gAmount > 0;
+    if (willPay) { const g = await checkoutGate(req, "event", email, p.cf_token); if (g) return json({ ok: false, error: g }, g === "too_many" ? 429 : 403); }
     const saveGuests = async (reference: string) => !guests.length ? null : (await sb.from("event_guest_orders").insert({ event, name, email, phone, location: location || null, mode: gMode, guests, amount: gAmount, pay_ref: reference })).error;
 
     // sponsoring seats only: no ticket for themselves

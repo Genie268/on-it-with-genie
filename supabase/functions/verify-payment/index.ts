@@ -50,6 +50,34 @@ function json(body: unknown, status = 200) {
   });
 }
 
+/* Checkout gate (Paystack asked for it after card testing): a Cloudflare Turnstile bot check
+   (only once TURNSTILE_SECRET is set) and a limit on how many checkouts one IP / email can start
+   in 30 minutes. Returns "" when the checkout may go ahead, else an error code. */
+async function checkoutGate(req: Request, scope: string, email: string, token: unknown): Promise<string> {
+  const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+  const secret = Deno.env.get("TURNSTILE_SECRET") ?? "";
+  if (secret) {
+    const t = typeof token === "string" ? token.slice(0, 4096) : "";
+    if (!t) return "human_check";
+    try {
+      const fd = new FormData();
+      fd.append("secret", secret); fd.append("response", t);
+      if (ip !== "unknown") fd.append("remoteip", ip);
+      const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: fd });
+      const v = await r.json().catch(() => null);
+      if (v && v.success === false) return "human_check";
+    } catch (e) { console.error("turnstile verify failed (letting it through)", e); }
+  }
+  const since = new Date(Date.now() - 30 * 60_000).toISOString();
+  const em = (email || "").trim().toLowerCase();
+  const { count: byIp } = await sb.from("checkout_attempts").select("id", { count: "exact", head: true }).eq("ip", ip).gte("created_at", since);
+  let byEmail = 0;
+  if (em) { const { count } = await sb.from("checkout_attempts").select("id", { count: "exact", head: true }).eq("email", em).gte("created_at", since); byEmail = count ?? 0; }
+  if ((byIp ?? 0) >= 30 || byEmail >= 6) { console.warn("checkout limit", scope, ip, em, byIp, byEmail); return "too_many"; }
+  await sb.from("checkout_attempts").insert({ ip, email: em || null, scope });
+  return "";
+}
+
 interface AccessCodeRow {
   id: string;
   code: string;
@@ -223,8 +251,17 @@ Deno.serve(async (req) => {
     return json({ ok: true, status: grantStatus, amount: grantAmount, ref: grantRef });
   }
 
+  /* ─────────────── CARD / OTHER (start): a server-issued reference ─────────────── */
+  if (method === "card_start") {
+    const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+    const g = await checkoutGate(req, "accountability", email, payload.cf_token);
+    if (g) return json({ ok: false, error: g }, g === "too_many" ? 429 : 403);
+    return json({ ok: true, reference: "OIWG_" + Date.now() + "_" + crypto.randomUUID().replace(/-/g, "").slice(0, 6) });
+  }
+
   /* ─────────────────────── PAY WITH TRANSFER (start) ─────────────────────── */
   if (method === "transfer_start") {
+    { const g = await checkoutGate(req, "accountability", typeof payload.email === "string" ? payload.email : "", payload.cf_token); if (g) return json({ ok: false, error: g }, g === "too_many" ? 429 : 403); }
     if (!PAYSTACK_SECRET_KEY) return json({ ok: false, error: "server_misconfigured" }, 500);
     const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ ok: false, error: "bad_email" }, 400);
