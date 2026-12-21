@@ -167,6 +167,8 @@ function updatePayAfterDiscount(pct,grantStatus){
 }
 
 /* Call the verify-payment edge function. Returns {ok, data, status}. */
+/* stop a checkout and say why (button back to normal) */
+function payStop(msg){ el("pay-btn").disabled=false; el("pay-btn").textContent="Pay & Start →"; el("pay-status").textContent=msg; el("pay-status").style.color="#d9503a"; }
 async function verifyPaymentServerside(body){
   try{
     const res=await fetch(VERIFY_PAYMENT_URL,{
@@ -253,15 +255,20 @@ async function initiatePayment(){
      back to Paystack's popup if the account can't be created. */
   if(payMethod==="transfer"){
     el("pay-btn").textContent="Getting your account number...";
-    const t=await verifyPaymentServerside({method:"transfer_start",challenger_id:S.user.supabaseId,email,access_code:S._accessCode||undefined});
+    let tok0=""; try{tok0=await window.humanToken();}catch(_){return payStop("We couldn't run a quick check. Refresh the page and try again.");}
+    const t=await verifyPaymentServerside({method:"transfer_start",challenger_id:S.user.supabaseId,email,access_code:S._accessCode||undefined,cf_token:tok0});
+    if(!t.ok&&window.gateMessage(t.data?.error)) return payStop(window.gateMessage(t.data.error));
     if(t.ok){ trackEvent("payment_opened",{duration:dur,method:"transfer_own"}); return showAppTransfer(t.data,email,fk); }
   }
   el("pay-btn").textContent="Opening payment...";
+  let tok1=""; try{tok1=await window.humanToken();}catch(_){return payStop("We couldn't run a quick check. Refresh the page and try again.");}
+  const st=await verifyPaymentServerside({method:"card_start",challenger_id:S.user.supabaseId,email,cf_token:tok1});
+  if(!st.ok||!st.data?.reference) return payStop(window.gateMessage(st.data?.error)||"Couldn't start the payment. Try again in a moment.");
   try{
     const h=PaystackPop.setup({
       key:PAYSTACK_PUBLIC_KEY,email,amount:fk,currency:"NGN",
       channels:({transfer:["bank_transfer"],card:["card","apple_pay"],other:["ussd","bank"]})[document.querySelector("[name=paym]:checked")?.value||"transfer"],
-      ref:"OIWG_"+Date.now()+"_"+Math.random().toString(36).substr(2,6),
+      ref:st.data.reference,
       metadata:{challenger_id:S.user.supabaseId,access_code:S._accessCode||undefined,custom_fields:[{display_name:"Challenger",variable_name:"name",value:S.user?.name||""},{display_name:"Tier",variable_name:"tier",value:TIERS[dur].name}]},
       onClose:()=>{trackEvent("payment_closed",{duration:dur,method:document.querySelector("[name=paym]:checked")?.value||"transfer"});el("pay-btn").disabled=false;el("pay-btn").textContent="Pay & Start →";el("pay-status").textContent="Payment cancelled";el("pay-status").style.color="#d9503a";},
       callback:async(r)=>{

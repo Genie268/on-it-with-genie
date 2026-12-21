@@ -26,6 +26,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap">
 <script src="https://js.paystack.co/v2/inline.js" defer></script>
+<script src="/js/human.js?v=20261221"></script>
 <style>
 @font-face{font-family:"Kalam";src:url("/fonts/kalam-latin-300-normal.woff2") format("woff2");font-weight:300;font-display:swap}
 @font-face{font-family:"Kalam";src:url("/fonts/kalam-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
@@ -1907,6 +1908,7 @@ async function startEvent(opt){
     if(only && seats < 1 && !body.guests.length) return show("Add at least one seat.");
     err.hidden = true; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> ' + (total() > 0 ? "Opening payment" : "Getting your pass");
     const gNames = body.guests.map(g=>g.name);
+    if(total() > 0){ try{ body.cf_token = await window.humanToken(); }catch(_){ btn.disabled = false; btn.textContent = btnLabel(); return show("We couldn't run a quick check. Refresh the page and try again."); } }
     const post = b => fetch(EV_API(), { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(b) }).then(x=>x.json()).catch(()=>({ ok:false }));
     const r = await post(body);
     const done = (x) => {
@@ -1938,6 +1940,7 @@ async function startEvent(opt){
     if(r.error==="guest_has_ticket") return show(`${r.email} already has a ticket for this session. Remove them and try again.`);
     if(r.error==="guest_details") return show(`Check the name and email for person ${(r.index||0)+1}.`);
     if(r.error==="guest_same_email") return show("Each person needs their own email, so each pass goes to the right person.");
+    if(window.gateMessage(r.error)) return show(window.gateMessage(r.error));
     show(r.error==="over" ? "This session has already happened." : r.error==="missing_location" ? "Tell us the city you live in." : "Something went wrong. Try again in a moment.");
   });
 }
@@ -2696,6 +2699,7 @@ const retryable = e => ["slot_taken","too_soon","not_a_slot","too_far"].includes
 function backToTimes(){ B.slot=null; delete slotCache[cacheKey(B.service, B.service==="mentorship"?B.len:10)]; setTimeout(()=>{ B.step="time"; renderBooker(); loadSlots(); }, 1600); }
 
 function sessionsFailed(r){
+  if(window.gateMessage(r.error)) return showErr(window.gateMessage(r.error));
   const idx = Number.isInteger(r.index) ? r.index : -1, bad = idx>=0 ? B.basket[idx] : null;
   let msg;
   if(bad && ["too_soon","not_a_slot","too_far","slot_taken","sessions_overlap","bad_time"].includes(r.error)){
@@ -2734,7 +2738,9 @@ async function submitBooking(){
   const payLabel = "Pay "+naira(price(B.hours));
   setBusy(true, B.basket.length>1 ? "Holding your times" : "Holding your time");
   sortBasket();
-  const h = await api("POST", { action:"hold", hours:B.hours, sessions:B.basket.map(x=>({ start:x.start, minutes:x.minutes })), ...base });
+  let cfTok = "";
+  try{ cfTok = await window.humanToken(); }catch(_){ B.busy=false; setBusy(false, payLabel); return showErr("We couldn't run a quick check. Refresh the page and try again."); }
+  const h = await api("POST", { action:"hold", cf_token:cfTok, hours:B.hours, sessions:B.basket.map(x=>({ start:x.start, minutes:x.minutes })), ...base });
   if(!h.ok){ B.busy=false; setBusy(false, payLabel); return sessionsFailed(h); }
   const kept = { reference:h.reference, until:Date.now()+(h.hold_minutes||15)*60000, basket:B.basket.map(x=>Object.assign({}, x)), hours:B.hours, f };
   setHold(kept);
