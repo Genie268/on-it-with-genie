@@ -410,6 +410,11 @@ p{margin:0}
 .ev-word i{flex:1;height:5px;background:#D7401C;border-radius:2px}
 .ev-body{display:grid;gap:18px;margin-top:20px}
 .ev-theme{font-family:"Anton",var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(46px,17.5cqw,112px);line-height:.9;letter-spacing:-.005em;margin:16px 0 0;text-wrap:balance}
+.ev-quick{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 4px;padding:12px 12px 12px 16px;border-radius:16px;background:#fff;border:1px solid rgba(0,0,0,.08)}
+.ev-quick p{margin:0;font-size:14px;line-height:1.35;color:var(--ink-2)}.ev-quick p b{display:block;font-size:17px;color:var(--ink);margin-bottom:2px}
+.ev-quick .btn{flex:none;padding:12px 14px;font-size:14.5px}
+.ev-quick p{white-space:nowrap}
+@media (max-width:380px){.ev-quick{padding:10px 10px 10px 14px;gap:8px}.ev-quick p{font-size:13px}.ev-quick .btn{padding:11px 12px;font-size:13.5px}}
 .ev-sub{display:flex;align-items:center;gap:12px;margin:12px 0 0;font-family:"Anton",var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(18px,6cqw,32px);line-height:1;color:#D7401C}
 .ev-sub i{width:36px;height:4px;background:#D7401C;border-radius:2px;flex:none}
 .ev-body .ev-lab:first-child{margin-top:4px}
@@ -949,6 +954,13 @@ function byPicker(inp, list){
   list.addEventListener("mousedown", e=>{ const li = e.target.closest("li"); if(li){ e.preventDefault(); pick(+li.dataset.i); } });
   inp.addEventListener("blur", ()=>setTimeout(close, 120));
 }
+/* the essentials at the top of the event page: when, where, price, one button down to the form */
+function evQuickHTML(e){
+  if(!e || !e.short) return "";
+  const from = e.priceOn ? (e.priceOff && e.priceOff < e.priceOn ? `From ${naira(e.priceOff)}` : naira(e.priceOn)) : "Free";
+  return `<div class="ev-quick"><p><b>${from}</b>${esc(e.short)}, ${esc((e.startTime || "").replace(":00",""))}<br>${esc(e.place || "Abuja")}${e.priceOff ? " + online" : ""}</p>
+    <button type="button" class="btn btn-ink" onclick="document.getElementById('ev-panel').scrollIntoView({behavior:'smooth',block:'start'})">${e.open === false ? "Get on the list" : "Get your ticket"}</button></div>`;
+}
 /* event blurb from Admin: one line = a paragraph; several lines = first line as a label, the rest as a list */
 function evBlurb(b){
   const lines = String(b||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
@@ -993,7 +1005,7 @@ ${evOn ? evBlock.replace('<div class="sec-head"><h2>Upcoming event</h2></div>', 
   ${(()=>{ const st=intakeState(); return card("/app","t-onit",ONIT_MARK,"Accountability coaching","Pick one goal and show proof every day. I check every upload, so quitting quietly stops being an option.",[["From ₦15,000","dark"],["15 days to 3 months"],["First call in 48 hrs"]].concat(st.cap?[[`${st.cap} at a time`]]:[]),null,null,st.mode==="off"?null:st.ribbon); })()}
   ${card("coaching","t-sky",I.people,"Coaching session","One hour on the thing you can't shake. You leave with the real problem named and a plan to start the same day.",[[naira(CONFIG.hourRate),"dark"],["1 hour"],["","next",'data-next="mentorship"']])}
   ${card("call","t-mint",I.video,"Clarity session","Ten minutes, free. You leave knowing what's really in the way and your first step.",[["Free","free"],["10 min"],["","next",'data-next="free_call"']])}
-  ${card("communication","t-lilac",I.mic,"Communication","Find exactly where your speaking breaks down, then fix it. Start with a free 4-minute test.",[["Free test","free"],["Courses coming soon","soon"]])}
+  ${card("communication","t-lilac",I.mic,"Communication","Find exactly where your speaking breaks down, then fix it. Start with a free 4-minute test.",[["Free 4-minute test","free"]])}
   ${card("speaking","t-sand sp-card",I.stage,"Book me to speak","Conferences, churches, campuses and teams. A practical session where everyone leaves with a goal they can act on that week.",[["For organisers","dark"],["In person or online"]])}
 </div>
 ${quotesHTML()}
@@ -1034,6 +1046,7 @@ ${backLink()}
       <h1>One focused hour on your problem. Just you and me.</h1>
       <p>We find what's in the way. You leave with your next steps.</p>
       <p class="proof-line"><b>300+</b> people coached one-on-one</p>
+      <button type="button" class="btn btn-ink" style="margin-top:16px;align-self:flex-start" onclick="document.getElementById('booker').scrollIntoView({behavior:'smooth',block:'start'})">Book your hour</button>
     </section>
     <div class="panel">
       <h3>People book me for</h3>
@@ -1043,7 +1056,7 @@ ${backLink()}
         <li>${I.tick}<span>A decision they've sat on for months.</span></li>
         <li>${I.tick}<span>A plan for a big goal that feels too big.</span></li>
       </ul>
-      <p class="hint" style="margin:12px 0 0">Plans change? Move your session up to 24 hours before. Your time stays yours. <a href="#" onclick="openAlreadyBooked();return false" style="color:inherit;font-weight:700;text-decoration:underline">Already booked? Change your time</a></p>
+      <p class="hint" style="margin:12px 0 0">Plans change? Move your session up to 24 hours before. Your time stays yours.</p>
     </div>
     <div class="panel who-card">
       <img src="${CONFIG.aboutPhoto}" alt="Genie" loading="lazy">
@@ -1109,7 +1122,8 @@ ${backLink()}
   <section class="ev-hero">
     ${e.theme ? `<div class="ev-top"><span>Forward with Genie</span><span>Session ${esc(e.session)}</span></div>
     <h1 class="ev-theme">${esc(e.theme)}</h1>
-    ${e.subtitle ? `<p class="ev-sub"><i></i>${esc(e.subtitle)}</p>` : ""}`
+    ${e.subtitle ? `<p class="ev-sub"><i></i>${esc(e.subtitle)}</p>` : ""}
+    ${evQuickHTML(e)}`
     : `<div class="ev-top"><span>Session ${esc(e.session)}</span><span>In person · Abuja</span></div>
     <div class="ev-word">FORWARD<span><i></i>WITH GENIE</span></div>`}
     <div class="ev-body${e.theme ? " themed" : ""}">
@@ -1714,7 +1728,7 @@ function callClosed(){
 async function fillNext(){
   freeOpen().then(o=>{ if(!o) markFreeClosed(); });
   fillGoals();
-  nextOpen("mentorship").then(n=>{ const l = $("#hero-live"); if(l && n){ l.querySelector("span:last-child").textContent = "Next open session: " + whenText(n.s, n.date); l.hidden = false; } });
+  nextOpen("mentorship").then(n=>{ const l = $("#hero-live"); if(l && n){ l.querySelector("span:last-child").textContent = "Coaching: next slot " + whenText(n.s, n.date); l.hidden = false; } });
   for(const svc of ["free_call","mentorship"]){
     const n = await nextOpen(svc);
     document.querySelectorAll(`[data-next="${svc}"]`).forEach(c=>{ if(n){ c.textContent = "Next: " + whenText(n.s, n.date); c.hidden = false; } });
@@ -1843,7 +1857,7 @@ async function startEvent(opt){
       <div class="field"><label for="ev-email">Email <em id="ev-email-em">(your pass goes here)</em></label><input id="ev-email" type="email" inputmode="email" autocomplete="email" required></div>
       <div class="field"><label for="ev-phone">WhatsApp number</label><input id="ev-phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
       <div class="field"><label for="ev-loc">Where do you live?</label><input id="ev-loc" maxlength="80" autocomplete="address-level2" placeholder="City and country, e.g. Abuja, Nigeria" required></div>
-      ${evRef() ? `<p class="ev-inv" id="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field by-wrap"><label for="ev-by">Who invited you?</label><input id="ev-by" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ev-by-list" placeholder="Start typing a name, or where you saw this"><ul class="by-list" id="ev-by-list" role="listbox" hidden></ul></div>
+      ${evRef() ? `<p class="ev-inv" id="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field by-wrap"><label for="ev-by">Who invited you?</label><input id="ev-by" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ev-by-list" placeholder="Tap to choose, or type a name"><ul class="by-list" id="ev-by-list" role="listbox" hidden></ul></div>
       <div class="field" id="ev-friend-f" hidden><label for="ev-friend">Your friend's name</label><input id="ev-friend" maxlength="80" autocomplete="off" placeholder="First and last name"></div>`}
       ${canSpon ? `<div class="ev-spon ev-guest" id="ev-guest">
         <button type="button" class="ev-spon-tog" id="ev-g-tog" aria-expanded="false" aria-controls="ev-g-body"><i class="pl" aria-hidden="true"></i><span><b id="ev-g-t">Bringing someone? Get their ticket too</b><span id="ev-g-sub" aria-live="polite">One payment. Their pass goes to their own email.</span></span></button>
