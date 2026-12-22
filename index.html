@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap">
 <script src="https://js.paystack.co/v2/inline.js" defer></script>
-<script src="/js/human.js?v=20261221c"></script>
+<script src="/js/human.js?v=20261222a"></script>
 <style>
 @font-face{font-family:"Kalam";src:url("/fonts/kalam-latin-300-normal.woff2") format("woff2");font-weight:300;font-display:swap}
 @font-face{font-family:"Kalam";src:url("/fonts/kalam-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
@@ -325,6 +325,7 @@ p{margin:0}
 .paym-o em{display:block;font-style:normal;font-size:13px;color:var(--muted)}
 .paym-o:has(input:checked){border-color:var(--ink)}
 .pay-trust{display:flex;align-items:center;justify-content:center;gap:6px}
+.inapp-hint{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted);text-align:center}.inapp-hint .ev-link{font-size:inherit}
 .for-line{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
 .chip.next{background:#fff;color:var(--ink)}
 .chip.next::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#178A4A;margin-right:6px;vertical-align:1px}
@@ -1867,7 +1868,7 @@ async function startEvent(opt){
       <div class="ev-help" id="ev-help" hidden></div>
       <p class="ev-sum" id="ev-sum" hidden></p>
       <button class="btn btn-ink btn-block" type="submit" id="ev-sub">${btnLabel()}</button>
-      ${paidEv ? `<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>` : ""}
+      ${paidEv ? `<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>${window.inAppHint ? inAppHint() : ""}` : ""}
     </form>
     <p class="ev-ask" id="ev-ask" hidden></p>
     ${opt.sponsor ? "" : `${evIntlHTML()}${evTrustHTML()}<p class="ev-partner">Want to sponsor as a business, or partner with us? <button type="button" class="ev-link" id="ev-partner">Talk to me</button></p>`}
@@ -2109,7 +2110,7 @@ function evPayHelp(name, why){
   const first = String(name||"").trim().split(" ")[0], E = CONFIG.event;
   const reach = evReach(`Hi Genie, it's ${first || "me"}. I tried to get a ticket for ${E.name} (${E.short}) but the payment didn't go through. Can you help?`, "message me on WhatsApp");
   box.innerHTML = `<b>${why === "failed" ? "The payment didn't go through." : "The payment window closed."}</b> You haven't been charged.
-    <span>Tap pay to try again. Some banks block online payments, and cards from outside Nigeria sometimes fail.${reach ? ` If it keeps failing, ${reach} and I'll sort it out with you.` : ""}</span>`;
+    <span>${window.inAppName && inAppName() ? `You're inside ${inAppName()}, which often cuts payments off. Open this page in your browser and try again: <button type="button" class="ev-link" onclick="copyPageLink(this)">copy link</button>.` : "Tap pay to try again. Some banks block online payments, and cards from outside Nigeria sometimes fail."}${reach ? ` If it keeps failing, ${reach} and I'll sort it out with you.` : ""}</span>`;
   box.hidden = false; box.scrollIntoView({ behavior:"smooth", block:"center" });
 }
 function evIntlHTML(){
@@ -2800,7 +2801,7 @@ function renderDetails(el){
       <div class="err" id="ferr" hidden></div>
       ${isFree?"":payMethodsHTML()}
       <button class="btn btn-ink btn-block" type="submit" id="fsub">${isFree?"Confirm my session":"Pay "+naira(price(B.hours))}</button>
-      ${isFree?"":`<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>`}
+      ${isFree?"":`<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>${window.inAppHint ? inAppHint() : ""}`}
     </form>`);
   $("#chg").onclick=()=>{ B.form = Object.assign({}, B.form||{}, readForm(), isFree?{}:{ note:(B.form||{}).note||"" }); B.step="time"; renderBooker(); loadSlots(true); };
   el.querySelectorAll("[name=paym]").forEach(r=>r.onchange=()=>{ B.payMethod = r.value; });
@@ -2881,7 +2882,7 @@ async function submitBooking(){
     key: CONFIG.paystackKey, email: h.email, amount: h.amount_kobo, currency:"NGN", ref: h.reference,
     channels: PAY_CHANNELS[B.payMethod||"transfer"],
     metadata:{ custom_fields:[{ display_name:"Service", variable_name:"service", value:"Coaching" },{ display_name:"Hours", variable_name:"hours", value:String(B.hours) }] },
-    onClose: ()=>{ B.busy=false; setBusy(false, payLabel); showErr("Payment closed before it finished. You haven't been charged. Tap pay to try again."); setHold(null); api("POST",{ action:"release", reference:h.reference }); },
+    onClose: ()=>{ B.busy=false; setBusy(false, payLabel); showErr("Payment closed before it finished. You haven't been charged. " + (window.inAppName && inAppName() ? `Paying inside ${inAppName()} often cuts off. Open this page in your browser (menu at the top, "Open in browser") and try again.` : "Tap pay to try again.")); setHold(null); api("POST",{ action:"release", reference:h.reference }); },
     callback: async (res)=>{
       setBusy(true, "Confirming payment");
       const c = await api("POST", { action:"confirm", reference: res.reference || h.reference });
