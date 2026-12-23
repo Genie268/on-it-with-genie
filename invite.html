@@ -248,6 +248,9 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
   }
   /* several ready-made cards on one page, each with its own send button:
      /invite?by=Genie&style=classic&batch=Dray|Miss Joy Daramola;Dami|Damilola Daramola;Victor||We built this one together. */
+  // saved lists, so a long batch can be a short link: /invite?list=genie
+  const LISTS = { genie: { by:"Genie", batch:"Dray|Miss Joy Daramola;Dami|Damilola Daramola;Moses|Moses Umoh;Dede;Jones;Bobbitt;Derrick;Victor||We built this one together. Come take your seat.;Raphael||We built this one together. Come take your seat.;Mercy||We built this one together. Come take your seat.;Toba||We built this one together. Come take your seat." } };
+  if(LISTS[qs.get("list")]){ const Lx = LISTS[qs.get("list")]; qs.set("batch", Lx.batch); if(!qs.get("by")) qs.set("by", Lx.by); }
   async function batch(){
     const box = document.createElement("section"); box.className = "batch"; document.querySelector(".wrap").appendChild(box);
     document.querySelectorAll(".wrap>section:not(.batch)").forEach(el => el.hidden = true);
