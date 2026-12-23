@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invite card · Forward with Genie</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#E8E3DA">
+<link rel="icon" href="/favicon.ico">
+<style>
+@font-face{font-family:"Anton";src:url("/fonts/anton-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Jakarta";src:url("/fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Jakarta";src:url("/fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:"Jakarta";src:url("/fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");font-weight:800;font-display:block}
+@font-face{font-family:"DMMono";src:url("/fonts/dm-mono-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"DMMono";src:url("/fonts/dm-mono-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:block}
+:root{--ink:#0F0F10;--cream:#E8E3DA;--red:#D7401C;--muted:#6B6862;--line:rgba(15,15,16,.14)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:"Jakarta",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding:22px 18px 60px;display:grid;gap:22px}
+@media (min-width:860px){.wrap{grid-template-columns:360px 1fr;align-items:start;padding-top:40px}}
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header a{color:inherit;text-decoration:none;font-weight:800;font-size:17px;display:flex;align-items:center;gap:10px}
+header a i{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#C8F169;display:grid;place-items:center;font-style:normal;font-weight:800}
+.kicker{font-family:"DMMono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:6px 0 6px}
+.lead{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+form{display:grid;gap:14px;margin-top:18px}
+label{display:grid;gap:6px;font-weight:700;font-size:14px}
+label em{font-style:normal;font-weight:500;color:var(--muted)}
+input,textarea{font:inherit;font-weight:500;font-size:16px;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:70px}
+input:focus,textarea:focus{outline:none;border-color:var(--ink)}
+.more{border:1.5px solid var(--line);border-radius:14px;background:rgba(255,255,255,.5)}
+.more>button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 14px;box-sizing:border-box;font-weight:700;font-size:14px}
+.more>button span{color:var(--muted);font-weight:500}
+.more>div{padding:0 14px 14px;display:grid;gap:12px}
+.preview{position:sticky;top:16px}
+canvas{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 18px 50px rgba(15,15,16,.18)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.btn{font:inherit;font-weight:800;font-size:15px;border-radius:999px;padding:14px 16px;border:0;cursor:pointer;background:var(--ink);color:#fff;text-align:center}
+.btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.wide{grid-column:1/-1}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.5;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+body.render .wrap>*:not(.preview),body.render .acts,body.render .note{display:none}
+body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{border-radius:0;box-shadow:none;width:1080px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a href="/"><i>G</i>Work with Genie</a><span class="kicker" id="sess">Forward with Genie</span></header>
+
+  <section>
+    <span class="kicker">Personal invite</span>
+    <h1>Make an invite card</h1>
+    <p class="lead">Put their name on it and send it on WhatsApp. When they tap the link, the ticket page shows you invited them.</p>
+    <form id="f" autocomplete="off" onsubmit="return false">
+      <label>Who are you inviting?<input id="to" maxlength="24" placeholder="What you call them, e.g. Dre"></label>
+      <label>Your name<input id="by" maxlength="24" placeholder="e.g. Victor"></label>
+      <div class="more" id="more">
+        <button type="button" id="moreBtn" aria-expanded="false">Add their full name or your own line <span>Optional</span></button>
+        <div id="moreBody" hidden>
+          <label>Their full name <em>(small, under the big name)</em><input id="full" maxlength="40" placeholder="e.g. Miss Joy Daramola"></label>
+          <label>Your line <em>(keep it short)</em><textarea id="msg" maxlength="70" placeholder="I want you in the room for this one."></textarea></label>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section class="preview">
+    <canvas id="c" width="1080" height="1350" aria-label="Invite card preview"></canvas>
+    <div class="acts">
+      <button class="btn wide" id="share" type="button">Send on WhatsApp</button>
+      <button class="btn line" id="dl" type="button">Download card</button>
+      <button class="btn line" id="copy" type="button">Copy their link</button>
+    </div>
+    <p class="note">Send the card first, then the link, so the link opens straight to the ticket page.</p>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/js/qrcode.js"></script>
+<script src="/js/intake.js?v=20261223"></script>
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const qs = new URLSearchParams(location.search);
+  if(qs.get("render")) document.body.classList.add("render");
+  const C = $("#c"), X = C.getContext("2d"), W = 1080, H = 1350;
+  const INK = "#0F0F10", CREAM = "#E8E3DA", RED = "#D7401C", DIM = "#8E8B85", DIM2 = "#5E5C58", WHITE = "#FFFFFF";
+  const DEF_MSG = "I want you in the room for this one.";
+
+  // the next session, from Admin (falls back to the current one if the database can't be reached)
+  let EV = { session:"07", theme:"Do the scary thing", sub:"Win 2027 with Genie", date:"MON 28 DEC", time:"4PM", where:"JABI, ABUJA" };
+  function fromSite(){
+    const list = (window.SITE && window.SITE.events) || [], now = Date.now();
+    const up = list.filter(e => Date.parse(e.ends_at) > now).sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+    if(!up) return;
+    const st = new Date(up.starts_at), lag = { timeZone:"Africa/Lagos" };
+    const d = st.toLocaleDateString("en-GB", { ...lag, weekday:"short", day:"numeric", month:"short" }).replace(",", "").toUpperCase();
+    let t = st.toLocaleTimeString("en-US", { ...lag, hour:"numeric", minute:"2-digit" }).replace(":00", "").replace(" ", "").toUpperCase();
+    EV = { session: up.session || EV.session, theme: up.theme || "Forward with Genie", sub: up.subtitle || "",
+      date: d, time: t, where: (up.venue_private ? (up.venue_area || "Abuja") : (up.venue_short || up.venue || "Abuja")).toUpperCase() };
+    $("#sess").textContent = "Forward with Genie · Session " + EV.session;
+  }
+
+  const val = id => ($("#"+id).value || "").trim();
+  const clean = s => s.replace(/[<>]/g, "");
+  function link(){
+    const by = val("by") || "Genie", to = val("to");
+    const p = new URLSearchParams({ by }); if(to) p.set("for", to);
+    return "https://eugeneobo.com/event?" + p.toString();
+  }
+
+  // ---- drawing helpers ----
+  function rr(x, y, w, h, r){ X.beginPath(); X.moveTo(x+r, y); X.arcTo(x+w, y, x+w, y+h, r); X.arcTo(x+w, y+h, x, y+h, r); X.arcTo(x, y+h, x, y, r); X.arcTo(x, y, x+w, y, r); X.closePath(); }
+  function fit(text, font, size, max){ let s = size; X.font = font.replace("%", s); while(X.measureText(text).width > max && s > 10){ s -= 2; X.font = font.replace("%", s); } return s; }
+  function spaced(text, x, y, sp, align){ // letter-spaced mono labels
+    const chars = [...text]; let w = 0; chars.forEach(c => w += X.measureText(c).width + sp); w -= sp;
+    let cx = align === "right" ? x - w : x; chars.forEach(c => { X.fillText(c, cx, y); cx += X.measureText(c).width + sp; }); return w;
+  }
+  function wrap(text, max){ const words = text.split(/\s+/), lines = []; let line = "";
+    words.forEach(w => { const t = line ? line + " " + w : w; if(X.measureText(t).width > max && line){ lines.push(line); line = w; } else line = t; }); if(line) lines.push(line); return lines; }
+
+  function draw(){
+    const to = clean(val("to")) || "Your friend", by = clean(val("by")) || "Genie", full = clean(val("full")), msg = clean(val("msg")) || DEF_MSG;
+    X.clearRect(0, 0, W, H); X.textBaseline = "alphabetic";
+    X.fillStyle = CREAM; X.fillRect(0, 0, W, H);
+    // the ticket
+    const tx = 64, ty = 64, tw = W - 128, th = H - 128, perf = 958;
+    X.fillStyle = INK; rr(tx, ty, tw, th, 34); X.fill();
+    X.fillStyle = RED; X.save(); rr(tx, ty, tw, th, 34); X.clip(); X.fillRect(tx, ty, 12, th); X.restore();
+    // notches at the tear line
+    X.fillStyle = CREAM; [tx, tx + tw].forEach(cx => { X.beginPath(); X.arc(cx, perf, 30, 0, Math.PI*2); X.fill(); });
+    X.strokeStyle = "#3A3936"; X.lineWidth = 3; X.setLineDash([14, 12]); X.beginPath(); X.moveTo(tx + 46, perf); X.lineTo(tx + tw - 46, perf); X.stroke(); X.setLineDash([]);
+
+    const L = tx + 70, R = tx + tw - 60, CW = R - L;
+    // top row
+    X.font = "500 24px DMMono"; X.fillStyle = DIM;
+    spaced("FORWARD WITH GENIE", L, ty + 92, 4);
+    spaced("SESSION " + EV.session, R, ty + 92, 4, "right");
+    X.fillStyle = "#2A2927"; X.fillRect(L, ty + 118, CW, 2);
+
+    // personal line
+    X.font = "500 24px DMMono"; X.fillStyle = RED; spaced("A PERSONAL INVITE", L, ty + 192, 4);
+
+    // the name
+    const nm = to.toUpperCase() + ",";
+    const ns = fit(nm, "400 %px Anton", 210, CW);
+    X.fillStyle = WHITE; X.font = `400 ${ns}px Anton`; X.fillText(nm, L - 4, ty + 192 + ns * 1.02);
+    let y = ty + 192 + ns * 1.02;
+    if(full){ X.font = "500 34px Jakarta"; X.fillStyle = DIM; y += 56; X.fillText(full, L, y); }
+
+    // the line from the inviter
+    X.font = "700 46px Jakarta"; X.fillStyle = "#F2EFE9";
+    const lines = wrap(msg, CW).slice(0, 2); y += 92;
+    lines.forEach((ln, i) => X.fillText(ln, L, y + i * 58)); y += (lines.length - 1) * 58;
+    X.font = "500 24px DMMono"; X.fillStyle = RED; y += 54; spaced("FROM " + by.toUpperCase(), L, y, 4);
+
+    // the session
+    const theme = EV.theme.toUpperCase();
+    const tsz = fit(theme, "400 %px Anton", 92, CW);
+    X.font = `400 ${tsz}px Anton`; X.fillStyle = RED; X.fillText(theme, L - 2, perf - 150);
+    // date / time / where
+    const cols = [["DATE", EV.date], ["TIME", EV.time], ["WHERE", EV.where]], colW = CW / 3;
+    cols.forEach(([k, v], i) => { const cx = L + i * colW;
+      X.font = "500 21px DMMono"; X.fillStyle = DIM2; spaced(k, cx, perf - 92, 3);
+      X.fillStyle = WHITE; X.font = `800 ${fit(v, "800 %px Jakarta", 34, colW - 18)}px Jakarta`; X.fillText(v, cx, perf - 46); });
+
+    // stub
+    const sy = perf + 60, qs_ = 196, qx = R - qs_, qy = sy + 2;
+    X.font = "500 21px DMMono"; X.fillStyle = DIM2; spaced("GET YOUR SEAT", L, sy + 30, 3);
+    X.fillStyle = WHITE; X.font = "800 44px Jakarta"; X.fillText("eugeneobo.com/event", L, sy + 92);
+    X.fillStyle = DIM; X.font = "500 28px Jakarta"; X.fillText("Scan the code to get your ticket.", L, sy + 142);
+    X.fillText("Seats in the room are limited.", L, sy + 182);
+    // QR
+    try{
+      const q = qrcode(0, "M"); q.addData(link()); q.make();
+      const n = q.getModuleCount(), pad = 14, cell = (qs_ - pad*2) / n;
+      X.fillStyle = WHITE; rr(qx, qy, qs_, qs_, 16); X.fill(); X.fillStyle = INK;
+      for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(q.isDark(r, c)) X.fillRect(Math.floor(qx + pad + c*cell), Math.floor(qy + pad + r*cell), Math.ceil(cell), Math.ceil(cell));
+    }catch(e){ console.error(e); }
+  }
+
+  // ---- actions ----
+  const toast = t => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2200); };
+  const fileName = () => "Invite-" + (val("to") || "card").replace(/[^A-Za-z0-9]+/g, "-") + ".png";
+  const blob = () => new Promise(res => C.toBlob(res, "image/png"));
+  async function download(){ const b = await blob(), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = fileName(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  async function copyLink(){ const l = link();
+    try{ await navigator.clipboard.writeText(l); }catch(_){ const i = document.createElement("input"); i.value = l; document.body.appendChild(i); i.select(); try{ document.execCommand("copy"); }catch(__){} i.remove(); }
+    toast("Link copied"); }
+  async function share(){
+    if(!val("to")){ $("#to").focus(); return toast("Add their name first"); }
+    const b = await blob(), file = new File([b], fileName(), { type:"image/png" });
+    const text = `${val("to")}, I'd love you to be there. Get your seat here: ${link()}`;
+    if(navigator.canShare && navigator.canShare({ files:[file] })){
+      try{ await navigator.share({ files:[file], text }); return; }catch(e){ if(e && e.name === "AbortError") return; }
+    }
+    await download(); window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+  }
+  $("#share").onclick = share; $("#dl").onclick = download; $("#copy").onclick = copyLink;
+  $("#moreBtn").onclick = () => { const b = $("#moreBtn"), o = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", o); $("#moreBody").hidden = !o; };
+
+  // remember the inviter's name on this phone
+  try{ const me = localStorage.getItem("invite_by"); if(me) $("#by").value = me; }catch(_){}
+  $("#by").addEventListener("change", () => { try{ localStorage.setItem("invite_by", val("by")); }catch(_){} });
+  // prefill from the link (used for ready-made cards)
+  [["by","by"],["to","to"],["full","full"],["msg","msg"]].forEach(([k, id]) => { const v = qs.get(k); if(v) $("#"+id).value = v.slice(0, 70); });
+  if(qs.get("full") || qs.get("msg")){ $("#moreBtn").click(); }
+  document.querySelectorAll("#f input, #f textarea").forEach(el => el.addEventListener("input", draw));
+
+  fromSite();
+  const go = () => { fromSite(); draw(); window.CARD_READY = true; };
+  (document.fonts ? document.fonts.load("400 40px Anton").then(() => Promise.all(["500 20px Jakarta","700 20px Jakarta","800 20px Jakarta","500 20px DMMono"].map(f => document.fonts.load(f)))) : Promise.resolve()).then(go, go);
+  if(window.SITE_READY) window.SITE_READY.then(() => { fromSite(); draw(); });
+})();
+</script>
+</body>
+</html>

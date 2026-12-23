@@ -1801,10 +1801,17 @@ function evRef(){
   try{ if(r){ if(!localStorage.getItem("ev_ref")) localStorage.setItem("ev_ref", r); } r = localStorage.getItem("ev_ref") || r; }catch(_){}
   return r;
 }
+/* invite cards: eugeneobo.com/event?by=Victor&for=Dre (kept on the phone like ?ref) */
+function evCard(){
+  const q = new URLSearchParams(location.search), cl = v => (v||"").replace(/[^\p{L}\p{N} .'-]/gu,"").trim().slice(0,30);
+  let by = cl(q.get("by")), to = cl(q.get("for"));
+  try{ if(by) localStorage.setItem("ev_card", JSON.stringify({ by, to })); else { const s = JSON.parse(localStorage.getItem("ev_card")||"null"); if(s){ by = s.by; to = s.to; } } }catch(_){}
+  return by ? { by, to } : null;
+}
 /* "Who invited you?" -> one line for Genie. "A friend" needs the friend's name. */
 function evInvitedBy(){
   const by = ($("#ev-by")||{}).value, fr = (($("#ev-friend")||{}).value||"").trim();
-  if(by === undefined) return "";
+  if(by === undefined){ const c = evCard(); return c ? `${c.by} (invite card)` : ""; }
   const b = by.trim();
   if(/friend/i.test(b)) return fr.length >= 2 ? `${fr} (friend)` : "";
   return b;
@@ -1857,7 +1864,7 @@ async function startEvent(opt){
       <div class="field"><label for="ev-email">Email <em id="ev-email-em">(your pass goes here)</em></label><input id="ev-email" type="email" inputmode="email" autocomplete="email" required></div>
       <div class="field"><label for="ev-phone">WhatsApp number</label><input id="ev-phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
       <div class="field"><label for="ev-loc">Where do you live?</label><input id="ev-loc" maxlength="80" autocomplete="address-level2" placeholder="City and country, e.g. Abuja, Nigeria" required></div>
-      ${evRef() ? `<p class="ev-inv" id="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : `<div class="field by-wrap"><label for="ev-by">Who invited you?</label><input id="ev-by" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ev-by-list" placeholder="Tap to choose, or type a name"><ul class="by-list" id="ev-by-list" role="listbox" hidden></ul></div>
+      ${evRef() ? `<p class="ev-inv" id="ev-inv">Invited by <b>${esc(evRefName(evRef()))}</b></p>` : evCard() ? `<p class="ev-inv">${evCard().to ? `${esc(evCard().to)}, you're` : "You're"} invited by <b>${esc(evCard().by)}</b></p>` : `<div class="field by-wrap"><label for="ev-by">Who invited you?</label><input id="ev-by" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ev-by-list" placeholder="Tap to choose, or type a name"><ul class="by-list" id="ev-by-list" role="listbox" hidden></ul></div>
       <div class="field" id="ev-friend-f" hidden><label for="ev-friend">Your friend's name</label><input id="ev-friend" maxlength="80" autocomplete="off" placeholder="First and last name"></div>`}
       ${canSpon ? `<div class="ev-spon ev-guest" id="ev-guest">
         <button type="button" class="ev-spon-tog" id="ev-g-tog" aria-expanded="false" aria-controls="ev-g-body"><i class="pl" aria-hidden="true"></i><span><b id="ev-g-t">Bringing someone? Get their ticket too</b><span id="ev-g-sub" aria-live="polite">One payment. Their pass goes to their own email.</span></span></button>
