@@ -93,7 +93,7 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
   const DEF_MSG = "I want you in the room for this one.";
 
   // the next session, from Admin (falls back to the current one if the database can't be reached)
-  let EV = { session:"07", theme:"Do the scary thing", sub:"Win 2027 with Genie", date:"MON 28 DEC", time:"4PM", where:"JABI, ABUJA" };
+  let EV = { session:"07", theme:"Do the scary thing", sub:"Win 2027 with Genie", dd:"28.12", date:"MON 28 DEC", time:"4PM", where:"JABI, ABUJA" };
   function fromSite(){
     const list = (window.SITE && window.SITE.events) || [], now = Date.now();
     const up = list.filter(e => Date.parse(e.ends_at) > now).sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
@@ -101,7 +101,8 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
     const st = new Date(up.starts_at), lag = { timeZone:"Africa/Lagos" };
     const d = st.toLocaleDateString("en-GB", { ...lag, weekday:"short", day:"numeric", month:"short" }).replace(",", "").toUpperCase();
     let t = st.toLocaleTimeString("en-US", { ...lag, hour:"numeric", minute:"2-digit" }).replace(":00", "").replace(" ", "").toUpperCase();
-    EV = { session: up.session || EV.session, theme: up.theme || "Forward with Genie", sub: up.subtitle || "",
+    const dd = st.toLocaleDateString("en-GB", { ...lag, day:"2-digit", month:"2-digit" }).replace("/", ".");
+    EV = { session: up.session || EV.session, theme: up.theme || "Forward with Genie", sub: up.subtitle || "", dd,
       date: d, time: t, where: (up.venue_private ? (up.venue_area || "Abuja") : (up.venue_short || up.venue || "Abuja")).toUpperCase() };
     $("#sess").textContent = "Forward with Genie · Session " + EV.session;
   }
@@ -124,63 +125,68 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
   function wrap(text, max){ const words = text.split(/\s+/), lines = []; let line = "";
     words.forEach(w => { const t = line ? line + " " + w : w; if(X.measureText(t).width > max && line){ lines.push(line); line = w; } else line = t; }); if(line) lines.push(line); return lines; }
 
+  function ls(px){ try{ X.letterSpacing = px + "px"; }catch(_){} }
   function draw(){
-    const to = clean(val("to")) || "Your friend", by = clean(val("by")) || "Genie", full = clean(val("full")), msg = clean(val("msg")) || DEF_MSG;
-    X.clearRect(0, 0, W, H); X.textBaseline = "alphabetic";
-    X.fillStyle = CREAM; X.fillRect(0, 0, W, H);
-    // the ticket
-    const tx = 64, ty = 64, tw = W - 128, th = H - 128, perf = 958;
-    X.fillStyle = INK; rr(tx, ty, tw, th, 34); X.fill();
-    X.fillStyle = RED; X.save(); rr(tx, ty, tw, th, 34); X.clip(); X.fillRect(tx, ty, 12, th); X.restore();
-    // notches at the tear line
-    X.fillStyle = CREAM; [tx, tx + tw].forEach(cx => { X.beginPath(); X.arc(cx, perf, 30, 0, Math.PI*2); X.fill(); });
-    X.strokeStyle = "#3A3936"; X.lineWidth = 3; X.setLineDash([14, 12]); X.beginPath(); X.moveTo(tx + 46, perf); X.lineTo(tx + tw - 46, perf); X.stroke(); X.setLineDash([]);
+    const to = clean(val("to")) || "Friend", by = clean(val("by")) || "Genie", full = clean(val("full")), msg = clean(val("msg")) || DEF_MSG;
+    X.clearRect(0, 0, W, H); X.textBaseline = "alphabetic"; X.textAlign = "left"; ls(0);
+    X.fillStyle = INK; X.fillRect(0, 0, W, H);
+    const L = 84, R = W - 84, CW = R - L;
 
-    const L = tx + 70, R = tx + tw - 60, CW = R - L;
-    // top row
-    X.font = "500 24px DMMono"; X.fillStyle = DIM;
-    spaced("FORWARD WITH GENIE", L, ty + 92, 4);
-    spaced("SESSION " + EV.session, R, ty + 92, 4, "right");
-    X.fillStyle = "#2A2927"; X.fillRect(L, ty + 118, CW, 2);
+    // ghosted session number, like the big "30" on a birthday card
+    X.font = "800 760px Jakarta"; ls(-40); X.fillStyle = "#1A1A1B"; X.fillText(EV.session, -60, 860); ls(0);
 
-    // personal line
-    X.font = "500 24px DMMono"; X.fillStyle = RED; spaced("A PERSONAL INVITE", L, ty + 192, 4);
+    // the red ribbon sweeping behind the words
+    const rib = new Path2D("M 1180 150 C 760 40 260 210 470 470 C 640 680 1120 700 900 960 C 720 1170 150 1050 -120 1330");
+    const g = X.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#7A1508"); g.addColorStop(.45, "#E0461F"); g.addColorStop(.7, "#B92E12"); g.addColorStop(1, "#6E1206");
+    X.lineCap = "round"; X.lineJoin = "round";
+    X.strokeStyle = "rgba(0,0,0,.55)"; X.lineWidth = 150; X.save(); X.translate(10, 18); X.stroke(rib); X.restore();
+    X.strokeStyle = g; X.lineWidth = 140; X.stroke(rib);
+    X.strokeStyle = "rgba(255,255,255,.10)"; X.lineWidth = 34; X.save(); X.translate(-18, -26); X.stroke(rib); X.restore();
 
-    // the name
-    const nm = to.toUpperCase() + ",";
-    const ns = fit(nm, "400 %px Anton", 210, CW);
-    X.fillStyle = WHITE; X.font = `400 ${ns}px Anton`; X.fillText(nm, L - 4, ty + 192 + ns * 1.02);
-    let y = ty + 192 + ns * 1.02;
-    if(full){ X.font = "500 34px Jakarta"; X.fillStyle = DIM; y += 56; X.fillText(full, L, y); }
+    // top line
+    X.font = "500 22px DMMono"; X.fillStyle = "#B9B5AE"; ls(4);
+    if(full) X.fillText("FOR " + full.toUpperCase(), L, 96);
+    X.fillStyle = "#F2EFE9"; X.textAlign = "right"; X.fillText("FORWARD WITH GENIE · " + EV.session, R, 96); X.textAlign = "left"; ls(0);
 
-    // the line from the inviter
-    X.font = "700 46px Jakarta"; X.fillStyle = "#F2EFE9";
-    const lines = wrap(msg, CW).slice(0, 2); y += 92;
-    lines.forEach((ln, i) => X.fillText(ln, L, y + i * 58)); y += (lines.length - 1) * 58;
-    X.font = "500 24px DMMono"; X.fillStyle = RED; y += 54; spaced("FROM " + by.toUpperCase(), L, y, 4);
+    // greeting
+    X.fillStyle = WHITE; X.font = `800 ${fit("HI, " + to.toUpperCase() + "!", "800 %px Jakarta", 56, CW)}px Jakarta`; ls(-1);
+    X.fillText("HI, " + to.toUpperCase() + "!", L, 178); ls(0);
+    X.font = "500 34px Jakarta"; X.fillStyle = "#D9D5CE"; X.fillText("You're personally invited to", L, 228);
 
-    // the session
-    const theme = EV.theme.toUpperCase();
-    const tsz = fit(theme, "400 %px Anton", 92, CW);
-    X.font = `400 ${tsz}px Anton`; X.fillStyle = RED; X.fillText(theme, L - 2, perf - 150);
-    // date / time / where
-    const cols = [["DATE", EV.date], ["TIME", EV.time], ["WHERE", EV.where]], colW = CW / 3;
-    cols.forEach(([k, v], i) => { const cx = L + i * colW;
-      X.font = "500 21px DMMono"; X.fillStyle = DIM2; spaced(k, cx, perf - 92, 3);
-      X.fillStyle = WHITE; X.font = `800 ${fit(v, "800 %px Jakarta", 34, colW - 18)}px Jakarta`; X.fillText(v, cx, perf - 46); });
+    // the headline: the theme, huge and tight
+    const words = EV.theme.replace(/\.$/, "").split(/\s+/), lines = []; let size = 188;
+    const pack = s => { X.font = `800 ${s}px Jakarta`; ls(-s * .045); const out = []; let line = "";
+      words.forEach(w => { const t = line ? line + " " + w : w; if(X.measureText(t).width > CW * .74 && line){ out.push(line); line = w; } else line = t; }); out.push(line + "."); return out; };
+    let pk = pack(size); while((pk.length > 4 || pk.some(l => X.measureText(l).width > CW)) && size > 90){ size -= 10; pk = pack(size); }
+    X.fillStyle = WHITE; X.shadowColor = "rgba(0,0,0,.35)"; X.shadowBlur = 24;
+    pk.forEach((ln, i) => X.fillText(ln, L - 6, 230 + size * 0.98 * (i + 1)));
+    X.shadowBlur = 0; ls(0);
+    let y = 230 + size * 0.98 * pk.length;
+    if(EV.sub){ X.font = "700 36px Jakarta"; X.fillStyle = "#F2EFE9"; y += 58; X.fillText(EV.sub, L, y); }
 
-    // stub
-    const sy = perf + 60, qs_ = 196, qx = R - qs_, qy = sy + 2;
-    X.font = "500 21px DMMono"; X.fillStyle = DIM2; spaced("GET YOUR SEAT", L, sy + 30, 3);
-    X.fillStyle = WHITE; X.font = "800 44px Jakarta"; X.fillText("eugeneobo.com/event", L, sy + 92);
-    X.fillStyle = DIM; X.font = "500 28px Jakarta"; X.fillText("Scan the code to get your ticket.", L, sy + 142);
-    X.fillText("Seats in the room are limited.", L, sy + 182);
-    // QR
+    // date line with a thin rule, like a gig poster
+    const ry = 1000;
+    X.font = "800 112px Jakarta"; ls(-5); X.fillStyle = WHITE; X.fillText(EV.dd, L - 4, ry - 26); ls(0);
+    X.font = "700 38px Jakarta"; X.textAlign = "right"; X.fillText(`[ ${EV.time} · ${EV.where} ]`, R, ry - 40); X.textAlign = "left";
+    X.fillStyle = "rgba(255,255,255,.55)"; X.fillRect(L, ry, CW, 2);
+
+    // the note from the inviter
+    X.font = "700 36px Jakarta"; X.fillStyle = WHITE;
+    const nl = wrap("\u201C" + msg + "\u201D", CW - 250).slice(0, 3); nl.forEach((ln, i) => X.fillText(ln, L, ry + 66 + i * 46));
+    let ny = ry + 66 + (nl.length - 1) * 46 + 48;
+    X.font = "500 22px DMMono"; X.fillStyle = "#F2EFE9"; ls(4); X.fillText("FROM " + by.toUpperCase(), L, ny); ls(0);
+
+    // the link, as a pill, and the code to scan
+    X.font = "700 30px Jakarta"; const url = "eugeneobo.com/event", uw = X.measureText(url).width;
+    X.strokeStyle = WHITE; X.lineWidth = 2.5; rr(L, H - 128, uw + 52, 60, 30); X.stroke();
+    X.fillStyle = WHITE; X.fillText(url, L + 26, H - 87);
+    const qs_ = 200, qx = R - qs_, qy = ry + 40;
     try{
       const q = qrcode(0, "M"); q.addData(link()); q.make();
       const n = q.getModuleCount(), pad = 14, cell = (qs_ - pad*2) / n;
-      X.fillStyle = WHITE; rr(qx, qy, qs_, qs_, 16); X.fill(); X.fillStyle = INK;
+      X.fillStyle = WHITE; rr(qx, qy, qs_, qs_, 18); X.fill(); X.fillStyle = INK;
       for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(q.isDark(r, c)) X.fillRect(Math.floor(qx + pad + c*cell), Math.floor(qy + pad + r*cell), Math.ceil(cell), Math.ceil(cell));
+      X.font = "500 18px DMMono"; X.fillStyle = "#8E8B85"; ls(3); X.textAlign = "center"; X.fillText("SCAN FOR YOUR SEAT", qx + qs_/2, qy + qs_ + 34); X.textAlign = "left"; ls(0);
     }catch(e){ console.error(e); }
   }
 
