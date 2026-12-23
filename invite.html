@@ -12,6 +12,7 @@
 @font-face{font-family:"Jakarta";src:url("/fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:block}
 @font-face{font-family:"Jakarta";src:url("/fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:block}
 @font-face{font-family:"Jakarta";src:url("/fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");font-weight:800;font-display:block}
+@font-face{font-family:"Kalam";src:url("/fonts/kalam-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"DMMono";src:url("/fonts/dm-mono-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"DMMono";src:url("/fonts/dm-mono-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:block}
 :root{--ink:#0F0F10;--cream:#E8E3DA;--red:#D7401C;--muted:#6B6862;--line:rgba(15,15,16,.14)}
@@ -182,12 +183,22 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
 
     // ---- the event, bold ----
     const hx = style === "classic" ? L + 120 : L - 2, hw = style === "classic" ? CW - 120 : CW;
-    const h1 = "FORWARD", h2 = "WITH GENIE";
-    const hs = Math.min(fit(h1, "400 %px Anton", 168, hw), fit(h2, "400 %px Anton", 168, hw));
-    X.font = `400 ${hs}px Anton`; X.fillStyle = S.head; y += hs * 1.02; X.fillText(h1, hx, y); y += hs * .98; X.fillText(h2, hx, y);
+    // the event is FORWARD; "with Genie" is the small host line
+    const hs = fit("FORWARD", "400 %px Anton", 215, hw);
+    X.font = `400 ${hs}px Anton`; X.fillStyle = S.head; y += hs * 1.0; X.fillText("FORWARD", hx, y);
+    const fwW = X.measureText("FORWARD").width;
+    if(style === "classic"){
+      // handwritten, crossing the word, like "thirty" over the big 30
+      X.save(); X.translate(hx + fwW * .42, y + 18); X.rotate(-0.07);
+      X.font = "400 96px Kalam"; X.fillStyle = "#FFFFFF"; X.shadowColor = "rgba(0,0,0,.6)"; X.shadowBlur = 18; X.fillText("with Genie", 0, 0); X.restore(); X.shadowBlur = 0;
+      y += 60;
+    } else {
+      y += 58; X.fillStyle = "#E0461F"; X.fillRect(hx + 4, y - 14, 56, 6);
+      X.font = "800 36px Jakarta"; ls(6); X.fillStyle = S.head; X.fillText("WITH GENIE", hx + 78, y); ls(0);
+    }
     // the theme, under it
     X.font = "700 40px Jakarta"; X.fillStyle = style === "bright" ? "#D7401C" : "#E0461F"; y += 66;
-    const th = EV.theme.replace(/\.$/, "") + (EV.sub ? "  ·  " + EV.sub : "");
+    const sub = (EV.sub || "").replace(/\s*with genie\s*$/i, ""), th = EV.theme.replace(/\.$/, "") + (sub ? "  ·  " + sub : "");
     X.font = `700 ${fit(th, "700 %px Jakarta", 40, hw)}px Jakarta`; X.fillText(th, hx + 2, y);
 
     // ---- when and where ----
@@ -284,7 +295,7 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
 
   fromSite();
   const go = async () => { fromSite(); if(qs.get("batch") && !qs.get("render")) await batch(); else draw(); window.CARD_READY = true; };
-  (document.fonts ? document.fonts.load("400 40px Anton").then(() => Promise.all(["500 20px Jakarta","700 20px Jakarta","800 20px Jakarta","500 20px DMMono"].map(f => document.fonts.load(f)))) : Promise.resolve()).then(go, go);
+  (document.fonts ? document.fonts.load("400 40px Anton").then(() => Promise.all(["500 20px Jakarta","700 20px Jakarta","800 20px Jakarta","500 20px DMMono","400 20px Kalam"].map(f => document.fonts.load(f)))) : Promise.resolve()).then(go, go);
   if(window.SITE_READY) window.SITE_READY.then(() => { fromSite(); draw(); });
 })();
 </script>
