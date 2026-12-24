@@ -300,8 +300,8 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
     await shareBlob(await blob(), fileName(), $("#sendmsg").value);
   }
   /* several ready-made cards on one page, each with its own send button:
-     /invite?by=Genie&style=classic&batch=Dray|Miss Joy Daramola;Dami|Damilola Daramola;Victor||We built this one together. */
-  // saved lists, so a long batch can be a short link: /invite?list=genie
+     /events/invite?by=Genie&style=classic&batch=Dray|Miss Joy Daramola;Dami|Damilola Daramola;Victor||We built this one together. */
+  // saved lists, so a long batch can be a short link: /events/invite?list=genie
   const LISTS = { genie: { by:"Genie", batch:"Dray|Miss Joy Daramola;Dami|Damilola Daramola;Moses|Moses Umoh;Dede;Jones;Bobbitt;Derrick;Victor;Raphael;Mercy;Toba" } };
   if(LISTS[qs.get("list")]){ const Lx = LISTS[qs.get("list")]; qs.set("batch", Lx.batch); if(!qs.get("by")) qs.set("by", Lx.by); }
   async function batch(){

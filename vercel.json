@@ -227,11 +227,11 @@
   ],
   "rewrites": [
     {
-      "source": "/invite/",
+      "source": "/events/invite/",
       "destination": "/invite.html"
     },
     {
-      "source": "/invite",
+      "source": "/events/invite",
       "destination": "/invite.html"
     },
     {
@@ -349,6 +349,28 @@
     {
       "source": "/((?!sw\\.js$|icon-192\\.png$|index\\.html$|app\\.html$).+)",
       "destination": "/app.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/invite",
+      "destination": "/events/invite",
+      "permanent": false
+    },
+    {
+      "source": "/invite/",
+      "destination": "/events/invite",
+      "permanent": false
+    },
+    {
+      "source": "/event/invite",
+      "destination": "/events/invite",
+      "permanent": false
+    },
+    {
+      "source": "/invite.html",
+      "destination": "/events/invite",
+      "permanent": false
     }
   ]
 }

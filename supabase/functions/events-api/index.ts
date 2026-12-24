@@ -396,7 +396,7 @@ async function deliver(e: Ev, row: any, seats = 0, seatMode = "onsite", giftFrom
     ? `Your scary thing: ${goal}${row.scary_proof ? `\nDone when: ${row.scary_proof}` : ""}${row.scary_by ? `, by ${row.scary_by}` : ""}.\nBring it to the room. We'll plan your first scary move together.`
     : "Bring the one goal you keep pushing to next week.";
   const guestLine = guestNames.length ? `\n\nYou also got ${guestNames.length > 1 ? "tickets" : "a ticket"} for ${guestNames.join(", ")}. ${guestNames.length > 1 ? "Their passes have" : "Their pass has"} gone to their own email.` : "";
-  const cardLine = row.invite_code ? `\n\nComing with a friend? Make them a personal invite card: ${SITE}/invite?${new URLSearchParams({ by: first(name), ref: row.invite_code }).toString()}` : "";
+  const cardLine = row.invite_code ? `\n\nComing with a friend? Make them a personal invite card: ${SITE}/events/invite?${new URLSearchParams({ by: first(name), ref: row.invite_code }).toString()}` : "";
   const sponsLine = (seats ? `\n\nYou also paid for ${seats} ${seatMode === "online" ? "online " : ""}seat${seats > 1 ? "s" : ""} for ${seats > 1 ? `${seats} people` : "someone"} who couldn't afford it. I'll pick them myself. Thank you.` : "") + guestLine;
   if (online) {
     await sendEmail(email, `You're in (online): ${e.title}, ${e.when.split(",")[0]}`,
