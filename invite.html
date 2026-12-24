@@ -161,7 +161,9 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
 
   const val = id => ($("#"+id).value || "").trim();
   const clean = s => s.replace(/[<>]/g, "");
-  function linkFor(to, by){ const p = new URLSearchParams({ by: by || "Genie" }); if(to) p.set("for", to); return "https://eugeneobo.com/events?" + p.toString(); }
+  // a ticket holder's own code (from their pass page), so their friends count as brought by them
+  const REF = (() => { let r = (qs.get("ref") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40); try{ if(r) localStorage.setItem("invite_ref", r); else r = localStorage.getItem("invite_ref") || ""; }catch(_){} return r; })();
+  function linkFor(to, by){ const p = new URLSearchParams(); if(REF) p.set("ref", REF); p.set("by", by || "Genie"); if(to) p.set("for", to); return "https://eugeneobo.com/events?" + p.toString(); }
   function link(){ return linkFor(val("to"), val("by")); }
 
   // ---- drawing helpers ----
