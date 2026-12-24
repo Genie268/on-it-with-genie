@@ -1925,7 +1925,7 @@ async function startEvent(opt){
       ${paidEv ? `<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>${window.inAppHint ? inAppHint() : ""}` : ""}
     </form>
     <p class="ev-ask" id="ev-ask" hidden></p>
-    ${opt.sponsor ? "" : `${evIntlHTML()}${evTrustHTML()}<p class="ev-partner">Want to sponsor as a business, or partner with us? <button type="button" class="ev-link" id="ev-partner">Talk to me</button></p>`}
+    ${opt.sponsor ? "" : `${evIntlHTML()}${evTrustHTML()}<p class="ev-partner">Business or organisation? <button type="button" class="ev-link" id="ev-partner">Sponsor or partner with us</button></p>`}
     ${opt.sponsor && mine ? `<button type="button" class="btn btn-line btn-block" id="ev-back" style="margin-top:12px">Back to my pass</button>` : ""}`;
   byPicker($("#ev-by"), $("#ev-by-list"));
   const byIn = $("#ev-by"), frF = $("#ev-friend-f");
@@ -2259,12 +2259,27 @@ function startSpeaking(){
 }
 
 /* a business or organisation that wants to sponsor or partner */
-function evPartner(el){
+function evPartner(el, sure){
+  // most people who tapped this wanted a ticket or help for themselves: ask first, send each to the right place
+  if(!sure){
+    el.innerHTML = `<h3>What brings you here?</h3>
+      <div style="display:grid;gap:10px;margin-top:6px">
+        <button type="button" class="opt" id="pw-attend"><span><b>I want to attend</b><span>Get a ticket for the session, in the room or online.</span></span></button>
+        <button type="button" class="opt" id="pw-help"><span><b>I want Genie's help with my own life or work</b><span>Book a one-on-one coaching session.</span></span></button>
+        <button type="button" class="opt" id="pw-biz"><span><b>I'm a business that wants to sponsor or partner</b><span>Tell Genie what you have in mind.</span></span></button>
+      </div>
+      <button type="button" class="btn btn-line btn-block" id="pt-back" style="margin-top:12px">Back</button>`;
+    el.scrollIntoView({ behavior:"smooth", block:"start" });
+    $("#pt-back").onclick = $("#pw-attend").onclick = () => { startEvent(); el.scrollIntoView({ behavior:"smooth", block:"start" }); };
+    $("#pw-help").onclick = () => { location.href = "/1-1coaching"; };
+    $("#pw-biz").onclick = () => evPartner(el, true);
+    return;
+  }
   el.innerHTML = `<h3>Partner with Forward with Genie</h3>
     <p class="hint" style="margin:0 0 16px">Every session puts a room of people in Abuja to work on the thing they've been avoiding. If your business wants to sponsor seats, support a session or work with us, tell me what you have in mind. I'll reply myself.</p>
     <form id="pt-form" novalidate>
       <div class="field"><label for="pt-name">Your name</label><input id="pt-name" autocomplete="name" required></div>
-      <div class="field"><label for="pt-org">Business or organisation <em>(optional)</em></label><input id="pt-org" autocomplete="organization" maxlength="120"></div>
+      <div class="field"><label for="pt-org">Business or organisation</label><input id="pt-org" autocomplete="organization" maxlength="120" required></div>
       <div class="field"><label for="pt-email">Email</label><input id="pt-email" type="email" inputmode="email" autocomplete="email" required></div>
       <div class="field"><label for="pt-phone">WhatsApp number <em>(optional)</em></label><input id="pt-phone" type="tel" inputmode="tel" autocomplete="tel"></div>
       <div class="field"><label for="pt-msg">What do you have in mind?</label><textarea id="pt-msg" maxlength="1000" placeholder="e.g. Sponsor 20 seats for young people in our community"></textarea></div>
@@ -2272,13 +2287,14 @@ function evPartner(el){
       <button class="btn btn-ink btn-block" type="submit" id="pt-sub">Send</button>
     </form>
     <button type="button" class="btn btn-line btn-block" id="pt-back" style="margin-top:10px">Back</button>`;
-  $("#pt-back").addEventListener("click", ()=>startEvent());
+  $("#pt-back").addEventListener("click", ()=>evPartner(el));
   el.scrollIntoView({ behavior:"smooth", block:"start" });
   $("#pt-form").addEventListener("submit", async ev=>{
     ev.preventDefault();
     const v = id => $("#"+id).value.trim(), err = $("#pt-err"), btn = $("#pt-sub"), show = m => { err.textContent = m; err.hidden = false; };
     const b = { action:"partner", event:CONFIG.event.code, name:v("pt-name"), organization:v("pt-org"), email:v("pt-email"), phone:v("pt-phone"), message:v("pt-msg") };
     if(!b.name) return show("Add your name.");
+    if(b.organization.length < 2) return show("Add the name of your business or organisation.");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email)) return show("Check your email address.");
     if(b.message.split(/\s+/).filter(Boolean).length < 3) return show("Tell me a little about what you have in mind.");
     err.hidden = true; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Sending';
