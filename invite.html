@@ -49,6 +49,9 @@ canvas{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 18px
 .btn{font:inherit;font-weight:800;font-size:15px;border-radius:999px;padding:14px 16px;border:0;cursor:pointer;background:var(--ink);color:#fff;text-align:center}
 .btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .btn.wide{grid-column:1/-1}
+.sendmsg{display:grid;gap:6px;font-weight:700;font-size:14px;margin-top:18px}.sendmsg em{font-style:normal;font-weight:500;color:var(--muted)}
+#sendmsg{font-size:15px;line-height:1.5}
+.batch textarea{font:inherit;font-size:14px;line-height:1.5;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;width:100%;grid-column:1/-1}
 .note{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.5;text-align:center}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -69,10 +72,9 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
       <label>Your name<input id="by" maxlength="24" placeholder="e.g. Victor"></label>
       <div class="look"><span>Look</span><div id="looks"><button type="button" data-s="ribbon">Ribbon</button><button type="button" data-s="classic">Classic</button><button type="button" data-s="bright">Bright</button></div></div>
       <div class="more" id="more">
-        <button type="button" id="moreBtn" aria-expanded="false">Add their full name or your own line <span>Optional</span></button>
+        <button type="button" id="moreBtn" aria-expanded="false">Add their full name <span>Optional</span></button>
         <div id="moreBody" hidden>
-          <label>Their full name <em>(small, under the big name)</em><input id="full" maxlength="40" placeholder="e.g. Miss Joy Daramola"></label>
-          <label>Your line <em>(keep it short)</em><textarea id="msg" maxlength="70" placeholder="I want you in the room for this one."></textarea></label>
+          <label>Their full name <em>(small, at the top of the card)</em><input id="full" maxlength="40" placeholder="e.g. Miss Joy Daramola"></label>
         </div>
       </div>
     </form>
@@ -82,10 +84,12 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
     <canvas id="c" width="1080" height="1350" aria-label="Invite card preview"></canvas>
     <div class="acts">
       <button class="btn wide" id="share" type="button">Send on WhatsApp</button>
-      <button class="btn line" id="dl" type="button">Download card</button>
-      <button class="btn line" id="copy" type="button">Copy their link</button>
+      <button class="btn line wide" id="dl" type="button">Download flyer</button>
     </div>
-    <p class="note">Send the card first, then the link, so the link opens straight to the ticket page.</p>
+    <label class="sendmsg">Message to send with it <em>(change it to your own words if you like)</em>
+      <textarea id="sendmsg" rows="8"></textarea></label>
+    <button class="btn line wide" id="copy" type="button" style="width:100%;margin-top:10px">Copy message</button>
+    <p class="note">Send the flyer, then paste the message. The link in it opens the ticket page with your name on it.</p>
   </section>
 </div>
 <div class="toast" id="toast"></div>
@@ -99,7 +103,19 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
   if(qs.get("render")) document.body.classList.add("render");
   const C = $("#c"), X = C.getContext("2d"), W = 1080, H = 1350;
   const INK = "#0F0F10", CREAM = "#E8E3DA", RED = "#D7401C", DIM = "#8E8B85", DIM2 = "#5E5C58", WHITE = "#FFFFFF";
-  const DEF_MSG = "I want you in the room for this one.";
+  const TIKTOK = "https://www.tiktok.com/@eugene_obo";
+  function msgFor(to, by){
+    to = to || "there"; const host = !by || /^genie$/i.test(by);
+    const when = `${EV.wdLong ? EV.wdLong[0] + EV.wdLong.slice(1).toLowerCase() : "Monday"} ${EV.day || ""} ${EV.month ? EV.month[0] + EV.month.slice(1).toLowerCase() : ""}`.replace(/\s+/g, " ").trim();
+    const where = (EV.where || "Abuja").toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    const time = (EV.time || "").toLowerCase();
+    return (host
+      ? `Hey ${to}, I'm hosting Forward on ${when}, ${time} in ${where}, and I'd love you there.`
+      : `Hey ${to}, I'm going to Forward with Genie on ${when}, ${time} in ${where}. Come with me.`)
+      + `\n\nWe're planning 2027 properly: clear goals, the right mindset, and people who'll keep you going.`
+      + `\n\nGet your seat: ${linkFor(to === "there" ? "" : to, by)}`
+      + (host ? `\n\nSee what I'm about: ${TIKTOK}` : `\n\nSee who Genie is: ${TIKTOK}`);
+  }
 
   // the next session, from Admin (falls back to the current one if the database can't be reached)
   let EV = { session:"07", theme:"Do the scary thing", sub:"Win 2027 with Genie", day:"28", wdLong:"MONDAY", month:"DECEMBER", date:"MON 28 DEC", time:"4PM", where:"JABI, ABUJA" };
@@ -119,11 +135,8 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
 
   const val = id => ($("#"+id).value || "").trim();
   const clean = s => s.replace(/[<>]/g, "");
-  function link(){
-    const by = val("by") || "Genie", to = val("to");
-    const p = new URLSearchParams({ by }); if(to) p.set("for", to);
-    return "https://eugeneobo.com/event?" + p.toString();
-  }
+  function linkFor(to, by){ const p = new URLSearchParams({ by: by || "Genie" }); if(to) p.set("for", to); return "https://eugeneobo.com/events?" + p.toString(); }
+  function link(){ return linkFor(val("to"), val("by")); }
 
   // ---- drawing helpers ----
   function rr(x, y, w, h, r){ X.beginPath(); X.moveTo(x+r, y); X.arcTo(x+w, y, x+w, y+h, r); X.arcTo(x+w, y+h, x, y+h, r); X.arcTo(x, y+h, x, y, r); X.arcTo(x, y, x+w, y, r); X.closePath(); }
@@ -143,7 +156,7 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
   };
   function draw(){
     const style = STYLES[window.CARD_STYLE] ? window.CARD_STYLE : "ribbon", S = STYLES[style];
-    const to = clean(val("to")) || "Friend", by = clean(val("by")) || "Genie", full = clean(val("full")), msg = clean(val("msg")) || DEF_MSG;
+    const to = clean(val("to")) || "Friend", by = clean(val("by")) || "Genie", full = clean(val("full"));
     X.clearRect(0, 0, W, H); X.textBaseline = "alphabetic"; X.textAlign = "left"; ls(0); X.shadowBlur = 0;
     X.fillStyle = S.bg; X.fillRect(0, 0, W, H);
     const L = 84, R = W - 84, CW = R - L;
@@ -173,33 +186,33 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
     X.fillText(full ? "FOR " + full.toUpperCase() : "A PERSONAL INVITE", style === "bright" ? L + 10 : L, 96);
     X.fillStyle = style === "ribbon" ? "#F2EFE9" : style === "bright" ? "#0F0F10" : S.dim; X.textAlign = "right"; X.fillText("SESSION " + EV.session, R, 96); X.textAlign = "left"; ls(0);
 
-    // ---- the name: biggest thing on the card ----
-    const nm = to.toUpperCase();
-    const ns = fit(nm, "800 %px Jakarta", 190, style === "classic" ? CW - 120 : CW);
-    const nx = style === "classic" ? L + 120 : L - 4;
-    X.font = `800 ${ns}px Jakarta`; ls(-ns * .04); X.fillStyle = S.name; X.fillText(nm, nx, 150 + ns * .86); ls(0);
-    let y = 150 + ns * .86;
-    X.font = "500 38px Jakarta"; X.fillStyle = S.soft; y += 70; X.fillText("you're personally invited to", style === "classic" ? L + 124 : L, y);
+    // ---- the greeting: personal, but smaller than the event ----
+    const gx = style === "classic" ? L + 120 : L, gw = style === "classic" ? CW - 120 : CW;
+    const hey = "Hey ", nm = to + ",";
+    let gs = 74; X.font = `800 ${gs}px Jakarta`; while(X.measureText(hey + nm).width > gw && gs > 40){ gs -= 4; X.font = `800 ${gs}px Jakarta`; }
+    let y = 150 + gs * .9; ls(-1.5);
+    X.fillStyle = S.soft; X.fillText(hey, gx, y); const hw0 = X.measureText(hey).width;
+    X.fillStyle = S.name; X.fillText(nm, gx + hw0, y); ls(0);
+    X.font = "500 38px Jakarta"; X.fillStyle = S.soft; y += 58; X.fillText("join me at", gx + 2, y);
 
-    // ---- the event, bold ----
-    const hx = style === "classic" ? L + 120 : L - 2, hw = style === "classic" ? CW - 120 : CW;
-    // the event is FORWARD; "with Genie" is the small host line
-    const hs = fit("FORWARD", "400 %px Anton", 215, hw);
+    // ---- the event, bold: FORWARD, with Genie as the host line ----
+    const hx = style === "classic" ? L + 120 : L - 2, hw = gw;
+    const hs = fit("FORWARD", "400 %px Anton", 262, hw);
     X.font = `400 ${hs}px Anton`; X.fillStyle = S.head; y += hs * 1.0; X.fillText("FORWARD", hx, y);
     const fwW = X.measureText("FORWARD").width;
     if(style === "classic"){
-      // handwritten, crossing the word, like "thirty" over the big 30
-      X.save(); X.translate(hx + fwW * .42, y + 18); X.rotate(-0.07);
-      X.font = "400 96px Kalam"; X.fillStyle = "#FFFFFF"; X.shadowColor = "rgba(0,0,0,.6)"; X.shadowBlur = 18; X.fillText("with Genie", 0, 0); X.restore(); X.shadowBlur = 0;
-      y += 60;
+      X.save(); X.translate(hx + fwW * .40, y + 20); X.rotate(-0.07);
+      X.font = "400 104px Kalam"; X.fillStyle = "#FFFFFF"; X.shadowColor = "rgba(0,0,0,.6)"; X.shadowBlur = 18; X.fillText("with Genie", 0, 0); X.restore(); X.shadowBlur = 0;
+      y += 70;
     } else {
-      y += 58; X.fillStyle = "#E0461F"; X.fillRect(hx + 4, y - 14, 56, 6);
+      y += 60; X.fillStyle = "#E0461F"; X.fillRect(hx + 4, y - 14, 56, 6);
       X.font = "800 36px Jakarta"; ls(6); X.fillStyle = S.head; X.fillText("WITH GENIE", hx + 78, y); ls(0);
     }
-    // the theme, under it
-    X.font = "700 40px Jakarta"; X.fillStyle = style === "bright" ? "#D7401C" : "#E0461F"; y += 66;
-    const sub = (EV.sub || "").replace(/\s*with genie\s*$/i, ""), th = EV.theme.replace(/\.$/, "") + (sub ? "  ·  " + sub : "");
-    X.font = `700 ${fit(th, "700 %px Jakarta", 40, hw)}px Jakarta`; X.fillText(th, hx + 2, y);
+
+    // ---- what they get ----
+    const gets = ["Set clear goals for 2027", "Get the mindset that moves you", "Join people who keep you going"];
+    y += 42; X.font = `700 ${fit(gets[1], "700 %px Jakarta", 36, hw - 40)}px Jakarta`;
+    gets.forEach((t, i) => { const ly = y + 34 + i * 52; X.fillStyle = "#E0461F"; X.fillRect(hx + 4, ly - 22, 14, 14); X.fillStyle = S.ink; X.fillText(t, hx + 36, ly); });
 
     // ---- when and where ----
     const ry = 1010;
@@ -214,15 +227,13 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
       X.fillStyle = style === "bright" ? "rgba(15,15,16,.35)" : "rgba(255,255,255,.55)"; X.fillRect(L, ry, CW, 2);
     }
 
-    // ---- the note from the inviter ----
+    // ---- who invited them ----
     const bx = style === "classic" ? L + 120 : L;
-    X.font = "700 34px Jakarta"; X.fillStyle = S.ink;
-    const nl = wrap("\u201C" + msg + "\u201D", R - 250 - bx).slice(0, 3); nl.forEach((ln, i) => X.fillText(ln, bx, ry + 70 + i * 44));
-    const ny = ry + 70 + (nl.length - 1) * 44 + 46;
-    X.font = "500 22px DMMono"; X.fillStyle = style === "bright" ? "#D7401C" : "#F2EFE9"; ls(4); X.fillText("FROM " + by.toUpperCase(), bx, ny); ls(0);
+    X.font = "500 22px DMMono"; X.fillStyle = S.dim; ls(4); X.fillText("INVITED BY", bx, ry + 84);
+    X.font = "800 44px Jakarta"; ls(-1); X.fillStyle = style === "bright" ? "#D7401C" : S.ink; X.fillText(by, bx, ry + 138); ls(0);
 
     // ---- link pill and code ----
-    X.font = "700 30px Jakarta"; const url = "eugeneobo.com/event", uw = X.measureText(url).width;
+    X.font = "700 30px Jakarta"; const url = "eugeneobo.com/events", uw = X.measureText(url).width;
     X.strokeStyle = S.pill; X.lineWidth = 2.5; rr(bx, H - 128, uw + 52, 60, 30); X.stroke();
     X.fillStyle = S.pill; X.fillText(url, bx + 26, H - 87);
     const qs_ = 196, qx = R - qs_, qy = ry + 40;
@@ -241,10 +252,12 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
   const fileName = () => "Invite-" + (val("to") || "card").replace(/[^A-Za-z0-9]+/g, "-") + ".png";
   const blob = () => new Promise(res => C.toBlob(res, "image/png"));
   async function download(){ const b = await blob(), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = fileName(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-  async function copyLink(){ const l = link();
+  async function copyLink(){ const l = $("#sendmsg").value;
     try{ await navigator.clipboard.writeText(l); }catch(_){ const i = document.createElement("input"); i.value = l; document.body.appendChild(i); i.select(); try{ document.execCommand("copy"); }catch(__){} i.remove(); }
-    toast("Link copied"); }
-  const shareText = (to, l) => { let m = (val("msg") || DEF_MSG).trim(); if(!/^I\b/.test(m)) m = m[0].toLowerCase() + m.slice(1); return `${to}, ${m.replace(/[.!]$/, "")}.\n\nYour seat: ${l}`; };
+    toast("Message copied"); }
+  // the message box follows the names until someone edits it by hand
+  let msgEdited = false;
+  const syncMsg = () => { if(!msgEdited) $("#sendmsg").value = msgFor(val("to"), val("by")); };
   async function shareBlob(b, name, text){
     const file = new File([b], name, { type:"image/png" });
     if(navigator.canShare && navigator.canShare({ files:[file] })){
@@ -255,26 +268,26 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
   }
   async function share(){
     if(!val("to")){ $("#to").focus(); return toast("Add their name first"); }
-    await shareBlob(await blob(), fileName(), shareText(val("to"), link()));
+    await shareBlob(await blob(), fileName(), $("#sendmsg").value);
   }
   /* several ready-made cards on one page, each with its own send button:
      /invite?by=Genie&style=classic&batch=Dray|Miss Joy Daramola;Dami|Damilola Daramola;Victor||We built this one together. */
   // saved lists, so a long batch can be a short link: /invite?list=genie
-  const LISTS = { genie: { by:"Genie", batch:"Dray|Miss Joy Daramola;Dami|Damilola Daramola;Moses|Moses Umoh;Dede;Jones;Bobbitt;Derrick;Victor||We built this one together. Come take your seat.;Raphael||We built this one together. Come take your seat.;Mercy||We built this one together. Come take your seat.;Toba||We built this one together. Come take your seat." } };
+  const LISTS = { genie: { by:"Genie", batch:"Dray|Miss Joy Daramola;Dami|Damilola Daramola;Moses|Moses Umoh;Dede;Jones;Bobbitt;Derrick;Victor;Raphael;Mercy;Toba" } };
   if(LISTS[qs.get("list")]){ const Lx = LISTS[qs.get("list")]; qs.set("batch", Lx.batch); if(!qs.get("by")) qs.set("by", Lx.by); }
   async function batch(){
     const box = document.createElement("section"); box.className = "batch"; document.querySelector(".wrap").appendChild(box);
     document.querySelectorAll(".wrap>section:not(.batch)").forEach(el => el.hidden = true);
     for(const entry of qs.get("batch").split(";").map(x => x.trim()).filter(Boolean)){
-      const [to, full, msg] = entry.split("|").map(x => (x || "").trim());
-      $("#to").value = to; $("#full").value = full || ""; $("#msg").value = msg || ""; draw();
-      const b = await blob(), l = link(), name = "Invite-" + to.replace(/[^A-Za-z0-9]+/g, "-") + ".png", text = shareText(to, l);
+      const [to, full] = entry.split("|").map(x => (x || "").trim());
+      $("#to").value = to; $("#full").value = full || ""; draw();
+      const b = await blob(), name = "Invite-" + to.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
       const fig = document.createElement("figure"), img = new Image(); img.src = URL.createObjectURL(b); img.alt = "Invite card for " + to;
       const cap = document.createElement("figcaption");
-      cap.innerHTML = `<button class="btn" type="button">Send to ${to}</button><button class="btn line" type="button">Copy link</button><span class="link"></span>`;
-      cap.querySelector(".link").textContent = l;
-      cap.children[0].onclick = () => shareBlob(b, name, text);
-      cap.children[1].onclick = async () => { try{ await navigator.clipboard.writeText(text); toast("Message and link copied"); }catch(_){ toast(l); } };
+      cap.innerHTML = `<button class="btn" type="button">Send to ${to}</button><button class="btn line" type="button">Copy message</button><textarea rows="7"></textarea>`;
+      const ta = cap.querySelector("textarea"); ta.value = msgFor(to, val("by"));
+      cap.children[0].onclick = () => shareBlob(b, name, ta.value);
+      cap.children[1].onclick = async () => { try{ await navigator.clipboard.writeText(ta.value); toast("Message copied"); }catch(_){ ta.select(); document.execCommand("copy"); toast("Message copied"); } };
       fig.append(img, cap); box.appendChild(fig);
     }
   }
@@ -289,14 +302,15 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
   try{ const me = localStorage.getItem("invite_by"); if(me) $("#by").value = me; }catch(_){}
   $("#by").addEventListener("change", () => { try{ localStorage.setItem("invite_by", val("by")); }catch(_){} });
   // prefill from the link (used for ready-made cards)
-  [["by","by"],["to","to"],["full","full"],["msg","msg"]].forEach(([k, id]) => { const v = qs.get(k); if(v) $("#"+id).value = v.slice(0, 70); });
-  if(qs.get("full") || qs.get("msg")){ $("#moreBtn").click(); }
-  document.querySelectorAll("#f input, #f textarea").forEach(el => el.addEventListener("input", draw));
+  [["by","by"],["to","to"],["full","full"]].forEach(([k, id]) => { const v = qs.get(k); if(v) $("#"+id).value = v.slice(0, 70); });
+  if(qs.get("full")){ $("#moreBtn").click(); }
+  $("#sendmsg").addEventListener("input", () => { msgEdited = true; });
+  document.querySelectorAll("#f input").forEach(el => el.addEventListener("input", () => { draw(); syncMsg(); }));
 
   fromSite();
-  const go = async () => { fromSite(); if(qs.get("batch") && !qs.get("render")) await batch(); else draw(); window.CARD_READY = true; };
+  const go = async () => { fromSite(); if(qs.get("batch") && !qs.get("render")) await batch(); else { draw(); syncMsg(); } window.CARD_READY = true; };
   (document.fonts ? document.fonts.load("400 40px Anton").then(() => Promise.all(["500 20px Jakarta","700 20px Jakarta","800 20px Jakarta","500 20px DMMono","400 20px Kalam"].map(f => document.fonts.load(f)))) : Promise.resolve()).then(go, go);
-  if(window.SITE_READY) window.SITE_READY.then(() => { fromSite(); draw(); });
+  if(window.SITE_READY) window.SITE_READY.then(() => { fromSite(); if(!qs.get("batch")){ draw(); syncMsg(); } });
 })();
 </script>
 </body>
