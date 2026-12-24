@@ -51,11 +51,29 @@ canvas{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 18px
 .btn.wide{grid-column:1/-1}
 .sendmsg{display:grid;gap:6px;font-weight:700;font-size:14px;margin-top:18px}.sendmsg em{font-style:normal;font-weight:500;color:var(--muted)}
 #sendmsg{font-size:15px;line-height:1.5}
+.batch .bubble textarea{background:transparent;border:0}
 .batch textarea{font:inherit;font-size:14px;line-height:1.5;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;width:100%;grid-column:1/-1}
 .note{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.5;text-align:center}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
-body.render .wrap>*:not(.preview),body.render .acts,body.render .note{display:none}
+#c{display:none}
+.car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -18px;padding:4px 18px 10px}
+.car::-webkit-scrollbar{display:none}
+.car figure{flex:0 0 86%;margin:0;scroll-snap-align:center}
+@media (min-width:860px){.car figure{flex-basis:92%}}
+.car canvas{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 14px 38px rgba(15,15,16,.18)}
+.dots{display:flex;justify-content:center;gap:8px;margin:4px 0 16px}.dots i{width:8px;height:8px;border-radius:50%;background:rgba(15,15,16,.2);transition:.2s}.dots i.on{width:24px;border-radius:6px;background:var(--ink)}
+.look em{font-style:normal;font-weight:500;color:var(--muted)}
+.stepcard{background:#fff;border-radius:20px;padding:14px 14px 14px 16px;margin-top:12px;border:1px solid var(--line)}
+.stephead{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;font-size:16px}
+.stephead b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;margin-right:10px}
+.iconbtn{width:48px;height:48px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.iconbtn svg{width:22px;height:22px}
+.stepnote{margin:8px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+.bubble{margin-top:12px;background:#DCF8C6;border-radius:16px 16px 4px 16px;padding:4px}
+.bubble textarea{border:0;background:transparent;font-size:15px;line-height:1.5;padding:10px 12px;min-height:200px;color:#111}
+.bubble textarea:focus{outline:2px solid rgba(15,15,16,.25);border-radius:12px}
+body.render .wrap>*:not(.preview),body.render .car,body.render .dots,body.render .stepcard{display:none}body.render #c{display:block}
 body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{border-radius:0;box-shadow:none;width:1080px}
 </style>
 </head>
@@ -70,26 +88,34 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
     <form id="f" autocomplete="off" onsubmit="return false">
       <label>Who are you inviting?<input id="to" maxlength="24" placeholder="What you call them, e.g. Dre"></label>
       <label>Your name<input id="by" maxlength="24" placeholder="e.g. Victor"></label>
-      <div class="look"><span>Look</span><div id="looks"><button type="button" data-s="ribbon">Ribbon</button><button type="button" data-s="classic">Classic</button><button type="button" data-s="bright">Bright</button></div></div>
       <div class="more" id="more">
         <button type="button" id="moreBtn" aria-expanded="false">Add their full name <span>Optional</span></button>
         <div id="moreBody" hidden>
           <label>Their full name <em>(small, at the top of the card)</em><input id="full" maxlength="40" placeholder="e.g. Miss Joy Daramola"></label>
         </div>
       </div>
+      <div class="look"><span>Look <em>(swipe the flyer to see them all)</em></span><div id="looks"><button type="button" data-s="ribbon">Ribbon</button><button type="button" data-s="classic">Classic</button><button type="button" data-s="bright">Bright</button></div></div>
     </form>
   </section>
 
   <section class="preview">
-    <canvas id="c" width="1080" height="1350" aria-label="Invite card preview"></canvas>
-    <div class="acts">
-      <button class="btn wide" id="share" type="button">Send on WhatsApp</button>
-      <button class="btn line wide" id="dl" type="button">Download flyer</button>
+    <canvas id="c" width="1080" height="1350" aria-label="Invite card"></canvas>
+    <div class="car" id="car" aria-label="Flyer looks">
+      <figure data-s="ribbon"><canvas width="1080" height="1350"></canvas></figure>
+      <figure data-s="classic"><canvas width="1080" height="1350"></canvas></figure>
+      <figure data-s="bright"><canvas width="1080" height="1350"></canvas></figure>
     </div>
-    <label class="sendmsg">Message to send with it <em>(change it to your own words if you like)</em>
-      <textarea id="sendmsg" rows="8"></textarea></label>
-    <button class="btn line wide" id="copy" type="button" style="width:100%;margin-top:10px">Copy message</button>
-    <p class="note">Send the flyer, then paste the message. The link in it opens the ticket page with your name on it.</p>
+    <div class="dots" id="dots"><i data-s="ribbon"></i><i data-s="classic"></i><i data-s="bright"></i></div>
+
+    <div class="stepcard">
+      <div class="stephead"><span><b>1</b>Download the flyer</span><button class="iconbtn" id="dl" type="button" aria-label="Download flyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
+      <p class="stepnote" id="dlnote">Saves the <b id="lookname">Ribbon</b> look you're viewing.</p>
+    </div>
+    <div class="stepcard">
+      <div class="stephead"><span><b>2</b>Copy the message</span><button class="iconbtn" id="copy" type="button" aria-label="Copy message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button></div>
+      <div class="bubble"><textarea id="sendmsg" rows="9" aria-label="Message to send"></textarea></div>
+      <p class="stepnote">Tap the message to change it to your own words. Send the flyer on WhatsApp, then paste this under it.</p>
+    </div>
   </section>
 </div>
 <div class="toast" id="toast"></div>
@@ -210,8 +236,8 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
     }
 
     // ---- what they get ----
-    const gets = ["Set clear goals for 2027", "Get the mindset that moves you", "Join people who keep you going"];
-    y += 42; X.font = `700 ${fit(gets[1], "700 %px Jakarta", 36, hw - 40)}px Jakarta`;
+    const gets = ["Set clear goals for 2027", "Get the mindset that moves you", "Join Flockr, our accountability community"];
+    y += 42; X.font = "700 36px Jakarta"; const longest = gets.reduce((m, t) => X.measureText(t).width > X.measureText(m).width ? t : m, ""); X.font = `700 ${fit(longest, "700 %px Jakarta", 36, hw - 40)}px Jakarta`;
     gets.forEach((t, i) => { const ly = y + 34 + i * 52; X.fillStyle = "#E0461F"; X.fillRect(hx + 4, ly - 22, 14, 14); X.fillStyle = S.ink; X.fillText(t, hx + 36, ly); });
 
     // ---- when and where ----
@@ -257,7 +283,8 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
     toast("Message copied"); }
   // the message box follows the names until someone edits it by hand
   let msgEdited = false;
-  const syncMsg = () => { if(!msgEdited) $("#sendmsg").value = msgFor(val("to"), val("by")); };
+  const grow = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + 4 + "px"; };
+  const syncMsg = () => { if(!msgEdited) $("#sendmsg").value = msgFor(val("to"), val("by")); grow($("#sendmsg")); };
   async function shareBlob(b, name, text){
     const file = new File([b], name, { type:"image/png" });
     if(navigator.canShare && navigator.canShare({ files:[file] })){
@@ -284,18 +311,42 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
       const b = await blob(), name = "Invite-" + to.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
       const fig = document.createElement("figure"), img = new Image(); img.src = URL.createObjectURL(b); img.alt = "Invite card for " + to;
       const cap = document.createElement("figcaption");
-      cap.innerHTML = `<button class="btn" type="button">Send to ${to}</button><button class="btn line" type="button">Copy message</button><textarea rows="7"></textarea>`;
-      const ta = cap.querySelector("textarea"); ta.value = msgFor(to, val("by"));
-      cap.children[0].onclick = () => shareBlob(b, name, ta.value);
+      cap.innerHTML = `<button class="btn" type="button">Download ${to}'s flyer</button><button class="btn line" type="button">Copy message</button><div class="bubble" style="grid-column:1/-1"><textarea rows="7"></textarea></div>`;
+      const ta = cap.querySelector("textarea"); ta.value = msgFor(to, val("by")); requestAnimationFrame(() => grow(ta)); ta.addEventListener("input", () => grow(ta));
+      cap.children[0].onclick = () => { const a = document.createElement("a"); a.href = img.src; a.download = name; a.click(); };
       cap.children[1].onclick = async () => { try{ await navigator.clipboard.writeText(ta.value); toast("Message copied"); }catch(_){ ta.select(); document.execCommand("copy"); toast("Message copied"); } };
       fig.append(img, cap); box.appendChild(fig);
     }
   }
   window.CARD_STYLE = qs.get("style") || (()=>{ try{ return localStorage.getItem("invite_style"); }catch(_){ return null; } })() || "ribbon";
   const paintLooks = () => document.querySelectorAll("#looks button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === window.CARD_STYLE));
-  document.querySelectorAll("#looks button").forEach(b => b.onclick = () => { window.CARD_STYLE = b.dataset.s; try{ localStorage.setItem("invite_style", b.dataset.s); }catch(_){} paintLooks(); draw(); });
+  // ---- the slideshow of looks ----
+  const car = $("#car"), figs = [...car.querySelectorAll("figure")], NAMES = { ribbon:"Ribbon", classic:"Classic", bright:"Bright" };
+  function drawAll(){
+    const sel = window.CARD_STYLE;
+    figs.forEach(f => { window.CARD_STYLE = f.dataset.s; draw(); f.querySelector("canvas").getContext("2d").drawImage(C, 0, 0); });
+    window.CARD_STYLE = sel; draw();
+  }
+  function pick(st, scroll){
+    window.CARD_STYLE = st; try{ localStorage.setItem("invite_style", st); }catch(_){}
+    paintLooks(); document.querySelectorAll("#dots i").forEach(d => d.classList.toggle("on", d.dataset.s === st));
+    $("#lookname").textContent = NAMES[st]; draw();
+    if(scroll){ const f = figs.find(x => x.dataset.s === st); car.scrollTo({ left: f.offsetLeft - car.offsetLeft - (car.clientWidth - f.clientWidth) / 2, behavior:"smooth" }); }
+  }
+  let touched = false, scrollT;
+  car.addEventListener("scroll", () => { clearTimeout(scrollT); scrollT = setTimeout(() => {
+    const mid = car.scrollLeft + car.clientWidth / 2;
+    const f = figs.reduce((a, b) => Math.abs(b.offsetLeft - car.offsetLeft + b.clientWidth / 2 - mid) < Math.abs(a.offsetLeft - car.offsetLeft + a.clientWidth / 2 - mid) ? b : a);
+    if(f.dataset.s !== window.CARD_STYLE) pick(f.dataset.s, false);
+  }, 90); }, { passive:true });
+  ["pointerdown","touchstart","wheel"].forEach(ev => car.addEventListener(ev, () => { touched = true; }, { passive:true }));
+  document.querySelectorAll("#looks button").forEach(b => b.onclick = () => { touched = true; pick(b.dataset.s, true); });
+  document.querySelectorAll("#dots i").forEach(d => d.onclick = () => { touched = true; pick(d.dataset.s, true); });
+  // slides through the looks on its own until the person touches it
+  const order = ["ribbon","classic","bright"];
+  setInterval(() => { if(touched || document.hidden || qs.get("batch") || qs.get("render")) return; pick(order[(order.indexOf(window.CARD_STYLE) + 1) % 3], true); }, 3200);
   paintLooks();
-  $("#share").onclick = share; $("#dl").onclick = download; $("#copy").onclick = copyLink;
+  $("#dl").onclick = download; $("#copy").onclick = copyLink;
   $("#moreBtn").onclick = () => { const b = $("#moreBtn"), o = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", o); $("#moreBody").hidden = !o; };
 
   // remember the inviter's name on this phone
@@ -304,13 +355,13 @@ body.render .wrap{display:block;padding:0;max-width:none}body.render canvas{bord
   // prefill from the link (used for ready-made cards)
   [["by","by"],["to","to"],["full","full"]].forEach(([k, id]) => { const v = qs.get(k); if(v) $("#"+id).value = v.slice(0, 70); });
   if(qs.get("full")){ $("#moreBtn").click(); }
-  $("#sendmsg").addEventListener("input", () => { msgEdited = true; });
-  document.querySelectorAll("#f input").forEach(el => el.addEventListener("input", () => { draw(); syncMsg(); }));
+  $("#sendmsg").addEventListener("input", e => { msgEdited = true; grow(e.target); });
+  document.querySelectorAll("#f input").forEach(el => el.addEventListener("input", () => { drawAll(); syncMsg(); }));
 
   fromSite();
-  const go = async () => { fromSite(); if(qs.get("batch") && !qs.get("render")) await batch(); else { draw(); syncMsg(); } window.CARD_READY = true; };
+  const go = async () => { fromSite(); if(qs.get("batch") && !qs.get("render")) await batch(); else { drawAll(); pick(window.CARD_STYLE, true); syncMsg(); } window.CARD_READY = true; };
   (document.fonts ? document.fonts.load("400 40px Anton").then(() => Promise.all(["500 20px Jakarta","700 20px Jakarta","800 20px Jakarta","500 20px DMMono","400 20px Kalam"].map(f => document.fonts.load(f)))) : Promise.resolve()).then(go, go);
-  if(window.SITE_READY) window.SITE_READY.then(() => { fromSite(); if(!qs.get("batch")){ draw(); syncMsg(); } });
+  if(window.SITE_READY) window.SITE_READY.then(() => { fromSite(); if(!qs.get("batch")){ drawAll(); syncMsg(); } });
 })();
 </script>
 </body>
