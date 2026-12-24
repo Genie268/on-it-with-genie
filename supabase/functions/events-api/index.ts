@@ -396,10 +396,11 @@ async function deliver(e: Ev, row: any, seats = 0, seatMode = "onsite", giftFrom
     ? `Your scary thing: ${goal}${row.scary_proof ? `\nDone when: ${row.scary_proof}` : ""}${row.scary_by ? `, by ${row.scary_by}` : ""}.\nBring it to the room. We'll plan your first scary move together.`
     : "Bring the one goal you keep pushing to next week.";
   const guestLine = guestNames.length ? `\n\nYou also got ${guestNames.length > 1 ? "tickets" : "a ticket"} for ${guestNames.join(", ")}. ${guestNames.length > 1 ? "Their passes have" : "Their pass has"} gone to their own email.` : "";
+  const cardLine = row.invite_code ? `\n\nComing with a friend? Make them a personal invite card: ${SITE}/invite?${new URLSearchParams({ by: first(name), ref: row.invite_code }).toString()}` : "";
   const sponsLine = (seats ? `\n\nYou also paid for ${seats} ${seatMode === "online" ? "online " : ""}seat${seats > 1 ? "s" : ""} for ${seats > 1 ? `${seats} people` : "someone"} who couldn't afford it. I'll pick them myself. Thank you.` : "") + guestLine;
   if (online) {
     await sendEmail(email, `You're in (online): ${e.title}, ${e.when.split(",")[0]}`,
-      `Hi ${first(name)},\n\n${giftFrom ? `${giftFrom} got you a ticket. ` : ""}You're in. You're joining online.\n\n${e.title} · Session ${e.session}\n${topic}${e.when.split(",").slice(0, 2).join(",")}, ${e.onlineTime} (online)\n\nTicket: ${row.pass_code}${giftFrom ? ` · Paid for by ${first(giftFrom)}` : paid ? ` · Paid ₦${row.amount.toLocaleString("en-NG")}` : ""}\n${e.onlineLink ? `Join here: ${e.onlineLink}\nUse the email you bought your ticket with, so you get straight in.` : "Your join link comes to this email the day before."}\n\n${goalLine}${sponsLine}\n\nGenie`,
+      `Hi ${first(name)},\n\n${giftFrom ? `${giftFrom} got you a ticket. ` : ""}You're in. You're joining online.\n\n${e.title} · Session ${e.session}\n${topic}${e.when.split(",").slice(0, 2).join(",")}, ${e.onlineTime} (online)\n\nTicket: ${row.pass_code}${giftFrom ? ` · Paid for by ${first(giftFrom)}` : paid ? ` · Paid ₦${row.amount.toLocaleString("en-NG")}` : ""}\n${e.onlineLink ? `Join here: ${e.onlineLink}\nUse the email you bought your ticket with, so you get straight in.` : "Your join link comes to this email the day before."}\n\n${goalLine}${sponsLine}${cardLine}\n\nGenie`,
       ics({ ...e, start: e.onlineStart, end: e.onlineEnd, venue: "Online", address: e.onlineLink || "Link by email" }, row.pass_code));
   } else {
     let pdf: { filename: string; content: string }[] = [];
@@ -407,7 +408,7 @@ async function deliver(e: Ev, row: any, seats = 0, seatMode = "onsite", giftFrom
     const money = giftFrom ? `${first(giftFrom)} paid for your seat.` : row.sponsored ? "Someone paid for your seat so you could be in the room. Make it count." : paid ? `Paid: ₦${row.amount.toLocaleString("en-NG")}.` : "Entry is free.";
     const freeIt = paid ? "Can't come any more? Reply to this email and tell me." : `Can't come any more? Free your seat so someone on the waitlist can come: ${SITE}/events?release=${row.release_token}`;
     await sendEmail(email, `Your pass: ${e.title}, ${e.when.split(",")[0]}`,
-      `Hi ${first(name)},\n\n${giftFrom ? `${giftFrom} got you a ticket. ` : ""}You're in. Here's your pass.\n\n${e.title} · Session ${e.session}\n${topic}${fmtWhen(e)}\n\nPass code: ${row.pass_code}\nYour pass is attached. Save it to your phone and show it at the door.\n\n${goalLine} ${money}${sponsLine}\n\n${freeIt}\n\nGenie`,
+      `Hi ${first(name)},\n\n${giftFrom ? `${giftFrom} got you a ticket. ` : ""}You're in. Here's your pass.\n\n${e.title} · Session ${e.session}\n${topic}${fmtWhen(e)}\n\nPass code: ${row.pass_code}\nYour pass is attached. Save it to your phone and show it at the door.\n\n${goalLine} ${money}${sponsLine}${cardLine}\n\n${freeIt}\n\nGenie`,
       ics(e, row.pass_code), {}, pdf);
   }
   const to = await notifyEmail(), count = await taken(row.event);
