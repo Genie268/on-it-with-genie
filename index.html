@@ -441,6 +441,8 @@ p{margin:0}
 .ev-left{margin:-6px 0 12px;font-weight:700;color:#D7401C;font-size:14px}
 /* the ticket panel: warm sand so it stands apart from the page, white where people type or choose */
 #ev-panel{background:#F3ECE1;border-color:#E6DCCB}
+.ev-findq{margin:10px 2px 0;font-size:14px;color:inherit;opacity:.85}.ev-findq .ev-link{font-weight:700}
+#ev-panel .err{color:#B3261E;font-size:14px;margin:4px 0 10px}
 #ev-panel>h3{display:flex;align-items:center;gap:10px}
 #ev-panel>h3::before{content:"";width:6px;height:22px;border-radius:3px;background:#D7401C;flex:none}
 #ev-panel .ev-facts li{background:#FFFDF9;border:1px solid #EADFCE}
@@ -959,7 +961,38 @@ function evQuickHTML(e){
   if(!e || !e.short) return "";
   const from = e.priceOn ? (e.priceOff && e.priceOff < e.priceOn ? `From ${naira(e.priceOff)}` : naira(e.priceOn)) : "Free";
   return `<div class="ev-quick"><p><b>${from}</b>${esc(e.short)}, ${esc((e.startTime || "").replace(":00",""))}<br>${esc(e.place || "Abuja")}${e.priceOff ? " + online" : ""}</p>
-    <button type="button" class="btn btn-ink" onclick="document.getElementById('ev-panel').scrollIntoView({behavior:'smooth',block:'start'})">${e.open === false ? "Get on the list" : "Get your ticket"}</button></div>`;
+    <button type="button" class="btn btn-ink" onclick="document.getElementById('ev-panel').scrollIntoView({behavior:'smooth',block:'start'})">${e.open === false ? "Get on the list" : "Get your ticket"}</button></div>
+    <p class="ev-findq">Already got a ticket? <button type="button" class="ev-link" onclick="evFind()">Find it here</button></p>`;
+}
+/* someone who paid but can't find their email: look the ticket up by email + phone */
+function evFind(){
+  const el = $("#ev-panel"); if(!el) return;
+  el.innerHTML = `<h3>Find your ticket</h3>
+    <p class="note" style="text-align:left;margin:0 0 14px">Use the email and phone number you paid with.</p>
+    <form id="ev-findf" novalidate>
+      <div class="field"><label for="fd-email">Email</label><input id="fd-email" type="email" autocomplete="email" inputmode="email" required></div>
+      <div class="field"><label for="fd-phone">Phone number</label><input id="fd-phone" type="tel" autocomplete="tel" inputmode="tel" required></div>
+      <p class="err" id="fd-err" hidden></p>
+      <button class="btn btn-ink btn-block" type="submit" id="fd-go">Find my ticket</button>
+    </form>
+    <p class="note" style="margin-top:12px"><button type="button" class="ev-link" id="fd-back">Back to tickets</button></p>`;
+  el.scrollIntoView({ behavior:"smooth", block:"start" });
+  $("#fd-back").onclick = () => startEvent();
+  $("#ev-findf").onsubmit = async ev => {
+    ev.preventDefault();
+    const err = $("#fd-err"), go = $("#fd-go"); err.hidden = true;
+    const email = $("#fd-email").value.trim(), phone = $("#fd-phone").value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || phone.replace(/\D/g,"").length < 4){ err.textContent = "Check your email and phone number."; err.hidden = false; return; }
+    go.disabled = true; go.textContent = "Looking...";
+    let r = null;
+    try{ r = await fetch(`${SB}/rest/v1/rpc/find_pass`, { method:"POST", headers:{ apikey:ANON, Authorization:"Bearer "+ANON, "Content-Type":"application/json" }, body: JSON.stringify({ p_event: CONFIG.event.code, p_email: email, p_phone: phone }) }).then(x=>x.json()); }catch(_){}
+    go.disabled = false; go.textContent = "Find my ticket";
+    if(r && r.ok && r.pass){ evSave(r.pass); evPass(el, r.pass, true); el.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+    const wa = evWa("Hi Genie, I paid for Forward but can't find my ticket.");
+    err.innerHTML = r && r.error === "too_many" ? "Too many tries. Wait a little and try again." :
+      `We couldn't find a ticket with those details. Try the other email or number you might have used${wa ? `, or <a href="${wa}" target="_blank" rel="noopener" style="text-decoration:underline">message Genie on WhatsApp</a>` : ""}.`;
+    err.hidden = false;
+  };
 }
 /* event blurb from Admin: one line = a paragraph; several lines = first line as a label, the rest as a list */
 function evBlurb(b){
@@ -2299,14 +2332,15 @@ function evPass(el, p, again){
       <span class="ev-badge" id="ev-badge" hidden></span>
       <div class="ev-pass-grid">
         <div><small>Date</small><b>${e.short}</b></div>
-        <div><small>Time</small><b>${esc(e.startTime || "11:00am")}</b></div>
+        <div><small>Time</small><b>${esc(p.mode==="online" && e.onlineTime ? e.onlineTime.range.split(" to ")[0] : (e.startTime || "11:00am"))}</b></div>
         <div><small>${p.mode==="online"?"Joining":"Venue"}</small><b id="ev-venue">${p.mode==="online" ? "Online" : esc((p.venue && p.venue.short) || e.place || "Abuja")}</b></div>
       </div>
       <div class="ev-pass-cut"></div>
       <div class="ev-pass-code"><small>Pass code</small><b>${esc(p.code)}</b></div>
-      <p class="ev-pass-note">${p.mode==="online" ? "Your join link comes by email. Bring one goal." : "Show this at the door. Bring one goal."}</p>
+      <p class="ev-pass-note">${p.mode==="online" ? (p.join ? "Join with the email you paid with. Bring one goal." : "Your join link comes by email. Bring one goal.") : "Show this at the door. Bring one goal."}</p>
     </div>
-    <p class="note" style="margin:12px 0 10px">${again ? "You already have a pass. " : ""}A copy is in your email.</p>
+    ${p.mode==="online" && p.join ? `<a class="btn btn-ink btn-block" href="${esc(p.join)}" target="_blank" rel="noopener" style="margin-top:12px">Join the session${e.onlineTime ? " · " + esc(e.onlineTime.range.split(" to ")[0]) : ""}</a>` : ""}
+    <p class="note" style="margin:12px 0 10px">${again ? "You already have a pass. " : ""}A copy is in your email. Can't see it? Check your Updates or Promotions tab.</p>
     ${p.goal ? "" : `<div class="ev-goal" id="ev-goal-box"><small>Last step</small><h4>Lock in your scary thing</h4><p>This is what you'll work on in the room. It takes a minute, and you can share it when you're done.</p><div id="ev-goal"></div></div>`}
     <button class="btn btn-ink btn-block" type="button" id="ev-save" style="margin-bottom:8px"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Save pass to phone</button>
     <div class="ev-actions">
