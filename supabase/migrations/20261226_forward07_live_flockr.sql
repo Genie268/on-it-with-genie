@@ -126,7 +126,8 @@ begin
     c := upper(regexp_replace(f -> 'pass' ->> 'code', '[^A-Za-z0-9]', '', 'g'));
   end if;
   if length(c) >= 4 then
-    select id into r from event_registrations where event = s.event and status = 'confirmed' and released_at is null
+    -- passes for event 'practice' open the practice copy only, never the real session
+    select id into r from event_registrations where (event = s.event or (p_slug = 'practice' and event = 'practice')) and status = 'confirmed' and released_at is null
       and (upper(regexp_replace(pass_code, '[^A-Za-z0-9]', '', 'g')) = c or upper(split_part(pass_code, '-', 2)) = c) limit 1;
   end if;
   if r is null then insert into live_fails(ip) values (v_ip); return json_build_object('ok', false, 'error', 'not_found'); end if;
