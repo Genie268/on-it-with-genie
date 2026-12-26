@@ -256,23 +256,35 @@
     },
     {
       "source": "/live",
-      "destination": "/card.html"
+      "destination": "/live.html"
     },
     {
       "source": "/live/remote",
-      "destination": "/card-remote.html"
+      "destination": "/live-remote.html"
     },
     {
       "source": "/live/screen",
-      "destination": "/card-screen.html"
+      "destination": "/live-screen.html"
+    },
+    {
+      "source": "/flockr-app/:token",
+      "destination": "https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/flockr-api?manifest=:token"
+    },
+    {
+      "source": "/flockr/FWG06",
+      "destination": "/squad.html"
+    },
+    {
+      "source": "/flockr/FWG06/(.*)",
+      "destination": "/squad.html"
     },
     {
       "source": "/flockr",
-      "destination": "/squad.html"
+      "destination": "/flockr.html"
     },
     {
       "source": "/flockr/(.*)",
-      "destination": "/squad.html"
+      "destination": "/flockr.html"
     },
     {
       "source": "/squad",

@@ -147,7 +147,7 @@ async function bkLoad(){
   catch(e){ const c=el("admin-content"); if(c && adminCurrentTab==="bookings") c.innerHTML = `<div class="bk-empty">Couldn't load bookings: ${bkEsc(e.message)}<br><br><button class="bk-btn" onclick="BK.data=null;adminTab('bookings')">Try again</button></div>`; }
   BK.loading = false;
 }
-async function bkRefresh(){ SPK.data = null; await bkLoad(); bkRender(); }
+async function bkRefresh(){ SPK.data = null; if(typeof FLK!=="undefined") FLK.d = null; await bkLoad(); bkRender(); }
 
 function bkRender(){
   const c = el("admin-content"); if(!c || adminCurrentTab!=="bookings" || !BK.data) return;
@@ -155,8 +155,8 @@ function bkRender(){
   const d = BK.data, now = Date.parse(d.now);
   const upcoming = d.bookings.filter(b=>b.status==="confirmed" && Date.parse(b.ends_at) > now);
   const optedIn = d.contacts.filter(x=>x.opted_in).length;
-  const tabs = [["calls","Calls"],["event","Event"],["squads","Squads"],["videos","Videos"],["mentorship","Mentorship"],["test","Comm test"],["speaking","Speaking"],["lists","Waitlists & emails"],["hours","Switches & hours"]];
-  const body = { calls:bkCalls, event:bkEvent, squads:bkSquads, videos:bkVideos, mentorship:bkMentorship, test:bkTest, speaking:bkSpeaking, lists:bkLists, hours:bkHours }[BK.view](d, now);
+  const tabs = [["calls","Calls"],["event","Event"],["flockr","Flockr"],["squads","Session 06 group"],["videos","Videos"],["mentorship","Mentorship"],["test","Comm test"],["speaking","Speaking"],["lists","Waitlists & emails"],["hours","Switches & hours"]];
+  const body = { calls:bkCalls, event:bkEvent, flockr:bkFlockr, squads:bkSquads, videos:bkVideos, mentorship:bkMentorship, test:bkTest, speaking:bkSpeaking, lists:bkLists, hours:bkHours }[BK.view](d, now);
   c.innerHTML = `<div class="bk">
     <div class="bk-stats">
       <div class="bk-stat"><b>${upcoming.filter(b=>b.service==="free_call").length}</b><span>Clarity calls coming</span></div>

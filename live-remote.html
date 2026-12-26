@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17140F">
+<meta name="robots" content="noindex">
+<title>Forward Remote</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23D2402F'/%3E%3Cpath d='M24 18l18 14-18 14z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#17140F;--panel:#221E18;--edge:#3A342B;--text:#F5EFE3;--soft:#A79E8E;--red:#E2513F;--green:#3DBE7A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:14px 16px calc(150px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column;gap:12px}
+h1,h2{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tag{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.stats{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:800;color:var(--soft)}
+.live{display:flex;align-items:center;gap:7px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.live.bad i{background:var(--red)}
+.ppl b{color:var(--text)}
+.tabs{display:flex;background:var(--panel);border-radius:12px;padding:4px}
+.tabs button{flex:1;background:none;border:0;color:var(--soft);font:inherit;font-weight:800;padding:10px;border-radius:9px;cursor:pointer}
+.tabs button.on{background:var(--text);color:var(--bg)}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:18px}
+.now small{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--red);text-transform:uppercase}
+.now h1{font-size:clamp(24px,7vw,32px);font-weight:900;line-height:1.05;margin:8px 0 6px}
+.now .ref{margin-top:8px;font-size:13px;font-weight:700;color:var(--soft)}
+.script{background:#FFFDF8;color:#0F0F10;border-radius:20px;padding:8px 18px 12px}
+.script.empty{padding:18px;color:#8C8375;font-size:15px}
+.beat{padding:14px 0;border-top:1px solid #ECE4D6}
+.beat:first-child{border-top:0}
+.beat .lab{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.16em;border-radius:6px;padding:3px 7px;margin-bottom:7px}
+.beat.say .lab{background:#D7401C;color:#fff}
+.beat.say p{margin:0;font-size:20px;line-height:1.45;font-weight:700;color:#0F0F10}
+.beat.read{background:#EEF1F8;border-radius:14px;padding:14px;margin:6px 0;border-top:0}
+.beat.read + .beat{border-top:0}
+.beat.read .lab{background:#0F0F10;color:#fff}
+.beat.read .ref{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#0F0F10;margin:0 0 4px}
+.beat.read p{margin:0;font-size:20px;line-height:1.45;font-weight:600;color:#0F0F10}
+.beat.do{display:flex;gap:10px;align-items:baseline}
+.beat.do .lab{flex:none;background:none;color:#9A9080;border:1px solid #D9D0C0;margin:0}
+.beat.do p{margin:0;font-size:14.5px;line-height:1.45;font-weight:600;color:#8C8375}
+.beat.next{background:#FCEDEA;border-radius:14px;padding:14px;margin:6px 0;border:1.5px dashed #D7401C}
+.beat.next .lab{background:#fff;color:#D7401C;border:1px solid #D7401C}
+.beat.next p{margin:0;font-size:20px;line-height:1.45;font-weight:700;color:#0F0F10}
+.beat.next + .beat{border-top:0}
+#run > .legend,#run > .script,#run > .upnext{order:2}
+#run > #extra{order:3}
+#run > #extra.top{order:1}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;font-weight:700;color:var(--soft)}
+.legend b{font-size:10px;letter-spacing:.14em;padding:2px 6px;border-radius:5px;margin-right:5px}
+.legend .s{background:#D7401C;color:#fff}.legend .r{background:#EEF1F8;color:#0F0F10}.legend .n{border:1px dashed #D7401C;color:#E2513F}.legend .d{border:1px solid #5A5246;color:#A79E8E}
+.upnext{font-size:13px;color:var(--soft);font-weight:700}
+.upnext b{color:var(--text)}
+.bars{display:grid;gap:8px;margin-top:4px}
+.barrow{position:relative;background:#1B1813;border:1px solid var(--edge);border-radius:11px;padding:11px 12px;display:flex;justify-content:space-between;font-weight:700;font-size:15px;overflow:hidden}
+.barrow i{position:absolute;left:0;top:0;bottom:0;background:rgba(226,81,63,.32);transition:width .6s}
+.barrow span{position:relative}
+.timerbox{display:flex;align-items:center;gap:12px}
+.timerbox .t{font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:40px;min-width:76px}
+.dock{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 22%);padding:24px 16px calc(14px + env(safe-area-inset-bottom))}
+.ctrl{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 2.2fr;gap:10px}
+.btn{appearance:none;border:0;font:inherit;font-weight:800;font-size:16px;border-radius:16px;padding:16px;cursor:pointer;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn.next{background:var(--red);color:#fff;font-size:19px;padding:22px 14px}
+.btn.prev{background:var(--panel);color:var(--text);border:1px solid var(--edge)}
+.btn.sm{font-size:14px;padding:11px 14px;border-radius:12px}
+.btn.line{background:none;border:1px solid var(--edge);color:var(--text)}
+.btn.go{background:var(--text);color:var(--bg)}
+.btn[disabled]{opacity:.3;pointer-events:none}
+.chips{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px}
+.chips button{flex:1 0 32px;background:var(--panel);border:1px solid var(--edge);color:var(--soft);font:inherit;font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:15px;padding:11px 0;border-radius:11px;cursor:pointer}
+.chips button.done{color:var(--text)}
+.chips button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.toggle b{display:block;font-size:15px}
+.toggle span{font-size:13px;color:var(--soft)}
+.sw{position:relative;width:52px;height:30px;flex:none;margin:0!important}
+.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:#3A342B;border-radius:30px;transition:.2s;cursor:pointer}
+.sw i:before{content:'';position:absolute;width:24px;height:24px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--green)}
+.sw input:checked+i:before{transform:translateX(22px)}
+.links{display:grid;gap:10px}
+.link{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+.link code{color:var(--soft);font-size:12.5px}
+label{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:14px 0 6px}
+input[type=text],input[type=password],textarea{width:100%;font:inherit;font-size:15px;color:var(--text);background:#1B1813;border:1px solid var(--edge);border-radius:11px;padding:11px 12px;outline:none;resize:vertical}
+input:focus,textarea:focus{border-color:var(--soft)}
+.stepedit{border-top:1px solid var(--edge);margin-top:18px;padding-top:4px}
+.stepedit h2{font-size:18px;margin-top:12px}
+.stepedit h2 em{font-style:normal;font-family:Manrope,system-ui,sans-serif;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--red);margin-left:8px;text-transform:uppercase}
+.msg{font-size:13px;font-weight:700;min-height:18px}
+.msg.ok{color:var(--green)} .msg.err{color:var(--red)}
+.pin h1{font-size:34px;font-weight:900;margin-bottom:6px}
+.pin p{color:var(--soft);margin:0 0 16px}
+.pin input{font-size:28px;letter-spacing:.3em;text-align:center}
+.note{font-size:12.5px;color:var(--soft);margin-top:6px}
+.hide{display:none!important}
+#extra.top{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="tag" id="evName">Forward Remote</div>
+    <div class="stats"><span class="ppl hide" id="ppl"><b>0</b> phones</span><span class="live" id="live"><i></i><span>Live</span></span></div>
+  </div>
+
+  <div class="panel pin" id="pinView">
+    <h1>Remote</h1>
+    <p>Enter your PIN to control the cards.</p>
+    <input type="password" inputmode="numeric" id="pin" maxlength="12" autocomplete="off">
+    <div class="msg err" id="pinMsg"></div>
+    <button class="btn next" style="width:100%;margin-top:6px" id="pinGo">Unlock</button>
+  </div>
+
+  <div id="app" class="hide" style="display:flex;flex-direction:column;gap:12px">
+    <div class="tabs"><button class="on" data-t="run">Run</button><button data-t="online">Online</button><button data-t="edit">Edit</button><button data-t="more">More</button></div>
+
+    <section id="run" style="display:flex;flex-direction:column;gap:12px">
+      <div class="chips" id="chips"></div>
+      <div class="panel now" id="now"></div>
+      <div class="legend"><span><b class="s">SAY</b>out loud</span><span><b class="r">READ</b>quote or verse</span><span><b class="n">NEXT</b>bridge, then tap</span><span><b class="d">DO</b>just for you</span></div>
+      <div class="script" id="script"></div>
+      <div class="panel hide" id="extra"></div>
+      <div class="upnext" id="upnext"></div>
+    </section>
+
+    <section id="online" class="hide" style="display:flex;flex-direction:column;gap:12px">
+      <div class="panel"><b id="onCount" style="font-size:20px">Online people</b><p class="note">Online ticket holders who have entered their pass code.</p></div>
+      <div class="panel">
+        <label style="margin-top:0">YouTube link</label><input type="text" id="yv" placeholder="Paste the link of your unlisted live video" autocomplete="off">
+        <div class="toggle" style="margin-top:16px"><div><b>Show the video</b><span>Turns on at the top of every online phone.</span></div><label class="sw"><input type="checkbox" id="yon"><i></i></label></div>
+        <label style="margin-top:18px">Hold online slides back by <span id="ydl">5</span> seconds</label><input type="range" id="yd" min="0" max="40" step="1" style="width:100%">
+        <p class="note">The video reaches online people a few seconds late. Watch it on a phone while you press Next. If the slide changes before you do, raise this.</p>
+      </div>
+      <div class="panel">
+        <div class="toggle"><div><b>Send them to Google Meet</b><span>Backup. Shows a button to open Meet.</span></div><label class="sw"><input type="checkbox" id="mon"><i></i></label></div>
+        <label>Meet link</label><input type="text" id="ml" autocomplete="off">
+      </div>
+      <div class="msg" id="onMsg"></div>
+      <button class="btn next" id="onSave" style="width:100%">Save</button>
+    </section>
+
+    <section id="more" class="hide" style="display:flex;flex-direction:column;gap:12px">
+      <div class="panel toggle">
+        <div><b>Open all cards</b><span>Backup if the remote stops working. Everyone moves at their own pace.</span></div>
+        <label class="sw"><input type="checkbox" id="free"><i></i></label>
+      </div>
+      <div class="panel links">
+        <div class="link"><div><b>Audience link</b><br><code id="aLink"></code></div><button class="btn sm line" data-copy="a">Copy</button></div>
+        <div class="link"><div><b>Big screen</b><br><code id="sLink"></code></div><button class="btn sm line" data-copy="s">Copy</button></div>
+      </div>
+      <div class="panel" id="hostPanel">
+        <b>Your profile in the room</b>
+        <p class="note" style="margin:6px 0 12px">You show at the top of everyone's list as their speaker. Add a photo so they recognise you.</p>
+        <div style="display:flex;gap:12px;align-items:center">
+          <label style="margin:0;cursor:pointer"><span id="hostPic" style="width:60px;height:60px;border-radius:50%;background:#0F0F10;display:grid;place-items:center;overflow:hidden;font-family:Archivo;font-weight:900;color:#fff;font-size:22px">G</span><input type="file" accept="image/*" id="hostPhoto" hidden></label>
+          <div style="flex:1"><input type="text" id="hostName" value="Genie" style="margin-bottom:8px"><input type="tel" id="hostPhone" placeholder="Your WhatsApp number (optional)"></div>
+        </div>
+        <button class="btn sm line" id="hostSave" style="width:100%;margin-top:10px">Save my profile</button>
+        <div class="msg" id="hostMsg"></div>
+      </div>
+      <div class="panel">
+        <b>People who picked you</b> <span class="note" id="pairStats"></span>
+        <div id="hostList" style="margin-top:10px;display:grid;gap:8px"><p class="note">Nobody yet.</p></div>
+      </div>
+      <div class="panel">
+        <b>Start fresh</b>
+        <p class="note" style="margin:6px 0 12px">Closes every card and clears the poll and phone count. People's profiles and pairs are kept so they can come back to them.</p>
+        <button class="btn sm line" id="reset" style="width:100%">Reset the room</button>
+      </div>
+    </section>
+
+    <section id="edit" class="hide">
+      <div class="panel">
+        <label>Title</label><input type="text" id="f_title">
+        <label>Event name (top of every phone)</label><input type="text" id="f_host">
+        <label>Logo link</label><input type="text" id="f_logo" placeholder="/card-assets/logo.png">
+        <p class="note">Shows at the top of every phone and on the lock screen. Leave empty to show the name instead.</p>
+        <label>Welcome note</label><textarea id="f_intro" rows="2"></textarea>
+        <label>Your script for the welcome screen</label><textarea id="f_intro_notes" rows="5"></textarea>
+        <p class="note">Notes format: start each paragraph with SAY: (you read it out), READ: (reference on the first line, verse below), NEXT: (your bridge line before tapping) or DO: (a note just for you). Leave a blank line between paragraphs. In a poll script, {top1} and {top2} fill in with the live top answers. In questions, {name} becomes each person&rsquo;s first name.</p>
+        <div id="f_steps"></div>
+        <div class="stepedit">
+          <h2>Their plan at the end</h2>
+          <label>Lock screen quote: who said it</label><input type="text" id="f_wall_ref">
+          <label>Lock screen quote</label><textarea id="f_wall_verse" rows="2"></textarea>
+          <label>Your script for the reveal</label><textarea id="f_reveal_notes" rows="5"></textarea>
+        </div>
+        <div class="stepedit">
+          <h2>Wording on the phones<em>optional</em></h2>
+          <p class="note">Leave any box empty to keep the default.</p>
+          <label>Card name on their final card</label><input type="text" id="o_card_name" placeholder="GOAL CARD">
+          <label>Small tag beside it</label><input type="text" id="o_card_tag" placeholder="SMART + 1">
+          <label>Label above their crossed-out answer</label><input type="text" id="o_worry_label" placeholder="What I was worried about">
+          <label>Line before their goal</label><input type="text" id="o_instead_label" placeholder="Instead, I want to">
+          <label>Lock screen heading</label><input type="text" id="o_wall_title" placeholder="MY SMART + 1 GOAL">
+          <label>Lock screen colours (background, accent)</label>
+          <div style="display:flex;gap:8px"><input type="text" id="o_wall_bg" placeholder="#111B3D"><input type="text" id="o_wall_accent" placeholder="#E2513F"></div>
+          <label>Tag after verse references</label><input type="text" id="o_verse_tag" placeholder="leave empty for none">
+          <label>WhatsApp message to their person</label><textarea id="o_wa_template" rows="5" placeholder="{to} = their person's name, {lines} = their answers"></textarea>
+          <p class="note">{to} becomes their person's first name, {lines} becomes their answers.</p>
+          <label>What online people see before the video starts</label><input type="text" id="o_online_note" placeholder="You're in. The video shows here when we go live.">
+          <label>Big screen: line above the QR code</label><input type="text" id="o_screen_kick" placeholder="Get your Goal Card">
+          <label>Big screen at the end (small line, headline, sub line)</label>
+          <input type="text" id="o_reveal_kick" placeholder="SMART + 1" style="margin-bottom:8px"><input type="text" id="o_reveal_h" style="margin-bottom:8px"><input type="text" id="o_reveal_p">
+          <label>Who is in the room (helps the follow-up questions)</label><input type="text" id="o_ai_context" placeholder="e.g. an adult planning 2027">
+        </div>
+        <div class="stepedit">
+          <h2>Change PIN</h2>
+          <label>New PIN (leave empty to keep)</label><input type="text" inputmode="numeric" id="f_newpin" maxlength="12">
+        </div>
+        <div class="msg" id="saveMsg" style="margin-top:14px"></div>
+        <button class="btn next" style="width:100%;margin-top:8px" id="save">Save changes</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="dock hide" id="dock">
+  <div class="ctrl">
+    <button class="btn prev" id="prev">Back</button>
+    <button class="btn next" id="next">Open card 1</button>
+  </div>
+</div>
+
+<script>
+const SB_URL = 'https://vbafqulhbskaswkyjjdn.supabase.co';
+const SB_KEY = 'sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
+const SLUG = (new URLSearchParams(location.search).get('e') || 'live').toLowerCase();
+const PK = 'goalcard-pin:' + SLUG;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seq = 0; /* a refresh that started before a press must never undo it */
+let ev = null, st = {}, pin = '', busy = false, timerEnd = null, tick = null, tab = 'run';
+
+const qs = SLUG === 'live' ? '' : '?e=' + SLUG;
+const aURL = location.origin + '/live' + qs, sURL = location.origin + '/live/screen' + qs;
+$('#aLink').textContent = aURL.replace(/^https?:\/\//,''); $('#sLink').textContent = sURL.replace(/^https?:\/\//,'');
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  try{ await navigator.clipboard.writeText(b.dataset.copy==='a'?aURL:sURL); b.textContent='Copied'; setTimeout(()=>b.textContent='Copy',1200) }catch(e){}
+});
+
+async function getEv(){
+  const r = await fetch(`${SB_URL}/rest/v1/goalcard_events?slug=eq.${SLUG}&select=*`, {headers:{apikey:SB_KEY}, cache:'no-store'});
+  if(!r.ok) throw new Error('load'); return (await r.json())[0];
+}
+async function rpc(fn, body){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:'POST', headers:{apikey:SB_KEY,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const t = await r.text(); let j = null; try{ j = t ? JSON.parse(t) : null }catch(e){}
+  if(!r.ok) throw new Error((j && j.message) || 'Failed');
+  return j;
+}
+function setLive(ok){ $('#live').classList.toggle('bad', !ok); $('#live span').textContent = ok ? 'Live' : 'Reconnecting'; }
+const N = () => ev.steps.length, REVEAL = () => N() + 1;
+
+async function setStep(step, free){
+  if(busy) return; busy = true; seq++;
+  try{
+    ev = await rpc('goalcard_set_step', {p_slug:SLUG, p_pin:pin, p_step:step, p_free: free ?? null});
+    timerEnd = null; st.counts = {};
+    setLive(true); draw(); refresh();
+    try{ navigator.vibrate && navigator.vibrate(30) }catch(e){}
+  }catch(e){ setLive(false); if(/PIN/.test(e.message)) logout(); }
+  busy = false;
+}
+
+/* ---------- online stream ---------- */
+function ytId(v){ v = String(v||'').trim(); if(!v) return ''; const m = v.match(/(?:youtu\.be\/|\/live\/|\/embed\/|\/shorts\/|\/video\/|[?&]v=)([A-Za-z0-9_-]{11})/); return m ? m[1] : /^[A-Za-z0-9_-]{11}$/.test(v) ? v : null; }
+async function loadOnline(fill){
+  try{ const o = await rpc('live_stream_get', {p_slug:SLUG, p_pin:pin}); if(!o) return;
+    $('#onCount').textContent = `${o.online_in} of ${o.online_total} online people are in`;
+    if(fill){ $('#yv').value = o.video_id ? 'https://youtu.be/' + o.video_id : ''; $('#yon').checked = o.video_on; $('#yd').value = o.delay_s; $('#ydl').textContent = o.delay_s; $('#mon').checked = o.meet_on; $('#ml').value = o.meet_link || ''; }
+  }catch(e){}
+}
+$('#yd').oninput = e => { $('#ydl').textContent = e.target.value; };
+async function saveOnline(){
+  const m = $('#onMsg'), id = ytId($('#yv').value); m.className = 'msg err';
+  if(id === null){ m.textContent = "That doesn't look like a YouTube link."; return false; }
+  if($('#yon').checked && !id){ m.textContent = 'Paste the YouTube link first.'; $('#yon').checked = false; return false; }
+  if($('#mon').checked && !$('#ml').value.trim()){ m.textContent = 'Add the Meet link first.'; $('#mon').checked = false; return false; }
+  m.className = 'msg'; m.textContent = 'Saving...';
+  try{ await rpc('live_stream_save', {p_slug:SLUG, p_pin:pin, p_video_id:id, p_video_on:$('#yon').checked, p_meet_link:$('#ml').value.trim(), p_meet_on:$('#mon').checked, p_delay:+$('#yd').value});
+    m.className = 'msg ok'; m.textContent = 'Saved. Online phones update in a few seconds.'; loadOnline(false); }catch(e){ m.className = 'msg err'; m.textContent = e.message; }
+}
+$('#onSave').onclick = saveOnline; $('#yon').onchange = saveOnline; $('#mon').onchange = saveOnline;
+setInterval(() => { if(tab === 'online' && pin && !document.hidden) loadOnline(false); }, 6000);
+
+function stepInfo(i){
+  if(i===0) return {k:'Welcome screen is showing', h:'People scan and type their first name', notes:ev.intro_notes};
+  if(i>=REVEAL()) return {k:'Their card is open', h:'Save it, send it, open Flockr', notes:ev.reveal_notes, r:ev.wall_ref};
+  const s = ev.steps[i-1];
+  const kind = s.letter ? `${s.letter} · ${s.word}` : s.type==='poll' ? 'Poll' : s.type==='pair' ? 'Pair moment' : s.type==='talk' ? 'Slide' : 'Card';
+  return {k:`${kind}  ·  card ${i} of ${N()}`, h:(s.q0||s.q).replace(/\{name\},?\s*/g,'').replace(/,\s*\{name\}/g,'').replace(/^./,c=>c.toUpperCase()), notes:s.notes, r:s.ref ? `${s.ref}: ${s.verse}` : '', s};
+}
+
+function topAnswers(){
+  const i = ev.current_step, s = i>=1 && i<=N() ? ev.steps[i-1] : null;
+  if(!s || s.type!=='poll') return ['[top answer]','[second answer]'];
+  const c = st.counts || {};
+  const r = (s.options||[]).map((o,k)=>({o, n:+(c[k]||0)})).sort((a,b)=>b.n-a.n);
+  const nm = x => x && x.n ? x.o.toLowerCase() : null;
+  return [nm(r[0]) || '[top answer]', nm(r[1]) || '[second answer]'];
+}
+function renderScript(notes){
+  const box = $('#script');
+  if(!notes || !notes.trim()){ box.className='script empty'; box.textContent='No script for this card yet. Add one in Edit.'; return; }
+  box.className = 'script';
+  const [t1,t2] = topAnswers();
+  const paras = notes.replace(/\{top1\}/g,t1).replace(/\{top2\}/g,t2).split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+  box.innerHTML = paras.map(p => {
+    const m = p.match(/^(SAY|DO|READ|NEXT)\s*:\s*/i); const kind = m ? m[1].toLowerCase() : 'do';
+    let body = m ? p.slice(m[0].length) : p;
+    if(kind==='read'){
+      const lines = body.split('\n'); const ref = lines.shift();
+      return `<div class="beat read"><span class="lab">READ</span><div class="ref">${esc(ref)}</div><p>${esc(lines.join(' '))}</p></div>`;
+    }
+    return `<div class="beat ${kind}"><span class="lab">${kind==='next'?'NEXT · SAY, THEN TAP':kind.toUpperCase()}</span><p>${esc(body)}</p></div>`;
+  }).join('');
+}
+
+function draw(){
+  if(!ev) return;
+  $('#evName').textContent = ev.host || ev.title;
+  const i = ev.current_step, t = stepInfo(i);
+  $('#now').innerHTML = `<small>${esc(t.k)}</small><h1>${esc(t.h)}</h1>`;
+  renderScript(t.notes);
+  // up next
+  const n = i+1;
+  $('#upnext').innerHTML = n<=N() ? `Up next: <b>${esc(stepInfo(n).h)}</b>` : n===REVEAL() ? 'Up next: <b>their full card</b>' : '';
+  // controls
+  $('#prev').disabled = i<=0; $('#next').disabled = i>=REVEAL();
+  $('#next').textContent = i>=REVEAL() ? 'All open' : i===N() ? 'Show their card' : i===0 ? 'Open card 1' : `Open card ${i+1}`;
+  const labs = ['S', ...ev.steps.map((s,k)=>s.letter || String(k+1)), '✓'];
+  $('#chips').innerHTML = labs.map((l,k)=>`<button data-n="${k}" class="${k<i?'done':''} ${k===i?'on':''}">${l}</button>`).join('');
+  $('#chips').querySelectorAll('button').forEach(b => b.onclick = () => setStep(+b.dataset.n));
+  $('#free').checked = !!ev.free_mode;
+  drawExtra();
+}
+
+function drawExtra(){
+  const box = $('#extra'); const i = ev.current_step; const s = i>=1 && i<=N() ? ev.steps[i-1] : null;
+  clearInterval(tick); tick = null;
+  if(!s || (s.type!=='poll' && s.type!=='pair')){ box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  box.classList.toggle('top', s.type==='poll');
+  if(s.type==='poll'){
+    const c = st.counts || {}; const total = Object.values(c).reduce((a,b)=>a+(+b||0),0);
+    const rows = (s.options||[]).map((o,k)=>({o, n:+(c[k]||0)})).sort((a,b)=>b.n-a.n);
+    box.innerHTML = `<div class="tag" style="margin-bottom:10px">Live results · ${total} ${total===1?'vote':'votes'}</div><div class="bars">${
+      rows.map(r=>{const p = total?Math.round(r.n*100/total):0; return `<div class="barrow"><i style="width:${p}%"></i><span>${esc(r.o)}</span><span>${p}%</span></div>`}).join('')}</div>`;
+  } else {
+    const secs = s.seconds || 60;
+    box.innerHTML = `<div class="timerbox"><div class="t" id="tleft">${fmt(secs*1000)}</div>
+      <button class="btn go" id="tstart" style="flex:1">${timerEnd?'Restart':'Start'} ${secs}s timer</button>
+      <button class="btn sm line" id="tstop">Stop</button></div>`;
+    $('#tstart').onclick = async () => { try{ await rpc('goalcard_start_timer',{p_slug:SLUG,p_pin:pin,p_seconds:secs}); timerEnd = Date.now()+secs*1000; drawExtra(); }catch(e){ setLive(false); } };
+    $('#tstop').onclick = async () => { try{ await rpc('goalcard_start_timer',{p_slug:SLUG,p_pin:pin,p_seconds:0}); timerEnd = null; drawExtra(); }catch(e){} };
+    if(timerEnd){
+      const f = () => { const l = Math.max(0, timerEnd-Date.now()); const el = $('#tleft'); if(el) el.textContent = fmt(l); if(l<=0){ clearInterval(tick); tick=null; try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){} } };
+      f(); tick = setInterval(f, 250);
+    }
+  }
+}
+const fmt = ms => { const s = Math.ceil(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+
+async function refresh(){
+  const mine = seq;
+  try{
+    const s = await rpc('goalcard_state', {p_slug:SLUG});
+    setLive(true); if(!s || busy || mine !== seq) return;
+    const changed = ev && (s.updated_at !== ev.updated_at);
+    if(changed){ const e2 = await getEv(); if(busy || mine !== seq) return; ev = e2; }
+    const oldCounts = JSON.stringify(st.counts||{});
+    st = s;
+    $('#ppl').classList.toggle('hide', !s.people); $('#ppl b').textContent = s.people || 0;
+    const te = s.timer_ms != null ? Date.now() + s.timer_ms : null;
+    const timerChanged = (!!te) !== (!!timerEnd) || (te && Math.abs(te - timerEnd) > 1500);
+    if(timerChanged) timerEnd = te;
+    if(changed) draw(); else if(oldCounts !== JSON.stringify(s.counts||{}) || timerChanged){ drawExtra(); renderScript(stepInfo(ev.current_step).notes); }
+  }catch(e){ setLive(false); }
+}
+
+const KIND = {talk:'Slide', poll:'Poll', pair:'Pair moment', partner:'Pick a person', question:'Question'};
+let draft = [];
+function stepEditor(s,i){
+  const F = (l,f,v,o='') => `<label>${l}</label><input type="text" data-f="${f}" value="${esc(v)}" ${o}>`, v = s.vary, L = v && v.low || {}, H = v && v.high || {};
+  return `<div class="stepedit" data-i="${i}">
+    <details ${s._open?'open':''}><summary style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;padding:12px 0"><span><b>${i+1}. ${esc((s.q0||s.q||'New card').replace(/\{name\},?\s*/g,'').replace(/^./,c=>c.toUpperCase()))}</b><br><span class="note">${KIND[s.type]||'Question'}</span></span><span class="note">Edit</span></summary>
+    <div style="display:flex;gap:8px;margin:4px 0"><button type="button" class="btn sm line" data-mv="-1" ${i?'':'disabled'}>Move up</button><button type="button" class="btn sm line" data-mv="1" ${i<draft.length-1?'':'disabled'}>Move down</button><button type="button" class="btn sm line" data-rm="1" style="margin-left:auto;color:var(--red)">Remove</button></div>
+    ${F(s.type==='talk'?'Big words':s.type==='pair'?'Title':'Question','q',s.q)}
+    ${F(s.type==='talk'?'Line under it':'Helper line','hint',s.hint)}
+    ${s.type==='talk' ? F('Who said it (only for a quote)','by',s.by) : ''}
+    ${v ? `<p class="note" style="margin-top:14px">Phones show one of these, based on their answer to an earlier poll.</p>${F('Picked a low answer: big words','vl_q',L.q)}${F('Line under it','vl_h',L.hint)}${F('Picked a high answer: big words','vh_q',H.q)}${F('Line under it','vh_h',H.hint)}` : ''}
+    ${s.type==='question'||s.type==='partner' ? F('Example answer','ex',s.ex) : ''}
+    ${s.type==='poll' ? `<label>Options (one per line)</label><textarea data-f="options" rows="6">${esc((s.options||[]).join('\n'))}</textarea>` : ''}
+    ${s.type==='pair' ? F('Timer seconds','seconds',s.seconds||60,'inputmode="numeric"') : ''}
+    <label>Your notes</label><textarea data-f="notes" rows="5">${esc(s.notes)}</textarea></details>
+  </div>`;
+}
+function collect(){
+  document.querySelectorAll('#f_steps .stepedit').forEach(d => {
+    const o = draft[+d.dataset.i]; if(!o) return; o._open = d.querySelector('details').open;
+    d.querySelectorAll('[data-f]').forEach(f => { const v = f.value.trim(), k = f.dataset.f;
+      if(k==='options') o.options = v.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12);
+      else if(k==='seconds') o.seconds = Math.max(10, Math.min(600, parseInt(v)||60));
+      else if(/^v[lh]_/.test(k)){ const side = k[1]==='l' ? 'low' : 'high'; o.vary = {...o.vary, [side]:{...(o.vary[side]||{}), [k.endsWith('q') ? 'q' : 'hint']:v}}; }
+      else { if(k==='q' && o.q !== v && o.q0) o.q0 = v.replace(/\{name\},?\s*/g,'').replace(/^./,c=>c.toUpperCase()); o[k] = v; } });
+  });
+}
+function drawSteps(){
+  $('#f_steps').innerHTML = draft.map(stepEditor).join('') + `<div class="stepedit"><h2>Add a card</h2><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn sm line" style="flex:1" data-add="talk">Slide</button><button type="button" class="btn sm line" style="flex:1" data-add="poll">Poll</button><button type="button" class="btn sm line" style="flex:1" data-add="question">Question</button></div><p class="note">It goes in at the bottom. Open it, write it, then use Move up. Nothing changes on phones until you press Save changes.</p></div>`;
+  $('#f_steps').querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { collect(); const i = +b.closest('.stepedit').dataset.i, j = i + (+b.dataset.mv); [draft[i], draft[j]] = [draft[j], draft[i]]; drawSteps(); document.querySelector(`#f_steps [data-i="${j}"]`).scrollIntoView({block:'center'}); });
+  $('#f_steps').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const i = +b.closest('.stepedit').dataset.i; if(b.dataset.sure){ collect(); draft.splice(i,1); drawSteps(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to remove'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Remove'; }, 3000); } });
+  $('#f_steps').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { collect(); if(draft.length >= 28) return; const t = b.dataset.add; draft.push({key:'c' + Date.now().toString(36), type:t, q:'', hint:'', notes:'', ref:'', verse:'', _open:true, ...(t==='poll' ? {options:['Yes','No']} : {})}); drawSteps(); const f = document.querySelector(`#f_steps [data-i="${draft.length-1}"] [data-f="q"]`); if(f) f.focus(); });
+}
+function fillEdit(){
+  $('#f_title').value = ev.title; $('#f_host').value = ev.host; $('#f_intro').value = ev.intro; $('#f_logo').value = ev.logo_url || '';
+  $('#f_intro_notes').value = ev.intro_notes || ''; $('#f_reveal_notes').value = ev.reveal_notes || '';
+  $('#f_wall_ref').value = ev.wall_ref; $('#f_wall_verse').value = ev.wall_verse; $('#f_newpin').value = '';
+  draft = JSON.parse(JSON.stringify(ev.steps)); drawSteps();
+  const o = ev.opts || {};
+  OPT_KEYS.forEach(k => { const el = $('#o_' + k); if(el) el.value = k === 'verse_tag' && o[k] === '' ? '-' : (o[k] || ''); });
+}
+const OPT_KEYS = ['card_name','card_tag','worry_label','instead_label','wall_title','wall_bg','wall_accent','verse_tag','wa_template','online_note','screen_kick','reveal_kick','reveal_h','reveal_p','ai_context'];
+function readOpts(){
+  const o = {...(ev.opts || {})};
+  OPT_KEYS.forEach(k => { const el = $('#o_' + k); if(!el) return; const v = el.value.trim();
+    if(k === 'verse_tag' && v === '-') o[k] = ''; else if(v) o[k] = v; else delete o[k]; });
+  return o;
+}
+$('#save').onclick = async () => {
+  collect(); const steps = draft.map(({_open, ...o}) => o);
+  if(steps.some(s => !s.q)){ const m0 = $('#saveMsg'); m0.className = 'msg err'; m0.textContent = 'One of your cards has no words on it. Fill it in or remove it.'; return; }
+  const np = $('#f_newpin').value.trim();
+  const m = $('#saveMsg'); m.className='msg'; m.textContent='Saving...';
+  try{
+    ev = await rpc('goalcard_update_event', {p_slug:SLUG, p_pin:pin, p_title:$('#f_title').value.trim(), p_host:$('#f_host').value.trim(),
+      p_intro:$('#f_intro').value.trim(), p_steps:steps, p_wall_ref:$('#f_wall_ref').value.trim(), p_wall_verse:$('#f_wall_verse').value.trim(),
+      p_new_pin: np.length>=4 ? np : null, p_logo_url:$('#f_logo').value.trim(), p_intro_notes:$('#f_intro_notes').value, p_reveal_notes:$('#f_reveal_notes').value});
+    if(np.length>=4){ pin = np; try{localStorage.setItem(PK,pin)}catch(e){} }
+    ev = await rpc('goalcard_update_opts', {p_slug:SLUG, p_pin:pin, p_opts:readOpts()});
+    m.className='msg ok'; m.textContent = np && np.length<4 ? 'Saved. PIN not changed (use 4 or more digits).' : 'Saved. Phones update in a few seconds.';
+    draft = JSON.parse(JSON.stringify(ev.steps)); draw();
+  }catch(e){ m.className='msg err'; m.textContent = e.message; }
+};
+
+$('#next').onclick = () => setStep(Math.min(REVEAL(), ev.current_step + 1));
+$('#prev').onclick = () => setStep(Math.max(0, ev.current_step - 1));
+$('#free').onchange = e => setStep(ev.current_step, e.target.checked);
+$('#reset').onclick = async () => {
+  if(!confirm('Close every card and clear the poll and phone count?')) return;
+  try{ await rpc('goalcard_reset_room', {p_slug:SLUG, p_pin:pin}); ev = await getEv(); st = {}; timerEnd = null; draw(); refresh(); }catch(e){}
+};
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  tab = b.dataset.t;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x===b));
+  ['run','online','edit','more'].forEach(id => $('#'+id).classList.toggle('hide', id!==tab));
+  $('#dock').classList.toggle('hide', tab!=='run');
+  if(tab==='edit') fillEdit();
+  if(tab==='more') loadHost();
+  if(tab==='online') loadOnline(true);
+});
+
+async function unlock(p){
+  pin = p; $('#pinMsg').textContent = '';
+  try{
+    ev = ev || await getEv();
+    if(!ev){ $('#pinMsg').textContent = 'Event not found.'; return; }
+    ev = await rpc('goalcard_set_step', {p_slug:SLUG, p_pin:pin, p_step:ev.current_step, p_free:null});
+    try{ localStorage.setItem(PK, pin) }catch(e){}
+    $('#pinView').classList.add('hide'); $('#app').classList.remove('hide'); $('#dock').classList.remove('hide');
+    draw(); refresh();
+  }catch(e){ $('#pinMsg').textContent = /PIN/.test(e.message) ? 'Wrong PIN.' : 'Could not connect. Check your data.'; }
+}
+function logout(){ try{localStorage.removeItem(PK)}catch(e){} $('#app').classList.add('hide'); $('#dock').classList.add('hide'); $('#pinView').classList.remove('hide'); $('#pinMsg').textContent='PIN no longer valid.'; }
+$('#pinGo').onclick = () => unlock($('#pin').value.trim());
+$('#pin').addEventListener('keydown', e => { if(e.key==='Enter') unlock($('#pin').value.trim()); });
+
+setInterval(() => { if(document.hidden || !ev || $('#app').classList.contains('hide') || busy || tab==='edit') return; refresh(); }, 2500);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && ev) refresh(); });
+
+
+let hostPhotoData = null;
+async function compressPhoto(file){
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const S = 200, c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d'); const m = Math.min(img.width, img.height);
+  ctx.drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, S, S);
+  URL.revokeObjectURL(url); return c.toDataURL('image/jpeg', .75);
+}
+$('#hostPhoto').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  try{ hostPhotoData = await compressPhoto(f); $('#hostPic').innerHTML = `<img src="${hostPhotoData}" style="width:100%;height:100%;object-fit:cover">`; }catch(err){}
+});
+$('#hostSave').onclick = async () => {
+  const m = $('#hostMsg'); m.className = 'msg'; m.textContent = 'Saving...';
+  try{ await rpc('goalcard_host_profile', {p_slug:SLUG, p_pin:pin, p_name:$('#hostName').value.trim() || 'Genie', p_photo:hostPhotoData, p_phone:$('#hostPhone').value.trim()});
+    m.className = 'msg ok'; m.textContent = 'Saved. Phones show it within a few seconds.'; }catch(e){ m.className = 'msg err'; m.textContent = e.message; }
+};
+async function loadHost(){
+  try{
+    const h = await rpc('goalcard_host_links', {p_slug:SLUG, p_pin:pin});
+    $('#pairStats').textContent = `· ${h.paired} of ${h.people} paired`;
+    const L = h.mine || [];
+    $('#hostList').innerHTML = L.length ? L.map(p => {
+      let d = String(p.phone||'').replace(/[^0-9]/g,''); if(d.length===11 && d.startsWith('0')) d = '234' + d.slice(1);
+      return `<div style="background:#1B1813;border:1px solid var(--edge);border-radius:12px;padding:10px 12px"><b>${esc(p.name)}</b><div class="note" style="margin-top:2px">${esc(p.goal || 'No goal yet')}${p.when ? ' · by ' + esc(p.when) : ''}</div>${d.length>=10 ? `<a class="note" style="color:#3DBE7A;font-weight:800" target="_blank" href="https://wa.me/${d}">WhatsApp ${esc(p.phone)}</a>` : ''}</div>`; }).join('') : '<p class="note">Nobody yet.</p>';
+  }catch(e){}
+}
+setInterval(() => { if(tab==='more' && pin) loadHost(); }, 6000);
+let saved = ''; try{ saved = localStorage.getItem(PK) || '' }catch(e){}
+if(saved) unlock(saved);
+</script>
+</body>
+</html>

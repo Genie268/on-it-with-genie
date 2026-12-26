@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Forward</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="/card-assets/qrcode.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0F0F10;color:#F4F2EC;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
+.s{height:100vh;display:grid;grid-template-columns:1.2fr 1fr;gap:5vw;align-items:center;padding:6vh 6vw}
+.top{position:fixed;top:4vh;left:6vw;right:6vw;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:1.2vw;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#A8A399;display:flex;align-items:center}
+.brand{gap:1vw}
+.brand img{height:6vh;width:6vh;border-radius:50%}
+.ppl{font-size:1.2vw;font-weight:800;color:#A8A399}
+.ppl b{color:#F4F2EC;font-family:Archivo,system-ui,sans-serif;font-size:1.8vw}
+.kick{font-size:1.3vw;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#F0572F}
+h1{font-family:Archivo,system-ui,sans-serif;font-stretch:85%;font-weight:900;font-size:6.6vw;line-height:.95;margin:2vh 0 2.5vh;letter-spacing:-.01em}
+p{font-size:1.8vw;color:#A8A399;margin:0;max-width:34ch;line-height:1.35}
+.verse{margin-top:3.5vh;font-size:1.5vw;color:#F4F2EC;max-width:40ch;line-height:1.4}
+.verse b{display:block;font-size:1.1vw;letter-spacing:.14em;color:#F0572F;margin-bottom:.6vh}
+.url{margin-top:3vh;font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:2vw}
+.right{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh}
+.qrbox{background:#FFFDF8;border:1px solid #E3DBCC;border-radius:2vw;padding:2.2vw;width:min(34vw,62vh);aspect-ratio:1;display:grid;place-items:center;box-shadow:none}
+#qr,#qr svg{width:100%;height:auto;display:block}
+#qrSmall svg{width:100%;height:auto;display:block}
+.artbox{width:min(36vw,64vh)}
+.artbox svg{width:100%;height:auto}
+.bars{width:100%;display:grid;gap:1.4vh}
+.bar{position:relative;background:#1C1B1A;border:1px solid #34322F;border-radius:1.2vw;padding:1.6vh 1.4vw;display:flex;justify-content:space-between;font-weight:800;font-size:1.7vw;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:#3A2A24;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.bar.win{border-color:#F0572F}
+.bar.win i{background:#8E2F16}
+.bar.win span:last-child{color:#fff}
+.bar span{position:relative}
+.total{font-size:1.2vw;font-weight:800;color:#A8A399;letter-spacing:.12em;text-transform:uppercase}
+.clock{font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:16vw;line-height:1;color:#F4F2EC}
+.clock.done{color:#F0572F}
+.mini{display:flex;align-items:center;gap:1.2vw;margin-top:3vh}
+.mini .q{width:8vw;background:#FFFDF8;border-radius:.8vw;padding:.5vw}
+.mini span{font-size:1.2vw;color:#A8A399;font-weight:700}
+.wstrip{display:flex;gap:.8vw;margin:0 0 3vh}
+.wstrip span{min-width:5.2vw;padding:0 .6vw;height:5.2vw;border-radius:1vw;display:grid;place-items:center;font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:2.6vw;background:#1C1B1A;color:#77736B}
+.wstrip span.done{background:#F4F2EC;color:#0F0F10}
+.wstrip span.now{background:#F0572F;color:#fff}
+.hide{display:none!important}
+.s.solo{grid-template-columns:1fr}
+.s.solo h1{max-width:20ch}.s.solo #p{font-size:2.3vw;max-width:44ch;color:#D8D4CB}
+.wstrip{margin-top:3vh!important}
+.by{font-size:1.8vw;font-weight:800;color:#F0572F;margin:0 0 3vh}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2vw;width:100%}.two h3{margin:0 0 1.4vh;font-size:1.35vw;font-weight:800;color:#D8D4CB}.two .bar{font-size:1.35vw;padding:1.5vh 1.1vw}
+.s.wide{grid-template-columns:.8fr 1.5fr;gap:4vw}
+.eg{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;font-weight:800;font-size:2.6vw;line-height:1.15;color:#F4F2EC;border-left:.5vw solid #F0572F;padding:1vh 0 1vh 2vw;width:100%}
+.eg small{display:block;font-family:Manrope,system-ui,sans-serif;font-size:1.2vw;font-weight:800;color:#A8A399;margin-bottom:1vh}
+</style>
+</head>
+<body>
+<div class="top"><div class="brand" id="brand"></div><div class="ppl hide" id="ppl"><b>0</b> phones in</div></div>
+<div class="s" id="s">
+  <div>
+    <div class="kick" id="kick"></div>
+    <h1 id="h">Scan the code</h1>
+    <div class="by hide" id="by"></div>
+    <p id="p">Keep the page open. Each card opens as we go.</p>
+    <div class="wstrip hide" id="wstrip"></div>
+    <div class="verse hide" id="verse"><b id="vref"></b><span id="vtext"></span></div>
+    <div class="url" id="url"></div>
+    <div class="mini hide" id="mini"><div class="q" id="qrSmall"></div><span>Joining late? Scan here.</span></div>
+  </div>
+  <div class="right" id="right">
+    <div class="qrbox" id="qrbox"><div id="qr"></div></div>
+  </div>
+</div>
+<script>
+const SB_URL='https://vbafqulhbskaswkyjjdn.supabase.co', SB_KEY='sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
+const SLUG=(new URLSearchParams(location.search).get('e')||'live').toLowerCase();
+const link = location.origin + (SLUG==='live' ? '/live' : '/live?e=' + SLUG);
+const OD = {verse_tag:'', screen_kick:'Forward with Genie', reveal_kick:'Done', reveal_h:'Your plan for 2027 is on your phone.', reveal_p:'Make it your lock screen. Then send it to the person who will check on you.'};
+const O = k => { const v = ev && ev.opts && ev.opts[k]; return (v === undefined || v === null || (typeof v === 'string' && !v.trim() && k !== 'verse_tag')) ? OD[k] : v; };
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('#url').textContent = link.replace(/^https?:\/\/(www\.)?/,'');
+try{
+  const q = qrcode(0,'M'); q.addData(link); q.make();
+  const svg = q.createSvgTag({cellSize:8, margin:0, scalable:true}).replace(/fill="black"/g,'fill="#0F0F10"').replace(/fill="white"/g,'fill="#FFFDF8"');
+  $('#qr').innerHTML = svg; $('#qrSmall').innerHTML = svg;
+}catch(e){ $('#qr').textContent = link; }
+const clean = t => String(t||'').replace(/\{name\},\s*/g,'').replace(/,\s*\{name\}/g,'').replace(/\s*\{name\}/g,'').replace(/^./,c=>c.toUpperCase());
+
+var ev=null; let st=null, mode='', timerEnd=null, tick=null;
+async function rest(){ const r=await fetch(`${SB_URL}/rest/v1/goalcard_events?slug=eq.${SLUG}&select=*`,{headers:{apikey:SB_KEY},cache:'no-store'}); return (await r.json())[0]; }
+async function state(){ const r=await fetch(`${SB_URL}/rest/v1/rpc/goalcard_state`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG})}); return r.json(); }
+
+function setRight(html, key){
+  if(mode===key) return false; mode=key;
+  $('#qrbox').classList.toggle('hide', key!=='qr');
+  [...$('#right').children].forEach(c=>{ if(c.id!=='qrbox') c.remove(); });
+  if(html) $('#right').insertAdjacentHTML('beforeend', html);
+  return true;
+}
+
+let prevC = {};
+async function prev(key){ try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/goalcard_poll`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG,p_key:key})}); prevC = await r.json() || {}; draw(); }catch(e){} }
+function draw(){
+  if(!ev) return;
+  $('#brand').innerHTML = ev.logo_url ? `<img src="${esc(ev.logo_url)}" alt=""><span>${esc(ev.host)}</span>` : esc(ev.host);
+  const i=ev.current_step, n=ev.steps.length, s = i>=1&&i<=n ? ev.steps[i-1] : null;
+  $('#ppl').classList.toggle('hide', !st || !st.people); if(st) $('#ppl b').textContent = st.people;
+  $('#url').classList.toggle('hide', i>0); $('#mini').classList.toggle('hide', i===0);
+  let by='', kick=O('screen_kick'), h='Scan the code', p='Keep the page open. Each card opens as we go.', vref='', vtext='';
+  clearInterval(tick); tick=null;
+  if(i===0){ setRight('', 'qr'); }
+  else if(s){
+    kick = s.letter ? `${s.letter}  ·  ${s.word}` : s.type==='poll' ? 'Poll' : s.type==='talk' ? (s.kick||'') : s.type==='pair' ? 'Turn to your neighbour' : '';
+    h = clean(s.q0 || s.q); p = clean(s.hint); vref = s.ref; vtext = s.verse;
+    if(s.type==='poll'){
+      const c = (st && st.counts) || {}; const total = Object.values(c).reduce((a,b)=>a+(+b||0),0);
+      const pair = s.with && ev.steps.find(x=>x.key===s.with);
+      const barsHTML = (opts, c, sort) => { const t = Object.values(c).reduce((a,b)=>a+(+b||0),0), top = Math.max(0,...Object.values(c).map(Number));
+        let rows = (opts||[]).map((o,k)=>({o,n:+(c[k]||0)})); if(sort) rows.sort((a,b)=>b.n-a.n);
+        return rows.map(r=>{ const pc = t ? Math.round(r.n*100/t) : 0; return `<div class="bar ${r.n && r.n===top?'win':''}"><i style="width:${pc}%"></i><span>${esc(r.o)}</span><span>${pc}%</span></div>`; }).join(''); };
+      if(pair){
+        if(setRight(`<div class="two"><div><h3>${esc(s.with_label||'Before')}</h3><div class="bars" id="bars0"></div></div><div><h3>${esc(s.own_label||'Now')}</h3><div class="bars" id="bars"></div></div></div><div class="total" id="total"></div>`, 'poll'+i)) prev(pair.key);
+        $('#bars0').innerHTML = barsHTML(pair.options, prevC, false);
+      } else setRight(`<div class="bars" id="bars"></div><div class="total" id="total"></div>`, 'poll'+i);
+      $('#bars').innerHTML = barsHTML(s.options, c, !pair && !s.keep_order);
+      $('#total').textContent = total + (total===1?' answer':' answers');
+      vref=''; vtext='';
+    } else if(s.type==='pair'){
+      setRight(`<div class="clock" id="clock"></div>`, 'pair'+i);
+      const secs=(s.seconds||60)*1000;
+      const f=()=>{ const l = timerEnd ? Math.max(0,timerEnd-Date.now()) : secs; const sc=Math.ceil(l/1000);
+        $('#clock').textContent = Math.floor(sc/60)+':'+String(sc%60).padStart(2,'0'); $('#clock').classList.toggle('done', timerEnd && l<=0);
+        if(timerEnd && l<=0){ clearInterval(tick); tick=null; } };
+      f(); if(timerEnd) tick=setInterval(f,250);
+    } else if(s.type==='talk'){ setRight('', 'talk'+i); by = s.by||''; if(by) h = '“' + h + '”'; }
+    else { setRight(s.ex ? `<div class="eg"><small>For example</small>${esc(String(s.ex).replace(/^e\.g\.\s*/i,''))}</div>` : '', 'q'+i); }
+  } else {
+    kick=O('reveal_kick'); h=O('reveal_h'); p=O('reveal_p');
+    setRight('', 'reveal');
+  }
+  const solo = i>0 && (i>n || (s && s.type==='talk')); $('#s').classList.toggle('solo', !!solo); $('#right').classList.toggle('hide', !!solo); $('#s').classList.toggle('wide', !!(s && s.with));
+  $('#by').textContent = by; $('#by').classList.toggle('hide', !by);
+  const L = ev.steps.filter(x=>x.letter), li = s ? L.findIndex(x=>x.key===s.key) : (i>n ? L.length : -1);
+  $('#wstrip').classList.toggle('hide', !L.length || i>n || li<0);
+  $('#wstrip').innerHTML = L.map((x,k)=>`<span class="${k<li?'done':''} ${k===li?'now':''}">${esc(x.letter)}</span>`).join('');
+  $('#kick').textContent=kick; $('#h').textContent=h; $('#p').textContent=p;
+  $('#h').style.fontSize = (s && s.with) ? '3.6vw' : solo ? (h.length>50 ? '6.4vw' : '8vw') : h.length>44 ? '4.4vw' : h.length>28 ? '5.2vw' : '6.6vw';
+  $('#verse').classList.toggle('hide', !vref); $('#vref').textContent = (vref||'').toUpperCase() + (O('verse_tag') ? ' · ' + O('verse_tag') : ''); $('#vtext').textContent = vtext||'';
+}
+
+async function loop(){
+  try{
+    const s = await state(); if(!s) return;
+    const need = !ev || s.updated_at !== ev.updated_at;
+    st = s;
+    const te = s.timer_ms!=null ? Date.now()+s.timer_ms : null;
+    if((!!te)!==(!!timerEnd) || (te && Math.abs(te-timerEnd)>1500)){ timerEnd = te; mode=''; }
+    if(need){ ev = await rest(); mode=''; }
+    draw();
+  }catch(e){}
+}
+loop(); setInterval(loop, 2000);
+</script>
+</body>
+</html>

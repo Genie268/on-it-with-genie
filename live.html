@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E8E3DA">
+<title>Forward with Genie · Live</title>
+<meta name="description" content="Write your goal down, one card at a time.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F0F10'/%3E%3Cpath d='M18 34l9 9 19-21' stroke='%23D7401C' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E8E3DA; --card:#FFFDF9; --ink:#0F0F10; --soft:#66625A; --line:#D9D3C7; --sand:#E4DDD0;
+  --red:#D7401C; --red-soft:#F8DDD3; --green:#1F7A4D;
+  --shadow:0 1px 0 rgba(23,20,15,.04), 0 22px 44px -22px rgba(23,20,15,.32);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font-family:Manrope,system-ui,sans-serif;font-size:16px;line-height:1.5;min-height:100dvh;
+  background-image:radial-gradient(rgba(23,20,15,.04) 1px,transparent 1px);background-size:18px 18px}
+.wrap{max-width:520px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+h1,h2{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;letter-spacing:-.01em;margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 14px;min-height:46px}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.brand img{height:34px;width:34px;border-radius:50%;display:block;box-shadow:0 2px 6px rgba(20,32,74,.25)}
+.dots{display:flex;gap:5px}
+.dot{width:12px;height:6px;border-radius:6px;background:var(--line);transition:background .3s,width .3s}
+.dot.open{background:var(--ink)}
+.dot.here{background:var(--red);width:22px}
+main{flex:1;display:flex;flex-direction:column}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);overflow:hidden;animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(20px) scale(.985)}to{opacity:1;transform:none}}
+.art{background:linear-gradient(180deg,#F8F3EA, var(--card));padding:18px 24px 0;display:flex;justify-content:center}
+.art svg{width:min(240px,62%);height:auto;display:block;animation:float .7s .1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes float{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.body{padding:16px 22px 22px}
+.num{font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:12.5px;letter-spacing:.12em;color:var(--red);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.num .for{color:var(--soft);font-weight:700;letter-spacing:.1em}
+.q{font-size:clamp(27px,7.6vw,34px);font-weight:850;line-height:1.08;margin:10px 0 8px}
+.hint{color:var(--soft);font-size:15px;margin:0 0 16px}
+textarea,input[type=text],input[type=tel]{width:100%;font:inherit;font-size:18px;font-weight:600;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px 15px;outline:none;transition:border-color .2s, box-shadow .2s;resize:none}
+textarea{min-height:92px}
+textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(23,20,15,.07)}
+::placeholder{color:#B3AA9B;font-weight:500}
+.saved{font-size:12px;color:var(--green);font-weight:700;height:18px;margin-top:6px;opacity:0;transition:opacity .3s}
+.saved.on{opacity:1}
+.verse{margin-top:16px;padding:14px 16px;background:var(--paper);border-radius:14px}
+.verse b{display:flex;justify-content:space-between;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.verse b span{color:#A39A8B;font-weight:700}
+.verse p{margin:4px 0 0;color:var(--soft);font-size:14.5px}
+.nav{display:flex;gap:10px;margin-top:14px}
+.btn{appearance:none;border:0;font:inherit;font-weight:700;font-size:16px;border-radius:14px;padding:15px 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;transition:transform .12s, opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.wa{background:#1FAF5A;color:#fff}
+.btn.red{background:var(--red);color:#fff}
+.btn.full{width:100%}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.btn svg{width:20px;height:20px}
+.wait{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--soft);font-size:14px;font-weight:600;padding:16px 4px 0;text-align:center}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--red);flex:none;animation:p 1.6s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(210,64,47,.45)}70%{box-shadow:0 0 0 10px rgba(210,64,47,0)}100%{box-shadow:0 0 0 0 rgba(210,64,47,0)}}
+.hello h1{font-size:clamp(40px,12vw,54px);font-weight:900;line-height:.95;margin:8px 0 10px}
+.hello .lead{font-size:17px;color:var(--soft);margin:0 0 18px}
+.hello #nm{font-size:20px;padding:16px}
+.label{display:block;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+.steps-list{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:9px}
+.steps-list li{display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
+.steps-list i{font-style:normal;font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:12px;width:28px;height:28px;border-radius:8px;background:var(--paper);display:grid;place-items:center;color:var(--soft);flex:none}
+.steps-list li.x i{background:var(--red-soft);color:var(--red)}
+/* poll */
+.opts{display:grid;gap:9px}
+.opt{position:relative;overflow:hidden;width:100%;text-align:left;font:inherit;font-weight:700;font-size:16.5px;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:border-color .2s}
+.opt .bar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--sand);transition:width .8s cubic-bezier(.2,.8,.2,1);z-index:0}
+.opt.mine{border-color:var(--ink)}
+.opt.mine .bar{background:var(--red-soft)}
+.opt span{position:relative;z-index:1}
+.opt .pct{font-family:Archivo,system-ui,sans-serif;font-weight:800;color:var(--soft);font-size:15px}
+.opt.mine .pct{color:var(--red)}
+.voted-note{font-size:13px;color:var(--soft);font-weight:600;margin-top:12px;text-align:center}
+/* pair */
+.say-goal{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;font-weight:850;font-size:clamp(24px,7vw,30px);line-height:1.12;background:var(--paper);border-radius:16px;padding:18px;margin:4px 0 6px}
+.say-goal.empty{font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:16px;color:var(--soft)}
+.timer{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px}
+.ring{width:78px;height:78px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:Archivo,system-ui,sans-serif;font-weight:850;font-size:24px}
+.timer p{margin:0;font-weight:700;color:var(--soft);font-size:14px;max-width:180px}
+/* reveal */
+.reveal h1{font-size:clamp(32px,9.5vw,44px);font-weight:900;line-height:1.02;margin:6px 0 16px}
+.row{padding:14px 0;border-top:1px solid var(--line)}
+.row small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);margin-bottom:4px}
+.row .v{font-size:19px;font-weight:700;line-height:1.3}
+.row .v.big{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;font-weight:850;font-size:clamp(24px,7vw,30px);line-height:1.1}
+.struck{background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-position:0 58%;background-size:0% 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;color:var(--soft);transition:background-size 1.1s cubic-bezier(.6,0,.2,1) .6s, color .6s 1s}
+.struck.go{background-size:100% 3px;color:#9C9385}
+.instead{display:inline-block;margin-top:10px;background:var(--red);color:#fff;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:4px 9px;border-radius:7px;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:all .5s 1.8s}
+.instead.go{opacity:1;transform:none}
+.week-row .v{opacity:0;transform:translateY(8px);transition:all .6s 2s}
+.week-row.go .v{opacity:1;transform:none}
+.actions{display:grid;gap:10px;margin-top:16px}
+.small-link{background:none;border:0;color:var(--soft);font:inherit;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:12px;cursor:pointer}
+.empty-note{color:var(--soft)}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(23,20,15,.9);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:20;gap:14px}
+.modal.on{display:flex}
+.modal img{max-height:64dvh;max-width:100%;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal p{color:#EDE6D8;margin:0;font-size:14px;text-align:center;max-width:320px}
+.modal .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn.out{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.3)}
+.foot{text-align:center;font-size:12px;color:#A39A8B;margin-top:18px}
+.write{display:flex;gap:6px;margin:0 0 14px}
+.write span{flex:1;min-width:0;height:44px;border-radius:11px;display:grid;place-items:center;font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:20px;background:var(--paper);color:#B8AE9D;transition:all .3s}
+.write span.done{background:var(--ink);color:#fff}
+.write span.now{background:var(--red);color:#fff;transform:translateY(-2px);box-shadow:0 8px 16px -8px rgba(210,64,47,.6)}
+.lettertag{display:flex;align-items:baseline;gap:10px;font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:13px;letter-spacing:.14em;color:var(--red);text-transform:uppercase}
+.lettertag b{font-size:13px}
+.carry{background:var(--paper);border-radius:14px;padding:11px 14px;margin:2px 0 12px}
+.carry + .carry{margin-top:-4px}
+.carry small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.carry div{font-weight:700;font-size:15.5px;line-height:1.35;color:var(--ink)}
+.q.swap{animation:qfade .5s ease}
+@keyframes qfade{0%{opacity:.25}100%{opacity:1}}
+.hello .write{margin:4px 0 16px}
+.hello .write span{background:var(--ink);color:#fff;height:48px;font-size:22px}
+.hello .write span:nth-child(odd){background:var(--red)}
+.wrow{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line);align-items:flex-start}
+.wrow i{font-style:normal;flex:none;width:34px;height:34px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:17px}
+.wrow small{display:block;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--soft)}
+.wrow div div{font-size:17px;font-weight:700;line-height:1.3}
+.wrow.t i{background:var(--red)}
+.av{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;color:#fff;font-family:Archivo,system-ui,sans-serif;font-weight:800;flex:none;background:var(--sand)}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.meRow{display:flex;gap:12px;align-items:center;background:var(--paper);border-radius:16px;padding:10px 12px;margin:4px 0 6px}
+.mePic{position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.mePic em{font-style:normal;font-size:11px;font-weight:800;color:var(--red)}
+.meInfo{flex:1;min-width:0}
+.meInfo b{display:block;font-size:16px;margin-bottom:4px}
+.meInfo input{font-size:15px!important;padding:10px 12px!important;border-radius:11px!important}
+.tiny{font-size:12.5px;color:var(--soft);margin:4px 2px 12px}
+.search{font-size:16px!important;padding:12px 14px!important}
+.people{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;max-height:330px;overflow-y:auto;padding:2px}
+.pp{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:inherit;color:var(--ink)}
+.pp b{font-size:13px;line-height:1.15;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.pp small{font-size:10.5px;color:var(--soft);font-weight:700}
+.pp.host{border-color:var(--ink);background:#F4F6FB}
+.pp.host small{color:var(--red)}
+.pp.pastor{border-color:#C9A227;background:#FBF6E6}
+.pp.pastor small{color:#9A7A10}
+.pp.on{border-color:var(--red);box-shadow:0 0 0 3px rgba(210,64,47,.18)}
+.pp .tick{display:none;position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:12px;font-weight:900;place-items:center}
+.pp.on .tick{display:grid}
+.empty-room{grid-column:1/-1;text-align:center;color:var(--soft);font-size:14px;padding:16px}
+.chosen{margin-top:12px;font-size:15px;min-height:4px}
+.chosen span{color:var(--soft);font-weight:600}
+.chosen em{color:var(--soft);font-style:normal;font-size:13px}
+.circ{background:var(--paper);border-radius:16px;padding:12px;margin-bottom:8px}
+.circHead{display:flex;gap:12px;align-items:center}
+.circHead small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--soft)}
+.circHead b{font-size:17px}
+.circHead p{margin:2px 0 0;font-size:13.5px;color:var(--soft);line-height:1.35}
+.circ .btn{margin-top:10px}
+.btn.sm{padding:12px 14px;font-size:15px}
+.chg{appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:13px;border-radius:10px;padding:7px 12px;margin-top:10px;cursor:pointer}
+.chg.inline{margin:0 0 0 8px;padding:3px 10px;font-size:12px;vertical-align:middle;color:var(--red);border-color:var(--red-soft)}
+.pickHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 8px}
+.circTitle{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:14px 0 8px}
+.hide{display:none!important}
+.actions .passbox{margin-top:4px;background:var(--card);border:1px solid var(--line)}
+/* online: video on top, cards underneath */
+#stage{position:sticky;top:0;z-index:9;background:#0F0F10;color:#F4F2EC}
+#stage .in{max-width:520px;margin:0 auto}
+#stage .vid{position:relative;aspect-ratio:16/9}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+#stage .sb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;font-size:13px;font-weight:700}
+#stage .sb button,#stage .sb a{background:none;border:1px solid rgba(255,255,255,.28);border-radius:9px;color:#fff;font:inherit;font-size:12.5px;padding:7px 11px;text-decoration:none;cursor:pointer}
+#stage .soon{padding:22px 18px;font-weight:700;font-size:15px}
+.whereq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
+.whereq button{font:inherit;font-weight:700;font-size:15px;padding:14px 8px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.whereq button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.passbox{margin-top:14px;background:var(--paper);border-radius:16px;padding:14px}
+.passbox b{display:block;font-size:16px}.passbox p{margin:3px 0 10px;font-size:14px;color:var(--soft)}
+.passbox input{font:inherit;font-size:17px;font-weight:700;width:100%;border:1.5px solid var(--line);border-radius:12px;padding:13px;background:#fff;margin-bottom:8px;color:var(--ink);outline:none}
+.passbox input:focus{border-color:var(--ink)}
+.passbox .er{color:#B32A0B;font-weight:700;font-size:14px;margin:4px 0 8px}
+.passok{margin-top:14px;padding:12px 14px;border-radius:14px;background:#E3F2E8;color:#14532F;font-weight:700;font-size:15px}
+.talk{font-family:Archivo,system-ui,sans-serif;font-stretch:84%;font-weight:900;font-size:clamp(36px,11vw,52px);line-height:1;letter-spacing:-.01em;margin:12px 0 14px;overflow-wrap:break-word}
+.talk.quote{font-size:clamp(30px,9vw,42px);line-height:1.06}
+.talkp{font-size:18px;line-height:1.45;margin:0;color:var(--ink)}
+.talkby{font-weight:800;font-size:14px;color:var(--red);margin:0 0 14px}
+</style>
+</head>
+<body>
+<div id="stage" class="hide"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand" id="brand"></div>
+    <div class="dots" id="dots"></div>
+  </div>
+  <main id="main"></main>
+  <div class="foot hide" id="foot"></div>
+</div>
+
+<div class="modal" id="modal">
+  <img id="wallImg" alt="Your goal card as a lock screen">
+  <p id="modalTip"></p>
+  <div class="btns">
+    <a class="btn red" id="dlBtn" download="my-goal-card.png">Download</a>
+    <button class="btn out" id="shareBtn">Share</button>
+    <button class="btn out" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<script>
+const SB_URL = 'https://vbafqulhbskaswkyjjdn.supabase.co';
+const SB_KEY = 'sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
+const SLUG = (new URLSearchParams(location.search).get('e') || 'live').toLowerCase();
+const LS = 'goalcard:' + SLUG;
+
+const DEFAULT = {title:'Forward', host:'Forward with Genie', logo_url:'', intro:'Type your first name. Then look up.', wall_ref:'', wall_verse:'', steps:[]};
+
+/* per-event wording, set from the remote's Edit tab. Missing keys keep the church defaults. */
+const OPT_DEFAULTS = {verse_tag:'', card_name:'GOAL CARD', card_tag:'SMART + 1', worry_label:'What I was worried about', instead_label:'Instead, I want to',
+  wa_template:"Hi{to}, I just planned my 2027 at Forward with Genie. I picked you because I respect you and I don't want to let you down.\n\n{lines}\n\nPlease check on me every week. Don't let me off easy.",
+  wall_title:'MY SMART + 1 GOAL', wall_bg:'#0F0F10', wall_accent:'#E5532E', cta_label:'', cta_url:'', cta_note:''};
+const O = k => { const v = cfg.opts && cfg.opts[k]; return (v === undefined || v === null || (typeof v === 'string' && !v.trim() && k !== 'verse_tag')) ? OPT_DEFAULTS[k] : v; };
+let cfg = DEFAULT;
+/* other events never show the church defaults: use the last copy this phone saw, else a blank frame until it loads */
+{ let c = null; try{ c = JSON.parse(localStorage.getItem('goalcard-cfg:' + SLUG)); }catch(e){}
+  cfg = (c && Array.isArray(c.steps) && c.steps.length) ? c : {...DEFAULT, host:'', title:'', opts:{}}; }
+let live = {current_step:0, free_mode:false, updated_at:null};
+let answers = {}, view = 0, lastUnlocked = -1, fails = 0, offline = false;
+let counts = {}, pollKey = null, timerEnd = null, timerTick = null;
+try{ answers = JSON.parse(localStorage.getItem(LS)) || {} }catch(e){}
+if(!answers._device){ answers._device = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); }
+if(!answers._votes) answers._votes = {};
+function persist(){ try{ localStorage.setItem(LS, JSON.stringify(answers)) }catch(e){} }
+persist();
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N = () => cfg.steps.length;
+const REVEAL = () => N() + 1;
+const unlocked = () => (live.free_mode || offline) ? REVEAL() : Math.max(0, Math.min(REVEAL(), live.current_step|0));
+const get = k => (answers[k]||'').trim();
+const firstName = () => { const n = get('name').split(/\s+/)[0] || ''; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; };
+const PH = {goal:'goal', reality:'reality', identity:'identity', week:'week', worry:'worry'};
+/* a card can read differently depending on how this person voted earlier (s.vary = {key, split, low, high}) */
+function vary(s){ const v = s && s.vary, c = v && answers._votes[v.key]; return c == null ? s : {...s, ...(c < (v.split||0) ? v.low : v.high)}; }
+function trimEnd(x){ return String(x||'').trim().replace(/[.!?]+$/,''); }
+function lowerFirst(x){ x = trimEnd(x); return /^[A-Z][a-z]/.test(x) && !/^I\b/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }
+function fillQ(s){
+  const t = s.q || '';
+  const need = (t.match(/\{(?!name\})(\w+)\}/g) || []).map(x=>x.slice(1,-1));
+  if(need.some(k => !get(k))) return personal(s.q0 || t);
+  return personal(t.replace(/\{(?!name\})(\w+)\}/g, (_,k) => lowerFirst(get(k))));
+}
+function personal(t){
+  t = String(t||''); const n = firstName();
+  if(n) return t.replace(/\{name\}/g, n);
+  t = t.replace(/\{name\},\s*/g,'').replace(/,\s*\{name\}/g,'').replace(/\s*\{name\}/g,'');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+async function rest(path){
+  const r = await fetch(SB_URL + '/rest/v1/' + path, {headers:{apikey:SB_KEY}, cache:'no-store'});
+  if(!r.ok) throw new Error(r.status); return r.json();
+}
+async function rpc(fn, body){
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:SB_KEY,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status); const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+
+function setBrand(){
+  const b = $('#brand');
+  if(cfg.logo_url){ b.innerHTML = `<img src="${esc(cfg.logo_url)}" alt=""><span>${esc(cfg.host||'')}</span>`; }
+  else b.textContent = cfg.host || '';
+}
+
+async function loadAll(keepView){
+  try{
+    const rows = await rest(`goalcard_events?slug=eq.${encodeURIComponent(SLUG)}&select=title,host,intro,logo_url,wall_ref,wall_verse,steps,current_step,free_mode,updated_at,opts`);
+    if(rows[0]){
+      const r = rows[0];
+      cfg = {title:r.title, host:r.host, intro:r.intro, logo_url:r.logo_url, wall_ref:r.wall_ref, wall_verse:r.wall_verse, opts:r.opts || {},
+             steps:Array.isArray(r.steps) && r.steps.length ? r.steps : DEFAULT.steps};
+      live = {current_step:r.current_step, free_mode:r.free_mode, updated_at:r.updated_at};
+      try{ localStorage.setItem('goalcard-cfg:' + SLUG, JSON.stringify(cfg)); }catch(e){}
+    }
+    fails = 0; offline = false;
+  }catch(e){ fails++; if(fails >= 2) offline = true; }
+  setBrand();
+  document.title = cfg.title || 'Your Goal Card';
+  if(!keepView){ view = ready() ? unlocked() : 0; }
+  else if(view > unlocked()) view = unlocked();
+  lastUnlocked = unlocked();
+  render();
+}
+
+/* the stream runs a few seconds behind the room, so online phones hold each change back to match it */
+async function refreshCfg(){ const had = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)
+  try{ const r = (await rest(`goalcard_events?slug=eq.${encodeURIComponent(SLUG)}&select=title,host,intro,logo_url,wall_ref,wall_verse,steps,opts`))[0]; if(!r) return;
+    const next = {...r, opts:r.opts||{}}; const same = JSON.stringify(cfg.steps) === JSON.stringify(next.steps) && cfg.title === next.title && cfg.intro === next.intro && JSON.stringify(cfg.opts) === JSON.stringify(next.opts);
+    cfg = {title:next.title, host:next.host, intro:next.intro, logo_url:next.logo_url, wall_ref:next.wall_ref, wall_verse:next.wall_verse, opts:next.opts, steps:Array.isArray(next.steps) ? next.steps : []};
+    try{ localStorage.setItem('goalcard-cfg:' + SLUG, JSON.stringify(cfg)); }catch(e){}
+    setBrand(); if(view > unlocked()) view = unlocked(); lastUnlocked = unlocked(); if(!same && !had) render(); }catch(e){} }
+async function poll(){
+  if(document.hidden) return;
+  try{
+    const s = await rpc('goalcard_state', {p_slug:SLUG});
+    fails = 0; if(offline) offline = false;
+    if(!s) return;
+    const at = Date.now(), wait = online() && pass.video ? (pass.delay||0) * 1000 : 0;
+    if(wait) setTimeout(() => applyState(s, at + wait), wait); else applyState(s, at);
+  }catch(e){
+    fails++;
+    if(fails >= 6 && !offline){ offline = true; onUnlock(); }
+  }
+}
+function applyState(s, at){
+    const stepChanged = s.current_step !== live.current_step || s.free_mode !== live.free_mode;
+    const cfgChanged = s.updated_at !== live.updated_at && !stepChanged;
+    live = {current_step:s.current_step, free_mode:s.free_mode, updated_at:s.updated_at};
+    counts = s.counts || {}; pollKey = s.poll_key;
+    if(s.timer_ms != null){ const end = at + s.timer_ms; if(!timerEnd || Math.abs(end - timerEnd) > 1500) timerEnd = end; }
+    else timerEnd = null;
+    if(cfgChanged){ loadPass(); return refreshCfg(); }
+    if(stepChanged) onUnlock(); else { updatePollBars(); updateTimer(); }
+}
+
+/* nobody skips the welcome: we need to know if they're in the room or online (and online people need their pass) */
+const ready = () => answers._mode === 'room' || (answers._mode === 'online' && pass.ok) || (answers._mode === 'online' && offline);
+function onUnlock(){
+  const u = unlocked();
+  if(view === 0 && !ready()){ lastUnlocked = u; return; }
+  if(u > lastUnlocked){
+    const wasCaughtUp = view >= lastUnlocked;
+    lastUnlocked = u;
+    if(!(live.free_mode || offline) || wasCaughtUp){ view = u; }
+    try{ navigator.vibrate && navigator.vibrate(40) }catch(e){}
+    render();
+  } else if(u < lastUnlocked){
+    lastUnlocked = u; if(view > u) view = u; render();
+  } else { renderDots(); }
+}
+
+function renderDots(){
+  const u = unlocked(), n = N(); let h = '';
+  for(let i=1;i<=n;i++) h += `<div class="dot ${i<=u?'open':''} ${i===view?'here':''}"></div>`;
+  $('#dots').innerHTML = (view >= 1 && !letters().length) ? h : '';
+}
+
+function waitLine(){
+  const u = unlocked();
+  if(u >= REVEAL() || view < u) return '';
+  return `<div class="wait"><span class="pulse"></span>${u===0 ? 'Now look up. Your first card opens soon.' : 'Eyes up. The next card opens soon.'}</div>`;
+}
+function navHTML(){
+  const u = unlocked();
+  return `<div class="nav">
+      <button class="btn ghost" id="back" ${view<=1?'disabled':''}>Back</button>
+      <button class="btn dark" style="flex:1" id="fwd" ${view>=u?'disabled':''}>${view+1>N() ? 'See my card' : 'Next card'}</button>
+    </div>${waitLine()}`;
+}
+function bindNav(){
+  $('#back').onclick = () => { view--; render(); };
+  $('#fwd').onclick = () => { view++; render(); };
+}
+function letters(){ return cfg.steps.filter(x=>x.letter); }
+function writeStrip(cur){
+  const L = letters(); if(!L.length) return '';
+  const idx = L.findIndex(x=>x.key===cur);
+  return `<div class="write">${L.map((x,k)=>`<span class="${k<idx?'done':''} ${k===idx?'now':''}">${esc(x.letter)}</span>`).join('')}</div>`;
+}
+function head(i){
+  const n = firstName(), s = cfg.steps[i-1];
+  if(s && s.letter){
+    return writeStrip(s.key) + `<div class="num"><span class="lettertag"><b>${esc(s.letter)}</b>${esc(s.word||'')}</span>${n?`<span class="for">FOR ${esc(n.toUpperCase())}</span>`:''}</div>`;
+  }
+  return `<div class="num"><span>CARD ${String(i).padStart(2,'0')} <span class="for">/ ${String(N()).padStart(2,'0')}</span></span>${n?`<span class="for">FOR ${esc(n.toUpperCase())}</span>`:''}</div>`;
+}
+function carry(s){
+  const L = letters(); const pos = L.findIndex(x=>x.key===s.key);
+  if(pos <= 0) return '';
+  const keys = [L[0], L[pos-1]].filter((x,i,arr)=>arr.indexOf(x)===i && get(x.key));
+  return keys.map(x=>`<div class="carry"><small>${esc(x.lbl || x.word)}</small><div>${esc(get(x.key))}</div></div>`).join('');
+}
+/* ---------- AI question ---------- */
+const AI_URL = SB_URL + '/functions/v1/goalcard-ai';
+function aiCtx(){ const o = {name:firstName()}; /* what they're avoiding never leaves the phone */ letters().forEach(x=>{ o[x.key] = get(x.key); }); return o; }
+function aiSig(s){ return s.key + '|' + JSON.stringify(aiCtx()); }
+async function aiQuestion(s){
+  if(!s.ai || !get('goal')) return null;
+  answers._ai = answers._ai || {};
+  const sig = aiSig(s), c = answers._ai[s.key];
+  if(c && c.sig === sig) return c.q;
+  const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 6500);
+  try{
+    const r = await fetch(AI_URL, {method:'POST', signal:ctrl.signal, headers:{'Content-Type':'application/json', apikey:SB_KEY},
+      body: JSON.stringify({step:s.key, answers:aiCtx(), slug:SLUG})});
+    const j = await r.json(); if(!j || !j.q) return null;
+    answers._ai[s.key] = {sig, q:j.q}; persist(); return j.q;
+  }catch(e){ return null; } finally { clearTimeout(t); }
+}
+function prefetchNext(){
+  const nx = cfg.steps[view]; if(nx && nx.ai) aiQuestion(nx);
+}
+function verseHTML(s){
+  if(!s.ref || !s.verse) return '';
+  return `<div class="verse"><b>${esc(s.ref)}${O('verse_tag') ? `<span>${esc(O('verse_tag'))}</span>` : ''}</b><p>${esc(s.verse)}</p></div>`;
+}
+function art(){ return ''; }
+
+function render(){
+  renderDots();
+  clearInterval(timerTick); timerTick = null; clearInterval(roomTick);
+  const m = $('#main');
+  window.scrollTo({top:0});
+  if(view === 0) return renderHello(m);
+  if(view >= REVEAL()) return renderReveal(m);
+  const s = vary(cfg.steps[view-1]);
+  if(s.type === 'talk') return renderTalk(m, s);
+  if(s.type === 'poll') return renderPoll(m, s);
+  if(s.type === 'pair') return renderPair(m, s);
+  if(s.type === 'partner') return renderPartner(m, s);
+  m.innerHTML = `
+    <div class="card">${art(s)}
+      <div class="body">
+        ${head(view)}
+        ${carry(s)}
+        <h2 class="q" id="qtext">${esc((answers._ai && answers._ai[s.key] && answers._ai[s.key].sig===aiSig(s)) ? answers._ai[s.key].q : fillQ(s))}</h2>
+        <p class="hint">${esc(personal(s.hint))}</p>
+        ${s.key==='person'
+          ? `<input type="text" id="ans" maxlength="40" autocomplete="off" placeholder="${esc(s.ex)}">`
+          : `<textarea id="ans" maxlength="220" rows="3" placeholder="${esc(s.ex)}"></textarea>`}
+        <div class="saved" id="saved">Saved on your phone</div>
+      </div>
+    </div>${navHTML()}`;
+  const a = $('#ans'); a.value = answers[s.key] || ''; let t, pf;
+  a.addEventListener('input', () => {
+    answers[s.key] = a.value.trim(); persist(); saveGoal(); if(s.key==='goal'||s.key==='when') saveProfile();
+    clearTimeout(t); $('#saved').classList.add('on'); t = setTimeout(()=>{ const e = $('#saved'); if(e) e.classList.remove('on'); }, 1200);
+    clearTimeout(pf); pf = setTimeout(prefetchNext, 2500);
+  });
+  bindNav();
+  const here = view;
+  if(s.ai){
+    aiQuestion(s).then(q => {
+      const el = $('#qtext'); if(!q || view !== here || !el || el.textContent === q) return;
+      el.textContent = q; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+    });
+  }
+}
+
+/* ---------- talk slide: nothing to fill in ---------- */
+function renderTalk(m, s){
+  m.innerHTML = `<div class="card"><div class="body">${s.kick ? `<div class="num"><span>${esc(s.kick)}</span></div>` : ''}
+      <h2 class="talk ${s.by?'quote':''}">${s.by ? '“' : ''}${esc(personal(s.q))}${s.by ? '”' : ''}</h2>
+      ${s.by ? `<p class="talkby">${esc(s.by)}</p>` : ''}${s.hint ? `<p class="talkp">${esc(personal(s.hint))}</p>` : ''}
+    </div></div>${navHTML()}`;
+  bindNav();
+}
+
+/* ---------- pass code, video, saving to Flockr ---------- */
+let pass = {ok:false}, shown = '';
+const online = () => answers._mode === 'online' && pass.ok;
+const PASS_ERR = {not_found:"We can't find that one. Check it and try again.", too_many:'Too many tries. Wait 10 minutes and try again.', details:'Enter your email and phone number.', moved:'This pass was opened on newer phones. Enter it again to use it here.', closed:'Not open yet.'};
+async function loadPass(){
+  try{ const r = await rpc('live_me', {p_slug:SLUG, p_device:answers._device}); if(r){ const was = pass.ok; pass = r; drawStage(); if(was !== pass.ok && (view === 0 || view >= REVEAL())) render(); } }catch(e){}
+}
+function drawStage(){
+  const st = $('#stage'); if(!online()){ st.classList.add('hide'); if(shown){ st.innerHTML = ''; shown = ''; } return; }
+  const key = [pass.video, pass.meet].join('|') || 'soon'; st.classList.remove('hide');
+  if(shown === key) return; shown = key;
+  const meet = pass.meet ? `<a href="${esc(pass.meet)}" target="_blank" rel="noopener">Open Google Meet</a>` : '';
+  if(!pass.video){ st.innerHTML = `<div class="in"><div class="${meet?'sb':'soon'}"><span>${meet ? "We're on Google Meet." : esc(O('online_note') || "You're in. The video shows here when we go live.")}</span>${meet}</div></div>`; return; }
+  const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(pass.video)}?autoplay=1&playsinline=1&rel=0`;
+  st.innerHTML = `<div class="in"><div class="vid"><iframe id="yt" src="${src}" title="Forward with Genie live" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <div class="sb"><span>Stuck or behind?</span>${meet || '<button id="ytre">Reload video</button>'}</div></div>`;
+  const re = $('#ytre'); if(re) re.onclick = () => { $('#yt').src = src; };
+}
+let PASS_FIND = false;
+function passHTML(title, line){
+  return `<form class="passbox" id="pf"><b>${title}</b><p>${line}</p>
+    ${PASS_FIND ? `<input id="pe" type="email" inputmode="email" autocomplete="email" placeholder="Email on your ticket"><input id="pp" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone number on your ticket">`
+      : `<input id="pc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="e.g. FWG07-AB2C" aria-label="Pass code">`}
+    <div class="er hide" id="per"></div><button class="btn dark full" type="submit">${PASS_FIND ? 'Find my ticket' : 'Continue'}</button>
+    <button type="button" class="small-link" id="pfind" style="width:100%">${PASS_FIND ? 'I have my pass code' : "I can't find my code"}</button></form>`;
+}
+function bindPass(done){
+  const f = $('#pf'); if(!f) return;
+  $('#pfind').onclick = () => { PASS_FIND = !PASS_FIND; render(); const i = f.isConnected ? null : $('#pf input'); if(i) i.focus(); };
+  f.onsubmit = async ev => { ev.preventDefault(); const b = f.querySelector('[type=submit]'), er = $('#per'), old = b.textContent; b.disabled = true; b.textContent = 'Checking...'; er.classList.add('hide');
+    let r = null; try{ r = await rpc('live_enter', PASS_FIND ? {p_slug:SLUG, p_device:answers._device, p_code:'', p_email:$('#pe').value.trim() || '-', p_phone:$('#pp').value.trim()} : {p_slug:SLUG, p_device:answers._device, p_code:$('#pc').value}); }catch(e){}
+    if(r && r.ok){ pass = r; if(!get('name') && r.name){ answers.name = r.name; } persist(); saveProfile(); saveGoal(true); drawStage(); done(); return; }
+    b.disabled = false; b.textContent = old; er.textContent = r ? (PASS_ERR[r.error] || PASS_ERR.not_found) : "Couldn't connect. Check your data and try again."; er.classList.remove('hide'); };
+}
+let goalT = null;
+function saveGoal(now){
+  if(!pass.ok || !pass.saves) return; clearTimeout(goalT);
+  goalT = setTimeout(() => { const a = {}; ['goal','measure','system','why','when','first30','person'].forEach(k => a[k] = get(k)); if(a.goal || a.first30) rpc('live_save', {p_slug:SLUG, p_device:answers._device, p_answers:a}).catch(()=>{}); }, now ? 0 : 1500);
+}
+
+/* ---------- poll ---------- */
+function renderPoll(m, s){
+  const mine = answers._votes[s.key];
+  m.innerHTML = `
+    <div class="card">${art(s)}
+      <div class="body">
+        ${head(view)}
+        <h2 class="q">${esc(personal(s.q))}</h2>
+        <p class="hint">${esc(personal(s.hint))}</p>
+        <div class="opts" id="opts">
+          ${(s.options||[]).map((o,i)=>`<button class="opt ${mine===i?'mine':''}" data-i="${i}"><i class="bar"></i><span>${esc(o)}</span><span class="pct"></span></button>`).join('')}
+        </div>
+        <div class="voted-note" id="vnote">${mine!=null ? 'Done. Look at the screen.' : 'Nobody sees who picked what.'}</div>
+      </div>
+    </div>${navHTML()}`;
+  m.querySelectorAll('.opt').forEach(b => b.onclick = async () => {
+    const i = +b.dataset.i; const prev = answers._votes[s.key];
+    answers._votes[s.key] = i; persist();
+    m.querySelectorAll('.opt').forEach(x => x.classList.toggle('mine', +x.dataset.i===i));
+    $('#vnote').textContent = 'Done. Look at the screen.';
+    if(prev !== i){ counts = {...counts}; if(prev!=null) counts[prev] = Math.max(0,(counts[prev]||1)-1); counts[i] = (counts[i]||0)+1; }
+    updatePollBars(true);
+    try{ navigator.vibrate && navigator.vibrate(20) }catch(e){}
+    try{ await rpc('goalcard_vote', {p_slug:SLUG, p_key:s.key, p_device:answers._device, p_choice:i}); }catch(e){}
+    if(pollKey !== s.key) fetchPoll(s.key);
+  });
+  bindNav();
+  if(mine != null && pollKey !== s.key) fetchPoll(s.key); else updatePollBars();
+}
+async function fetchPoll(key){
+  try{ const c = await rpc('goalcard_poll', {p_slug:SLUG, p_key:key}); if(c){ counts = c; updatePollBars(true); } }catch(e){}
+}
+function updatePollBars(force){
+  const s = cfg.steps[view-1]; if(!s || s.type!=='poll') return;
+  if(!force && pollKey !== s.key) return;
+  if(answers._votes[s.key] == null) return;
+  const total = Object.values(counts).reduce((a,b)=>a+(+b||0),0) || 1;
+  document.querySelectorAll('.opt').forEach(b => {
+    const n = +(counts[b.dataset.i]||0), pct = Math.round(n*100/total);
+    b.querySelector('.bar').style.width = pct + '%';
+    b.querySelector('.pct').textContent = pct + '%';
+  });
+}
+
+/* ---------- pair ---------- */
+function renderPair(m, s){
+  const goal = get('goal');
+  m.innerHTML = `
+    <div class="card">${art(s)}
+      <div class="body">
+        ${head(view)}
+        <h2 class="q">${esc(personal(s.q))}</h2>
+        <p class="hint">${esc(personal(s.hint))}</p>
+        <div class="label">Read it to them</div>
+        <div class="say-goal ${goal?'':'empty'}">${goal ? esc(goal) : 'Go back to your goal card and write it first.'}</div>
+        <div class="timer hide" id="timer">
+          <div class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" stroke="#EDE4D3" stroke-width="7" fill="none"/><circle id="arc" cx="40" cy="40" r="34" stroke="#D7401C" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="0"/></svg><b id="secs">60</b></div>
+          <p id="tmsg">You first. Then swap.</p>
+        </div>
+      </div>
+    </div>${navHTML()}`;
+  bindNav();
+  updateTimer();
+}
+function updateTimer(){
+  const s = cfg.steps[view-1]; const box = $('#timer');
+  if(!s || s.type!=='pair' || !box) return;
+  if(!timerEnd || unlocked() !== view){ box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  const total = (s.seconds||60) * 1000;
+  const tick = () => {
+    const left = Math.max(0, timerEnd - Date.now());
+    $('#secs').textContent = Math.ceil(left/1000);
+    $('#arc').setAttribute('stroke-dashoffset', String(213.6 * (1 - left/total)));
+    $('#tmsg').textContent = left <= 0 ? 'Time. Eyes back up.' : left < total/2 ? 'Swap. Now listen to theirs.' : 'You first. Then swap.';
+    if(left <= 0){ clearInterval(timerTick); timerTick = null; try{ navigator.vibrate && navigator.vibrate([60,60,60]) }catch(e){} }
+  };
+  tick(); if(!timerTick) timerTick = setInterval(tick, 250);
+}
+
+/* ---------- profile, room, partner ---------- */
+let room = [], links = null, roomTick = null, saveT = null;
+function saveProfile(photo){
+  if(!get('name')) return;
+  clearTimeout(saveT);
+  const go = () => rpc('goalcard_profile_save', {p_slug:SLUG, p_device:answers._device, p_name:firstName() + (get('name').split(/\s+/)[1] ? ' ' + get('name').split(/\s+/)[1].charAt(0).toUpperCase() + '.' : ''),
+    p_photo: photo === undefined ? null : photo, p_phone:get('phone'), p_goal:get('goal'), p_when:get('when')}).catch(()=>{});
+  if(photo !== undefined) go(); else saveT = setTimeout(go, 900);
+}
+function profileArgs(photo){
+  const parts = get('name').split(/\s+/);
+  return {p_slug:SLUG, p_device:answers._device, p_name:firstName() + (parts[1] ? ' ' + parts[1].charAt(0).toUpperCase() + '.' : ''),
+    p_photo: photo === undefined ? null : photo, p_phone:get('phone'), p_goal:get('goal'), p_when:get('when')};
+}
+async function doPick(id){
+  if(!get('name')){ answers.name = answers.name || 'Friend'; }
+  try{ await rpc('goalcard_profile_save', profileArgs()); }catch(e){}
+  try{ await rpc('goalcard_pick', {p_slug:SLUG, p_device:answers._device, p_partner: id || ''}); }catch(e){}
+  loadLinks(); loadRoom();
+}
+function updatePlus(){
+  const v = document.querySelector('.wrow.t div div'); if(!v) return;
+  const nm = (answers.partner && answers.partner.name) || get('person');
+  v.innerHTML = nm ? esc(nm) + ' <button class="chg inline" data-chg2="1">Change</button>' : '<button class="chg inline" data-chg2="1">Pick your person</button>';
+  v.querySelectorAll('[data-chg2]').forEach(b => b.onclick = () => { drawCircle._open = true; const c = $('#circle'); if(c){ c._last = null; drawCircle(); const ps = $('#psearch'); if(ps) ps.scrollIntoView({behavior:'smooth', block:'center'}); } });
+}
+function initials(n){ return String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x.charAt(0).toUpperCase()).join('') || '?'; }
+function avatar(p, size){
+  const sz = size || 56;
+  if(p.photo) return `<span class="av" style="width:${sz}px;height:${sz}px"><img src="${esc(p.photo)}" alt=""></span>`;
+  const hues = ['#0F0F10','#D7401C','#2E6F8E','#7A5C3E','#3E7A5C','#6B4E8E'];
+  let h = 0; for(const ch of String(p.name||'')) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  return `<span class="av" style="width:${sz}px;height:${sz}px;background:${p.is_host?'#0F0F10':hues[h%hues.length]};font-size:${Math.round(sz*.36)}px">${esc(initials(p.name))}</span>`;
+}
+function waNumber(ph){
+  let d = String(ph||'').replace(/[^0-9]/g,'');
+  if(d.length === 11 && d.startsWith('0')) d = '234' + d.slice(1);
+  return d.length >= 10 ? d : '';
+}
+async function compressPhoto(file){
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const S = 200, c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d'); const m = Math.min(img.width, img.height);
+  ctx.drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, S, S);
+  URL.revokeObjectURL(url);
+  return c.toDataURL('image/jpeg', .72);
+}
+async function loadRoom(){
+  try{ room = await rpc('goalcard_room', {p_slug:SLUG, p_device:answers._device}) || []; }catch(e){}
+  drawPeople();
+}
+function drawPeople(){
+  const box = $('#people'); if(!box) return;
+  const q = ($('#psearch') && $('#psearch').value || '').trim().toLowerCase();
+  const sel = answers.partner && answers.partner.id;
+  const list = room.filter(p => !q || p.is_host || p.name.toLowerCase().includes(q));
+  if(!list.length){ box.innerHTML = `<div class="empty-room">${q ? 'Nobody with that name yet. Type it below.' : 'People will show up here as they join.'}</div>`; return; }
+  box.innerHTML = list.map(p => `<button class="pp ${p.id===sel?'on':''} ${p.is_host?'host':''} ${p.role?'pastor':''}" data-id="${esc(p.id)}" data-name="${esc(p.name)}">
+      ${avatar(p, 58)}<b>${p.role && /pastor/i.test(p.role) ? 'Pastor ' : ''}${esc(p.name)}</b><small>${p.is_host ? 'Your speaker' : p.role ? esc(p.role) + (+p.picked ? ` · ${p.picked} picked` : '') : (+p.picked ? `${p.picked} picked` : '&nbsp;')}</small>
+      <i class="tick">✓</i></button>`).join('');
+  box.querySelectorAll('.pp').forEach(b => b.onclick = () => {
+    const id = b.dataset.id, nm = b.dataset.name;
+    if(answers.partner && answers.partner.id === id){ answers.partner = null; answers.person = ''; }
+    else { answers.partner = {id, name:nm}; answers.person = nm; }
+    drawCircle._open = false; updatePlus();
+    persist(); const a = $('#ans'); if(a) a.value = answers.partner ? '' : '';
+    doPick(answers.partner ? id : '');
+    try{ navigator.vibrate && navigator.vibrate(20) }catch(e){}
+    drawPeople(); drawChosen();
+  });
+}
+function drawChosen(){
+  const el = $('#chosen'); if(!el) return;
+  const p = answers.partner;
+  el.innerHTML = p ? `<span>Your person:</span> <b>${esc(p.name)}</b>` : (get('person') ? `<span>Your person:</span> <b>${esc(get('person'))}</b> <em>(not in the room)</em>` : '');
+}
+function renderPartner(m, s){
+  const me = {name:get('name'), photo:answers.photo || ''};
+  m.innerHTML = `
+    <div class="card">
+      <div class="body">
+        ${head(view)}
+        ${carry(s)}
+        <h2 class="q" id="qtext">${esc((answers._ai && answers._ai[s.key] && answers._ai[s.key].sig===aiSig(s)) ? answers._ai[s.key].q : fillQ(s))}</h2>
+        <p class="hint">${esc(personal(s.hint))}</p>
+        <div class="meRow">
+          <label class="mePic">${avatar(me, 52)}<input type="file" accept="image/*" id="photoIn" hidden><em>${me.photo ? 'Change' : '+ Photo'}</em></label>
+          <div class="meInfo"><b>${esc(get('name') || 'You')}</b><input type="tel" id="phoneIn" inputmode="tel" maxlength="16" placeholder="Your WhatsApp number (optional)"></div>
+        </div>
+        <p class="tiny">Add a photo so people can find you. Your number is only shown to the person you pair with.</p>
+        <input type="text" id="psearch" class="search" placeholder="Search names" autocomplete="off">
+        <div class="people" id="people"><div class="empty-room">Loading the room...</div></div>
+        <div class="chosen" id="chosen"></div>
+        <label class="label" for="ans" style="margin-top:14px">Not in the room? Type their name</label>
+        <input type="text" id="ans" maxlength="40" autocomplete="off" placeholder="${esc(s.ex)}">
+      </div>
+    </div>${navHTML()}`;
+  const ph = $('#phoneIn'); ph.value = get('phone');
+  ph.addEventListener('input', () => { answers.phone = ph.value.trim(); persist(); saveProfile(); });
+  $('#photoIn').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; if(!f) return;
+    try{ const d = await compressPhoto(f); answers.photo = d; persist(); saveProfile(d); renderPartner(m, s); }catch(err){}
+  });
+  $('#psearch').addEventListener('input', drawPeople);
+  const a = $('#ans'); a.value = answers.partner ? '' : (answers.person || '');
+  a.addEventListener('input', () => {
+    answers.person = a.value.trim();
+    if(answers.partner && a.value.trim()){ answers.partner = null; doPick(''); drawPeople(); }
+    persist(); drawChosen();
+  });
+  bindNav(); drawChosen(); drawPeople(); loadRoom();
+  clearInterval(roomTick); roomTick = setInterval(() => { if(!document.hidden && $('#people')) loadRoom(); else clearInterval(roomTick); }, 5000);
+  const here = view;
+  if(s.ai){ aiQuestion(s).then(q => { const el = $('#qtext'); if(!q || view !== here || !el || el.textContent === q) return; el.textContent = q; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }); }
+}
+async function loadLinks(){
+  try{ links = await rpc('goalcard_links', {p_slug:SLUG, p_device:answers._device}); }catch(e){}
+  if(answers.partner && links && (!links.me || links.me.partner !== answers.partner.id) && !loadLinks._retry){
+    loadLinks._retry = true; await doPick(answers.partner.id); loadLinks._retry = false; return;
+  }
+  drawCircle();
+}
+function drawCircle(){
+  const box = $('#circle'); if(!box) return;
+  const pr = links && links.partner, pk = (links && links.pickers) || [];
+  const goal = get('goal');
+  let h = '';
+  if(pr){
+    const wa = waNumber(pr.phone);
+    h += `<div class="circ"><div class="circHead">${avatar(pr, 48)}<div><small>${pr.is_host ? 'Checking on you' : 'You picked'}</small><b>${esc(pr.name)}</b>${pr.goal ? `<p>Their goal: ${esc(pr.goal)}</p>` : ''}</div></div>
+      <button class="chg" data-chg="1">Change</button>
+      ${pr.is_host ? `<p class="tiny" style="margin:8px 0 0">Genie has your goal. Expect a check-in.</p>` : wa ? `<a class="btn wa full sm" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(waMsg(pr.name))}">Message ${esc(pr.name.split(' ')[0])} on WhatsApp</a>` : `<p class="tiny" style="margin:8px 0 0">They haven't added a number. Find them before you leave the hall.</p>`}</div>`;
+  } else if(get('person')){
+    h += `<div class="circ"><div class="circHead">${avatar({name:get('person')}, 48)}<div><small>Your person</small><b>${esc(get('person'))}</b><p>Not in the room. Send it to them on WhatsApp.</p></div></div><button class="chg" data-chg="1">Change</button></div>`;
+  }
+  if(pk.length){
+    h += `<div class="circTitle">${pk.length === 1 ? '1 person picked you' : pk.length + ' people picked you'}</div>`;
+    h += pk.map(p => { const wa = waNumber(p.phone); return `<div class="circ"><div class="circHead">${avatar(p, 44)}<div><b>${esc(p.name)}</b>${p.goal ? `<p>${esc(p.goal)}${p.when ? ' · by ' + esc(p.when) : ''}</p>` : ''}</div></div>
+      ${wa ? `<a class="btn ghost full sm" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hi ' + p.name.split(' ')[0] + ', I saw you picked me as your person today. I will be checking on you. How is it going?')}">Check on ${esc(p.name.split(' ')[0])}</a>` : ''}</div>`; }).join('');
+  }
+  const needPick = !pr && !get('person') || !!drawCircle._open;
+  const html = (h ? `<div class="label" style="margin:22px 0 10px">Your people</div>${h}` : '') +
+    (needPick ? `<div class="pickHead"><div class="label" style="margin:0">${get('person') ? 'Is your person in the room? Tap them' : 'Pick your person from the room'}</div>${(pr || get('person')) ? '<button class="chg" id="pickClose" style="margin:0">Close</button>' : ''}</div>
+      <input type="text" id="psearch" class="search" placeholder="Search names" autocomplete="off">
+      <div class="people" id="people"></div>
+      <label class="label" for="outName" style="margin-top:14px">Not in the room? Type their name</label>
+      <div style="display:flex;gap:8px"><input type="text" id="outName" maxlength="40" placeholder="e.g. My elder sister, Tolu" style="flex:1"><button class="btn dark" id="outGo" style="padding:0 16px">Use</button></div>
+      <p class="tiny">You'll send them your goal on WhatsApp with the green button below.</p>` : '');
+  if(box._last === html){ if(needPick) drawPeople(); return; }
+  box._last = html; box.innerHTML = html;
+  box.querySelectorAll('[data-chg]').forEach(b => b.onclick = () => { drawCircle._open = true; box._last = null; drawCircle(); const ps = $('#psearch'); if(ps) ps.scrollIntoView({behavior:'smooth', block:'center'}); });
+  const pc = $('#pickClose'); if(pc) pc.onclick = () => { drawCircle._open = false; box._last = null; drawCircle(); box.scrollIntoView({behavior:'smooth', block:'start'}); };
+  const og = $('#outGo'); if(og) og.onclick = () => { const v = ($('#outName').value||'').trim(); if(!v) return;
+    answers.person = v; answers.partner = null; persist(); drawCircle._open = false; doPick(''); updatePlus(); box._last = null; drawCircle(); };
+  updatePlus();
+  if(needPick){ const ps = $('#psearch'); if(ps){ ps.value = drawCircle._q || ''; ps.addEventListener('input', () => { drawCircle._q = ps.value; drawPeople(); }); } if(room.length) drawPeople(); else loadRoom(); }
+  const wb = $('#waBtn'), pwn = pr && !pr.is_host && waNumber(pr.phone);
+  if(wb && pwn && window.waMsg) wb.href = 'https://wa.me/' + pwn + '?text=' + encodeURIComponent(waMsg());
+}
+
+/* ---------- welcome ---------- */
+function shortLabel(s){
+  return ({worry:'What worries you',worry_poll:'A quick room poll',goal:'Your one goal',say:'Say it out loud',cost:'What it will cost',week:'Your move this week',person:'Who checks on you'})[s.key]
+    || (s.type==='poll'?'A quick room poll': s.type==='pair'?'Turn to your neighbour': personal(s.q));
+}
+function renderHello(m){
+  const u = unlocked();
+  m.innerHTML = `
+    <div class="card hello">
+      <div class="body">
+        <h1>${esc(cfg.title)}</h1>
+        ${letters().length ? `<div class="write">${letters().map(x=>`<span>${esc(x.letter)}</span>`).join('')}</div>` : ''}
+        <p class="lead">${esc(cfg.intro)}</p>
+        <input type="text" id="nm" maxlength="24" autocomplete="given-name" placeholder="Your first name" aria-label="Your first name">
+        <div class="whereq" role="group" aria-label="Where are you?"><button data-m="room" class="${answers._mode==='room'?'on':''}">I'm in the room</button><button data-m="online" class="${answers._mode==='online'?'on':''}">I'm online</button></div>
+        ${answers._mode==='online' ? (pass.ok ? `<div class="passok">You're in${pass.name ? ', ' + esc(pass.name) : ''}. Keep this page open.</div>` : passHTML('Enter your pass code', "It's in your ticket email. It opens the live video.")) : ''}
+      </div>
+    </div>
+    ${answers._mode==='online' && !pass.ok ? '' : u>0 ? `<div class="nav"><button class="btn dark full" id="go">Open card ${u>=REVEAL()?1:u}</button></div>` : waitLine()}`;
+  const nm = $('#nm'); nm.value = answers.name || '';
+  nm.addEventListener('input', () => { answers.name = nm.value.trim(); persist(); saveProfile(); });
+  m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { answers._mode = b.dataset.m; persist(); drawStage(); if(ready() && unlocked() > 0 && unlocked() < REVEAL()) view = unlocked(); render(); });
+  bindPass(() => { view = unlocked() >= REVEAL() ? REVEAL() : unlocked(); render(); });
+  const go = $('#go'); if(go) go.onclick = () => { view = u>=REVEAL() ? 1 : u; render(); };
+}
+
+/* ---------- reveal ---------- */
+function renderReveal(m){
+  const name = firstName(), worry = get('worry'), goal = get('goal'), person = get('person');
+  const L = letters();
+  const missing = !goal;
+  const rows = L.slice(1).map(x=>`<div class="wrow ${x.key==='person'?'t':''}"><i>${esc(x.letter)}</i><div><small>${esc(x.word)}</small><div>${get(x.key) ? esc(get(x.key)) : '<span class="empty-note">Not written yet</span>'}</div></div></div>`).join('');
+  m.innerHTML = `
+    <div class="card reveal">
+      <div class="body">
+        <div class="num"><span>${name ? esc(name.toUpperCase()) + "'S" : 'YOUR'} ${esc(O('card_name'))}</span><span class="for">${esc(O('card_tag'))}</span></div>
+        ${worry ? `<div class="row" style="border-top:0;padding-top:6px"><small>${esc(O('worry_label'))}</small><div class="v"><span class="struck" id="strk">${esc(worry)}</span></div></div>` : ''}
+        <span class="instead" id="inst">${worry ? esc(O('instead_label')) : 'I want to'}</span>
+        <h1 style="margin-top:0">${goal ? esc(goal) : '<span class="empty-note">Write your goal first</span>'}</h1>
+        ${rows}
+        <div class="label" style="margin:22px 0 8px">Your profile in the room</div>
+        <div class="meRow" id="meRow">
+          <label class="mePic"><span id="meAv">${avatar({name:get('name'), photo:answers.photo||''}, 56)}</span><input type="file" accept="image/*" id="photoIn2" hidden><em>${answers.photo ? 'Change' : '+ Photo'}</em></label>
+          <div class="meInfo"><input type="text" id="nameIn2" maxlength="24" placeholder="Your first name" style="margin-bottom:6px"><input type="tel" id="phoneIn2" inputmode="tel" maxlength="16" placeholder="Your WhatsApp number (optional)"></div>
+        </div>
+        <p class="tiny">Add a photo so people can find you. Your number is only shown to the person you pair with.</p>
+        <div id="circle"></div>
+        ${cfg.wall_verse ? `<div class="verse"><b>${esc(cfg.wall_ref)}${O('verse_tag') ? `<span>${esc(O('verse_tag'))}</span>` : ''}</b><p>${esc(cfg.wall_verse)}</p></div>` : ''}
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn dark full" id="wallBtn" ${missing?'disabled':''}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>
+        Save as my lock screen</button>
+      <a class="btn wa full ${missing?'hide':''}" id="waBtn" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.4A9 9 0 1 1 21 12z"/></svg>
+        Send it to ${person && person.length <= 14 && !/[,\s]/.test(person.trim()) ? esc(person) : 'them'} on WhatsApp</a>
+      ${pass.ok ? (pass.flockr ? `<a class="btn red full" id="ctaBtn" href="${esc(pass.flockr)}">Open my Flockr profile</a><p class="tiny" style="text-align:center;margin:2px 0 0">Your goal is already on it. One tap a day for 30 days.</p>` : '<p class="tiny" style="text-align:center">Practice run. Nothing is saved to Flockr.</p>')
+        : passHTML('Put this on your Flockr profile', 'Enter the pass code from your ticket email. Your 30 days start there.')}
+      <button class="small-link" id="editBtn">Change my answers</button>
+    </div>`;
+  setTimeout(()=>{
+    const s = $('#strk'); if(s) s.classList.add('go');
+    const i = $('#inst'); if(i){ if(!worry) i.style.transitionDelay='.2s'; i.classList.add('go'); }
+  }, 60);
+  (() => {
+    const n2 = $('#nameIn2'), p2 = $('#phoneIn2'), f2 = $('#photoIn2');
+    n2.value = get('name'); p2.value = get('phone');
+    n2.addEventListener('input', () => { answers.name = n2.value.trim(); persist(); saveProfile(); });
+    p2.addEventListener('input', () => { answers.phone = p2.value.trim(); persist(); saveProfile(); });
+    f2.addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; if(!f) return;
+      try{ const d = await compressPhoto(f); answers.photo = d; persist();
+        if(!get('name')){ answers.name = 'Friend'; n2.value = ''; }
+        saveProfile(d); $('#meAv').innerHTML = avatar({name:get('name'), photo:d}, 56); f2.parentElement.querySelector('em').textContent = 'Change'; }catch(err){}
+    });
+  })();
+  bindPass(render); saveGoal(true);
+  setTimeout(loadLinks, 50); clearInterval(roomTick); roomTick = setInterval(() => { if($('#circle')) loadLinks(); else clearInterval(roomTick); }, 8000);
+  const lines = L.slice(0,-1).filter(x=>get(x.key)).map(x=>`${x.lbl || x.word}: ${get(x.key)}`).join('\n');
+  const hiName = person && person.length <= 14 && !/[,\s]/.test(person.trim()) ? ' ' + person : '';
+  const msg = String(O('wa_template')).replace(/\{to\}/g, hiName).replace(/\{lines\}/g, lines).replace(/\{name\}/g, name);
+  const pw = answers.partner && links && links.partner && waNumber(links.partner.phone);
+  $('#waBtn').href = 'https://wa.me/' + (pw || '') + '?text=' + encodeURIComponent(msg);
+  window.waMsg = () => msg;
+  $('#wallBtn').onclick = makeWallpaper;
+  $('#editBtn').onclick = () => { view = 1; render(); };
+}
+
+/* ---------- lock screen image ---------- */
+function wrap(ctx, text, maxW){
+  const words = String(text).split(/\s+/), lines = []; let line = '';
+  for(const w of words){
+    const t = line ? line + ' ' + w : w;
+    if(ctx.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t;
+  }
+  if(line) lines.push(line); return lines;
+}
+function fit(ctx, text, maxW, maxLines, start, min, weight, family){
+  let size = start;
+  while(size > min){ ctx.font = `${weight} ${size}px ${family}`; if(wrap(ctx, text, maxW).length <= maxLines) break; size -= 4; }
+  ctx.font = `${weight} ${size}px ${family}`;
+  return {size, lines: wrap(ctx, text, maxW)};
+}
+function loadImg(src){ return new Promise(res => { if(!src) return res(null); const i = new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; }); }
+
+async function makeWallpaper(){
+  const btn = $('#wallBtn'); const old = btn.innerHTML; btn.textContent = 'Making it...';
+  try{ await Promise.all([document.fonts.load('900 80px Archivo'), document.fonts.load('800 40px Manrope'), document.fonts.load('700 40px Manrope'), document.fonts.load('500 40px Manrope')]); }catch(e){}
+  const logo = await loadImg(cfg.logo_url);
+  const W = 1080, H = 2340, X = 96, MW = W - X*2;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = O('wall_bg'); ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = 'rgba(255,255,255,.035)';
+  for(let y=0;y<H;y+=36) for(let x=0;x<W;x+=36){ ctx.beginPath(); ctx.arc(x,y,2,0,7); ctx.fill(); }
+
+  const name = firstName(), worry = get('worry'), goal = get('goal'), week = get('week'), person = get('person');
+  const HEAD = 'Archivo, Arial, sans-serif', BODY = 'Manrope, Arial, sans-serif';
+
+  // verse block sits at the bottom; measure it first
+  ctx.font = `500 34px ${BODY}`;
+  const vl = wrap(ctx, cfg.wall_verse || '', MW);
+  const verseTop = H - 330 - vl.length * 46 - 34;
+
+  // main block: dry run measures height, real run draws
+  function block(y0, draw, opts){
+    let y = y0;
+    const T = (txt, x, yy) => { if(draw) ctx.fillText(txt, x, yy); };
+    ctx.fillStyle = O('wall_accent'); ctx.font = `800 32px ${BODY}`;
+    T((name ? name.toUpperCase() + ', ' : '') + String(O('wall_title')).toUpperCase(), X, y); y += 26;
+    const g = fit(ctx, goal, MW, 4, opts.goalMax, 54, 900, HEAD);
+    ctx.fillStyle = '#FFFDF8';
+    for(const l of g.lines){ y += g.size * 1.02; T(l, X, y); }
+    y += 56;
+    const rows = letters().slice(1).map(x=>[x.letter, (x.lbl || x.word).toUpperCase(), get(x.key)]).filter(r=>r[2]);
+    for(const [L, lab, v] of rows){
+      y += 22;
+      if(draw){ ctx.fillStyle = L==='+1' ? O('wall_accent') : 'rgba(255,253,248,.14)'; ctx.beginPath(); ctx.roundRect(X, y-6, 52, 52, 12); ctx.fill();
+        ctx.fillStyle = '#FFFDF8'; ctx.font = `900 ${L.length>1?24:30}px ${HEAD}`; const lw = ctx.measureText(L).width; ctx.fillText(L, X + 26 - lw/2, y + 31); }
+      ctx.fillStyle = 'rgba(255,253,248,.5)'; ctx.font = `800 24px ${BODY}`; T(lab, X + 76, y + 10);
+      const f = fit(ctx, v, MW - 76, opts.lines, opts.rowMax, 30, 700, BODY);
+      ctx.fillStyle = '#FFFDF8';
+      let yy = y + 10;
+      for(const l of f.lines){ yy += f.size * 1.28; T(l, X + 76, yy); }
+      y = Math.max(y + 52, yy) + 18;
+    }
+    return y;
+  }
+  const tries = [
+    {goalMax:100, rowMax:42, lines:3}, {goalMax:88, rowMax:38, lines:2}, {goalMax:76, rowMax:34, lines:2}, {goalMax:64, rowMax:30, lines:1}
+  ];
+  const minTop = 700, idealTop = 900, room = verseTop - 60;
+  let chosen = tries[tries.length-1], top = minTop;
+  for(const t of tries){
+    const h = block(0, false, t);
+    if(minTop + h <= room){ chosen = t; top = Math.min(idealTop, room - h); break; }
+  }
+  block(top, true, chosen);
+
+  let by = H - 330 - vl.length * 46;
+  ctx.font = `500 34px ${BODY}`; ctx.fillStyle = 'rgba(255,253,248,.72)';
+  for(const l of vl){ ctx.fillText(l, X, by); by += 46; }
+  ctx.fillStyle = O('wall_accent'); ctx.font = `800 28px ${BODY}`; ctx.fillText((cfg.wall_ref||'').toUpperCase(), X, by + 16);
+  if(logo){
+    const lh = 92, lw = logo.width * (lh / logo.height);
+    ctx.drawImage(logo, X, H - 214, lw, lh);
+    ctx.fillStyle = 'rgba(255,253,248,.55)'; ctx.font = `800 24px ${BODY}`;
+    ctx.fillText((cfg.host||'').toUpperCase(), X + lw + 24, H - 160);
+  } else {
+    ctx.fillStyle = 'rgba(255,253,248,.3)'; ctx.font = `700 24px ${BODY}`; ctx.fillText((cfg.host||'').toUpperCase(), X, H - 150);
+  }
+  c.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    $('#wallImg').src = url; $('#dlBtn').href = url;
+    const file = new File([blob], 'my-goal-card.png', {type:'image/png'});
+    const canShare = navigator.canShare && navigator.canShare({files:[file]});
+    $('#shareBtn').classList.toggle('hide', !canShare);
+    $('#shareBtn').onclick = async () => { try{ await navigator.share({files:[file], title:'My goal card'}) }catch(e){} };
+    $('#modalTip').textContent = /iPhone|iPad/i.test(navigator.userAgent)
+      ? 'Press and hold the picture, then tap Save to Photos. Set it as your lock screen from Photos.'
+      : 'Tap Download, then set it as your lock screen from your gallery.';
+    $('#modal').classList.add('on');
+    btn.innerHTML = old;
+  }, 'image/png');
+}
+function closeModal(){ $('#modal').classList.remove('on'); }
+
+document.addEventListener('visibilitychange', () => { if(!document.hidden) poll(); });
+setBrand();
+rpc('live_me', {p_slug:SLUG, p_device:answers._device}).then(r => { if(r) pass = r; }).catch(()=>{}).then(() => loadAll()).then(() => { drawStage(); poll(); });
+rpc('goalcard_join', {p_slug:SLUG, p_device:answers._device}).catch(()=>{});
+saveProfile(answers.photo && !answers._photoSent ? answers.photo : undefined);
+if(answers.photo && !answers._photoSent){ answers._photoSent = 1; persist(); }
+setInterval(poll, 3000);
+</script>
+</body>
+</html>
