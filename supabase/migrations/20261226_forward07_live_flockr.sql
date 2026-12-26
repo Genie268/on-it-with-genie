@@ -144,7 +144,8 @@ begin
     goal = coalesce(nullif(left(trim(p_answers ->> 'first30'),220),''), m.goal), proof = coalesce(nullif(left(trim(p_answers ->> 'measure'),220),''), m.proof),
     daily = coalesce(nullif(left(trim(p_answers ->> 'system'),220),''), m.daily), why = coalesce(nullif(left(trim(p_answers ->> 'why'),220),''), m.why),
     big_goal = coalesce(nullif(left(trim(p_answers ->> 'goal'),220),''), m.big_goal), big_when = coalesce(nullif(left(trim(p_answers ->> 'when'),60),''), m.big_when),
-    person_name = coalesce(nullif(left(trim(p_answers ->> 'person'),40),''), m.person_name), updated_at = now()
+    person_name = coalesce(nullif(left(trim(p_answers ->> 'person'),40),''), m.person_name),
+    buddy_ok = case p_answers ->> 'community' when 'yes' then true when 'no' then false else m.buddy_ok end, updated_at = now()
   from live_access a join event_registrations r on r.id = a.reg_id, flockr_groups g
   where a.slug = p_slug and a.device = p_device and g.event = r.event and m.group_id = g.id and m.email = lower(trim(r.email)) and m.goal_edited_at is null;
   get diagnostics n = row_count;

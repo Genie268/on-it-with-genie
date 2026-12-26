@@ -57,6 +57,9 @@ p{font-size:1.8vw;color:#A8A399;margin:0;max-width:34ch;line-height:1.35}
 .s.wide{grid-template-columns:.8fr 1.5fr;gap:4vw}
 .eg{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;font-weight:800;font-size:2.6vw;line-height:1.15;color:#F4F2EC;border-left:.5vw solid #F0572F;padding:1vh 0 1vh 2vw;width:100%}
 .eg small{display:block;font-family:Manrope,system-ui,sans-serif;font-size:1.2vw;font-weight:800;color:#A8A399;margin-bottom:1vh}
+#tb{position:fixed;left:0;right:0;bottom:0;height:1.4vh;background:#2A2826}#tb i{display:block;height:100%;background:#F0572F;transform-origin:left;transition:transform .25s linear}
+#tb b{position:absolute;right:3vw;bottom:4vh;font:900 9vw/1 Archivo,system-ui,sans-serif;color:#F4F2EC}
+.trio{display:grid;gap:2.4vh;width:100%}.trio div{border-left:.5vw solid #F0572F;padding:.4vh 0 .4vh 1.8vw;font:800 2.3vw/1.15 Archivo,system-ui,sans-serif;font-stretch:88%}.trio small{display:block;font:600 1.3vw/1.4 Manrope,system-ui,sans-serif;color:#A8A399;margin-top:.5vh}
 </style>
 </head>
 <body>
@@ -139,6 +142,7 @@ function draw(){
         if(timerEnd && l<=0){ clearInterval(tick); tick=null; } };
       f(); if(timerEnd) tick=setInterval(f,250);
     } else if(s.type==='talk'){ setRight('', 'talk'+i); by = s.by||''; if(by) h = '“' + h + '”'; }
+    else if(s.type==='anchors') setRight('<div class="trio"><div>Someone you respect<small>Someone in your life who isn\'t here</small></div><div>An accountability coach<small>From Genie\'s team</small></div><div>Someone from the community<small>Only if you say yes</small></div></div>', 'a'+i);
     else { setRight(s.ex ? `<div class="eg"><small>For example</small>${esc(String(s.ex).replace(/^e\.g\.\s*/i,''))}</div>` : '', 'q'+i); }
   } else {
     kick=O('reveal_kick'); h=O('reveal_h'); p=O('reveal_p');
@@ -165,7 +169,16 @@ async function loop(){
     draw();
   }catch(e){}
 }
+/* time left: a thin bar, with numbers for the last 10 seconds */
+let bEnd=0, bTot=1;
+setInterval(()=>{ const b=$('#tb'); if(!b) return; const s = ev && ev.steps[ev.current_step-1];
+  if(!timerEnd || !s || s.type==='pair'){ b.classList.add('hide'); bEnd=0; return; }
+  const l = Math.max(0,timerEnd-Date.now()); b.classList.remove('hide');
+  if((!bEnd || timerEnd-bEnd>1500) && l>0) bTot = Math.max((s.seconds||0)*1000,l); bEnd=timerEnd;
+  b.children[0].style.transform=`scaleX(${l/bTot})`; b.children[1].textContent = l>0 && l<=10000 ? Math.ceil(l/1000) : '';
+},250);
 loop(); setInterval(loop, 2000);
 </script>
+<div id="tb" class="hide"><i></i><b></b></div>
 </body>
 </html>

@@ -170,8 +170,17 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .circTitle{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:14px 0 8px}
 .hide{display:none!important}
 .actions .passbox{margin-top:4px;background:var(--card);border:1px solid var(--line)}
+/* time left on this card */
+#tb{background:var(--card);border-bottom:1px solid var(--line)}
+#tb i{display:block;height:7px;background:var(--red);width:100%;transform-origin:left;transition:transform .25s linear}
+#tb{position:relative}#tb b{position:absolute;top:13px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:#fff;font-weight:800;font-size:16px;padding:7px 14px;border-radius:12px;pointer-events:none}#tb b:empty{display:none}
+/* the three people around them */
+.anch{border-top:1px solid var(--line);padding:16px 0}.anch b{display:block;font-size:17px;font-weight:800}.anch p{margin:2px 0 0;font-size:14.5px;color:var(--soft)}
+.anch input{margin-top:10px}.anch .whereq{margin-top:10px}
+.three div{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.three div span:first-child{color:var(--soft)}.three div span:last-child{font-weight:800;text-align:right}
 /* online: video on top, cards underneath */
-#stage{position:sticky;top:0;z-index:9;background:#0F0F10;color:#F4F2EC}
+#fix{position:sticky;top:0;z-index:9}
+#stage{background:#0F0F10;color:#F4F2EC}
 #stage .in{max-width:520px;margin:0 auto}
 #stage .vid{position:relative;aspect-ratio:16/9}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
@@ -194,7 +203,7 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 </style>
 </head>
 <body>
-<div id="stage" class="hide"></div>
+<div id="fix"><div id="stage" class="hide"></div><div id="tb" class="hide" role="timer"><i></i><b></b></div></div>
 <div class="wrap">
   <div class="top">
     <div class="brand" id="brand"></div>
@@ -426,6 +435,7 @@ function render(){
   if(s.type === 'poll') return renderPoll(m, s);
   if(s.type === 'pair') return renderPair(m, s);
   if(s.type === 'partner') return renderPartner(m, s);
+  if(s.type === 'anchors') return renderAnchors(m, s);
   m.innerHTML = `
     <div class="card">${art(s)}
       <div class="body">
@@ -501,8 +511,38 @@ function bindPass(done){
 let goalT = null;
 function saveGoal(now){
   if(!pass.ok || !pass.saves) return; clearTimeout(goalT);
-  goalT = setTimeout(() => { const a = {}; ['goal','measure','system','why','when','first30','person'].forEach(k => a[k] = get(k)); if(a.goal || a.first30) rpc('live_save', {p_slug:SLUG, p_device:answers._device, p_answers:a}).catch(()=>{}); }, now ? 0 : 1500);
+  goalT = setTimeout(() => { const a = {}; ['goal','measure','system','why','when','first30','person'].forEach(k => a[k] = get(k)); a.community = answers.community || ''; if(a.goal || a.first30) rpc('live_save', {p_slug:SLUG, p_device:answers._device, p_answers:a}).catch(()=>{}); }, now ? 0 : 1500);
 }
+
+/* ---------- three people: someone they respect, a coach, the community ---------- */
+function renderAnchors(m, s){
+  const c = answers.community;
+  m.innerHTML = `<div class="card"><div class="body">${head(view)}
+      <h2 class="q">${esc(personal(s.q))}</h2><p class="hint">${esc(personal(s.hint))}</p>
+      <div class="anch"><b>Someone you respect</b><p>Someone in your life who isn't at this event. You'd hate to let them down. You'll send them your plan in a minute.</p><input type="text" id="ans" maxlength="40" autocomplete="off" placeholder="${esc(s.ex)}" aria-label="Their name"></div>
+      <div class="anch"><b>An accountability coach</b><p>From Genie's team. We match you after the session.</p></div>
+      <div class="anch"><b>Someone from the community</b><p>They check on you now and then. No phone numbers are shared.</p>
+        <div class="whereq" role="group" aria-label="Community check-ins"><button data-c="yes" aria-pressed="${c==='yes'}" class="${c==='yes'?'on':''}">Yes, check on me</button><button data-c="no" aria-pressed="${c==='no'}" class="${c==='no'?'on':''}">Not for me</button></div></div>
+    </div></div>${navHTML()}`;
+  const a = $('#ans'); a.value = get('person'); a.addEventListener('input', () => { answers.person = a.value.trim(); answers.partner = null; persist(); saveGoal(); });
+  m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { answers.community = b.dataset.c; persist(); saveGoal(); m.querySelectorAll('[data-c]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
+  bindNav();
+}
+const hasAnchors = () => cfg.steps.some(s => s.type === 'anchors');
+
+/* ---------- time left: starts when the host taps Start, and never moves the card by itself ---------- */
+let tbEnd = 0, tbTot = 1, tbBuzz = false;
+function drawBar(){
+  const box = $('#tb'), s = view > 0 && view < REVEAL() ? cfg.steps[view-1] : null;
+  if(!timerEnd || !s || s.type === 'pair' || unlocked() !== view){ box.classList.add('hide'); tbEnd = 0; tbBuzz = false; return; }
+  const left = Math.max(0, timerEnd - Date.now()); box.classList.remove('hide');
+  if(!tbEnd || timerEnd - tbEnd > 1500){ if(left > 0){ tbTot = Math.max((s.seconds||0) * 1000, left); tbBuzz = false; } } tbEnd = timerEnd;
+  box.firstElementChild.style.transform = `scaleX(${left / tbTot})`;
+  const txt = left <= 0 ? (s.type === 'poll' ? 'Look at the screen.' : 'Finish your line and look up.') : left <= 10000 ? String(Math.ceil(left / 1000)) : '';
+  const b = box.lastElementChild; if(b.textContent !== txt) b.textContent = txt;
+  if(left <= 0 && !tbBuzz){ tbBuzz = true; try{ navigator.vibrate && navigator.vibrate([60,60,60]); }catch(e){} }
+}
+setInterval(drawBar, 250);
 
 /* ---------- poll ---------- */
 function renderPoll(m, s){
@@ -776,7 +816,7 @@ function renderReveal(m){
   const name = firstName(), worry = get('worry'), goal = get('goal'), person = get('person');
   const L = letters();
   const missing = !goal;
-  const rows = L.slice(1).map(x=>`<div class="wrow ${x.key==='person'?'t':''}"><i>${esc(x.letter)}</i><div><small>${esc(x.word)}</small><div>${get(x.key) ? esc(get(x.key)) : '<span class="empty-note">Not written yet</span>'}</div></div></div>`).join('');
+  const rows = L.slice(1).filter(x => x.type !== 'anchors').map(x=>`<div class="wrow ${x.key==='person'?'t':''}"><i>${esc(x.letter)}</i><div><small>${esc(x.word)}</small><div>${get(x.key) ? esc(get(x.key)) : '<span class="empty-note">Not written yet</span>'}</div></div></div>`).join('');
   m.innerHTML = `
     <div class="card reveal">
       <div class="body">
@@ -785,13 +825,14 @@ function renderReveal(m){
         <span class="instead" id="inst">${worry ? esc(O('instead_label')) : 'I want to'}</span>
         <h1 style="margin-top:0">${goal ? esc(goal) : '<span class="empty-note">Write your goal first</span>'}</h1>
         ${rows}
-        <div class="label" style="margin:22px 0 8px">Your profile in the room</div>
+        ${hasAnchors() ? `<div class="label" style="margin:22px 0 6px">Your three people</div><div class="three"><div><span>Someone you respect</span><span>${person ? esc(person) : 'Not picked yet'}</span></div><div><span>Your coach</span><span>We match you next</span></div><div><span>The community</span><span>${answers.community === 'yes' ? 'They check on you' : answers.community === 'no' ? 'Not for now' : 'Not answered'}</span></div></div>` : ''}
+        <div class="${hasAnchors() ? 'hide' : ''}"><div class="label" style="margin:22px 0 8px">Your profile in the room</div>
         <div class="meRow" id="meRow">
           <label class="mePic"><span id="meAv">${avatar({name:get('name'), photo:answers.photo||''}, 56)}</span><input type="file" accept="image/*" id="photoIn2" hidden><em>${answers.photo ? 'Change' : '+ Photo'}</em></label>
           <div class="meInfo"><input type="text" id="nameIn2" maxlength="24" placeholder="Your first name" style="margin-bottom:6px"><input type="tel" id="phoneIn2" inputmode="tel" maxlength="16" placeholder="Your WhatsApp number (optional)"></div>
         </div>
         <p class="tiny">Add a photo so people can find you. Your number is only shown to the person you pair with.</p>
-        <div id="circle"></div>
+        ${hasAnchors() ? '' : '<div id="circle"></div>'}</div>
         ${cfg.wall_verse ? `<div class="verse"><b>${esc(cfg.wall_ref)}${O('verse_tag') ? `<span>${esc(O('verse_tag'))}</span>` : ''}</b><p>${esc(cfg.wall_verse)}</p></div>` : ''}
       </div>
     </div>
