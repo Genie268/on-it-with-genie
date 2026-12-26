@@ -1680,8 +1680,11 @@ function renderPlan(el){
   };
 }
 const PAY_CHANNELS = { transfer:["bank_transfer"], card:["card","apple_pay"], other:["ussd","bank"] };
+/* someone whose phone isn't on Nigerian time is most likely paying from abroad: a Naira bank transfer is hard for them, so card comes first */
+const PAY_ABROAD = (()=>{ try{ const z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; return !!z && z !== "Africa/Lagos"; }catch(_){ return false; } })();
+const abroadHint = () => PAY_ABROAD ? `<p class="inapp-hint">Paying from outside Nigeria? Use your card.</p>` : "";
 function payMethodsHTML(){
-  const m = B.payMethod || "transfer";
+  const m = B.payMethod || (PAY_ABROAD ? "card" : "transfer");
   const opt = (v,t,sub)=>`<label class="paym-o"><input type="radio" name="paym" value="${v}" ${m===v?"checked":""}><span><b>${t}</b><em>${sub}</em></span></label>`;
   return `<p class="mini-label" style="margin-top:6px">How do you want to pay?</p><div class="paym">
     ${opt("transfer","Bank transfer","From any Nigerian bank app. Confirms by itself.")}
@@ -1922,7 +1925,7 @@ async function startEvent(opt){
       <div class="ev-help" id="ev-help" hidden></div>
       <p class="ev-sum" id="ev-sum" hidden></p>
       <button class="btn btn-ink btn-block" type="submit" id="ev-sub">${btnLabel()}</button>
-      ${paidEv ? `<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>${window.inAppHint ? inAppHint() : ""}` : ""}
+      ${paidEv ? `<p class="note pay-trust">${I.lock} Paid securely through Paystack</p>${abroadHint()}${window.inAppHint ? inAppHint() : ""}` : ""}
     </form>
     <p class="ev-ask" id="ev-ask" hidden></p>
     ${opt.sponsor ? "" : `${evIntlHTML()}${evTrustHTML()}<p class="ev-partner">Business or organisation? <button type="button" class="ev-link" id="ev-partner">Sponsor or partner with us</button></p>`}
@@ -2026,6 +2029,7 @@ async function startEvent(opt){
       if(typeof PaystackPop==="undefined"){ reset(); return show("Payment couldn't load. Refresh the page and try again."); }
       PaystackPop.setup({
         key: CONFIG.paystackKey, email: r.pay.email, amount: r.pay.amount_kobo, currency:"NGN", ref: r.pay.reference,
+        ...(PAY_ABROAD ? { channels:["card","apple_pay","bank_transfer","ussd","bank"] } : {}),
         metadata:{ custom_fields:[{ display_name:"Event", variable_name:"event", value:`${E.name} ${E.session}` },{ display_name:"Ticket", variable_name:"ticket", value: only ? "Sponsor only" : mode==="online"?"Online":"In the room" },{ display_name:"Seats for others", variable_name:"sponsored_seats", value: seats ? `${seats} ${sm==="online"?"online":"in the room"}` : "0" },{ display_name:"Friends' tickets", variable_name:"guests", value: gNames.length ? gNames.join(", ") : "0" }] },
         onClose: ()=>{ reset(); evPayHelp(body.name, "closed"); },
         callback: async (res)=>{
@@ -2940,7 +2944,7 @@ async function submitBooking(){
   if(!h.ok){ B.busy=false; setBusy(false, payLabel); return sessionsFailed(h); }
   const kept = { reference:h.reference, until:Date.now()+(h.hold_minutes||15)*60000, basket:B.basket.map(x=>Object.assign({}, x)), hours:B.hours, f };
   setHold(kept);
-  if((B.payMethod||"transfer")==="transfer"){
+  if((B.payMethod||(PAY_ABROAD ? "card" : "transfer"))==="transfer"){
     setBusy(true, "Getting your account number");
     const t = await api("POST", { action:"transfer_start", reference:h.reference });
     if(t.ok){ B.busy=false; kept.t = t; kept.until = Date.parse(t.expires_at)+5*60000 || kept.until; setHold(kept); return showTransfer(t, f, payLabel); }
@@ -2950,7 +2954,7 @@ async function submitBooking(){
   setBusy(true, "Opening payment");
   const handler = PaystackPop.setup({
     key: CONFIG.paystackKey, email: h.email, amount: h.amount_kobo, currency:"NGN", ref: h.reference,
-    channels: PAY_CHANNELS[B.payMethod||"transfer"],
+    channels: PAY_CHANNELS[B.payMethod||(PAY_ABROAD ? "card" : "transfer")],
     metadata:{ custom_fields:[{ display_name:"Service", variable_name:"service", value:"Coaching" },{ display_name:"Hours", variable_name:"hours", value:String(B.hours) }] },
     onClose: ()=>{ B.busy=false; setBusy(false, payLabel); showErr("Payment closed before it finished. You haven't been charged. " + (window.inAppName && inAppName() ? `Paying inside ${inAppName()} often cuts off. Open this page in your browser (menu at the top, "Open in browser") and try again.` : "Tap pay to try again.")); setHold(null); api("POST",{ action:"release", reference:h.reference }); },
     callback: async (res)=>{
