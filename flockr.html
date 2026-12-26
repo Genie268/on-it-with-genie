@@ -13,7 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="Flockr">
 <meta property="og:title" content="Flockr">
 <meta property="og:description" content="See how they're doing with their 30-day goal.">
-<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<meta property="og:image" content="https://eugeneobo.com/flockr-512.png">
+<link rel="icon" type="image/svg+xml" href="/flockr.svg"><link rel="icon" type="image/png" sizes="192x192" href="/flockr-192.png"><link rel="apple-touch-icon" href="/flockr-touch.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -26,7 +27,8 @@ h1,h2,p{margin:0}a{color:inherit}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px;border-radius:8px}
 .w{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
 .top{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;padding:4px 2px 14px}
-.top span:last-child{color:var(--soft);font-weight:700;font-size:14px}
+.top .lg{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:800}
+.top span:last-child:not(.lg){color:var(--soft);font-weight:700;font-size:14px}
 .c{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px}
 h2{font-size:18px;font-weight:800;line-height:1.25}
 .s{color:var(--soft);font-size:14.5px;margin-top:3px}
@@ -92,7 +94,7 @@ const av = p => `<span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt=""
 const nice = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
 const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 const LAB = {did:'Did it', partly:'Partly', missed:'Missed'};
-const head = (g, r) => `<div class="top"><span>Flockr</span><span>${r || (g.over ? 'Finished' : g.day < 1 ? 'Starts ' + nice(g.starts_on) : `Day ${g.day} of ${g.days}`)}</span></div>`;
+const head = (g, r) => `<div class="top"><span class="lg"><img src="/flockr.svg" alt="" width="34" height="34">Flockr</span><span>${r || (g.over ? 'Finished' : g.day < 1 ? 'Starts ' + nice(g.starts_on) : `Day ${g.day} of ${g.days}`)}</span></div>`;
 function progress(g, cal, streak, did, partly){
   let h = ''; for(let i = 0; i < g.days; i++){ const d = plus(g.starts_on, i), s = cal[d]; h += `<i class="${s || ''} ${d === g.today ? 'now' : ''}" aria-label="Day ${i+1}${s ? ': ' + LAB[s] : ''}">${i+1}</i>`; }
   return `<div class="nums"><b>${streak}</b><div><h2>${streak === 1 ? 'day' : 'days'} in a row</h2><p class="s">Did it ${did} ${did===1?'time':'times'}${partly ? `, partly ${partly}` : ''}</p></div></div><div class="grid">${h}</div>
@@ -102,7 +104,7 @@ const wa = t => 'https://wa.me/?text=' + encodeURIComponent(t);
 
 /* ---------- lost link ---------- */
 function find(msg){
-  app.innerHTML = `<div class="top"><span>Flockr</span></div><div class="goal"><h1 class="big">Open your profile</h1><p class="s">Use the email and phone number on your ticket.</p></div>
+  app.innerHTML = `<div class="top"><span class="lg"><img src="/flockr.svg" alt="" width="34" height="34">Flockr</span></div><div class="goal"><h1 class="big">Open your profile</h1><p class="s">Use the email and phone number on your ticket.</p></div>
     <form class="c" id="ff">${msg ? `<p class="er" style="margin:0 0 6px">${esc(msg)}</p>` : ''}<label class="f" style="margin-top:0">Email<input type="email" id="fe" autocomplete="email" inputmode="email"></label><label class="f">Phone number<input type="tel" id="fp" autocomplete="tel" inputmode="tel"></label><p class="er" id="fr" hidden></p><button class="b red" style="margin-top:16px">Open my profile</button></form>
     <p class="s" style="text-align:center">Session 06? <a class="lk" href="/squad/FWG06">Your group is here</a></p>`;
   $('#ff').onsubmit = e => { e.preventDefault(); busy($('#ff .b'), async () => { const r = await api('find', {email:$('#fe').value, phone:$('#fp').value}); if(r.ok){ location.href = r.url; return; } $('#fr').textContent = say(r); $('#fr').hidden = false; }); };
@@ -250,7 +252,7 @@ async function pushCheck(){ try{ if(Notification.permission !== 'granted') retur
 /* ---------- their person, and public page ---------- */
 async function other(kind){
   const id = kind === 'person' ? parts[2] : parts[3], r = await api(kind + '_page', kind === 'person' ? {token:id, preview:qs.has('preview')} : {id});
-  if(!r.ok){ app.innerHTML = `<div class="top"><span>Flockr</span></div><div class="c"><h2>${r.error === 'network' ? esc(say(r)) : r.error === 'private' ? 'This page is private.' : "This link isn't working any more."}</h2></div>`; return; }
+  if(!r.ok){ app.innerHTML = `<div class="top"><span class="lg"><img src="/flockr.svg" alt="" width="34" height="34">Flockr</span></div><div class="c"><h2>${r.error === 'network' ? esc(say(r)) : r.error === 'private' ? 'This page is private.' : "This link isn't working any more."}</h2></div>`; return; }
   const t = r.them, g = r.group; document.title = `${t.first} on Flockr`;
   app.innerHTML = head(g) + `${qs.has('preview') ? `<p class="s" style="margin:0 0 12px">This is what your person sees. <a class="lk" href="javascript:history.back()">Back</a></p>` : ''}<div class="goal"><div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">${av(t)}<b>${esc(t.name)}${kind === 'person' && r.you ? ` picked you${r.you ? ', ' + esc(r.you.split(' ')[0]) : ''}` : ''}</b></div><h1 class="big">${esc(t.goal || `${t.first} is still writing a goal`)}</h1>${t.proof ? `<p class="s"><b>Done when</b> ${esc(t.proof)}</p>` : ''}${t.daily ? `<p class="s" style="margin-top:4px"><b>Every day</b> ${esc(t.daily)}</p>` : ''}</div>
     ${g.day >= 1 ? `<div class="c">${progress(g, t.cal, t.streak, t.did, t.partly)}</div>` : ''}

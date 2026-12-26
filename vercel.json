@@ -268,7 +268,7 @@
     },
     {
       "source": "/flockr-app/:token",
-      "destination": "https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/flockr-api?manifest=:token"
+      "destination": "https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/flockr-manifest?t=:token"
     },
     {
       "source": "/flockr/FWG06",

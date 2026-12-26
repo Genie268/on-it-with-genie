@@ -319,7 +319,7 @@ Deno.serve(async (req) => {
     if (req.method === "GET") { // home-screen app file: opens straight on this person's profile
       const t = new URL(req.url).searchParams.get("manifest") ?? "", m = await member(t); if (!m) return no("gone", 404);
       const u = `${SITE}/flockr/${m.g.code}?me=${m.token}`;
-      return new Response(JSON.stringify({ name: "Flockr", short_name: "Flockr", id: "/flockr", start_url: u, scope: `${SITE}/flockr`, display: "standalone", background_color: "#E8E3DA", theme_color: "#E8E3DA", icons: [192, 512].map((s) => ({ src: `${SITE}/icon-${s}.png`, sizes: `${s}x${s}`, type: "image/png" })) }), { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "no-store", ...CORS } });
+      return new Response(JSON.stringify({ name: "Flockr", short_name: "Flockr", id: "/flockr", start_url: u, scope: `${SITE}/flockr`, display: "standalone", background_color: "#E8E3DA", theme_color: "#E8E3DA", icons: [192, 512].map((s) => ({ src: `${SITE}/flockr-${s}.png`, sizes: `${s}x${s}`, type: "image/png" })) }), { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "no-store", ...CORS } });
     }
     const p = await req.json().catch(() => ({})), a = String(p.a);
     if (a === "cron") return await cron(req);
