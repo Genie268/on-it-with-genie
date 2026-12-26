@@ -172,9 +172,47 @@ begin
   return live_stream_get(p_slug, p_pin);
 end $$;
 
+/* ---------- presentations: pick which one /live shows. The church session is not in here; it keeps its own pages at /card ---------- */
+create table if not exists public.live_decks (id text primary key, name text not null, body jsonb not null, updated_at timestamptz not null default now());
+alter table public.live_decks enable row level security;
+revoke all on public.live_decks from anon, authenticated;
+alter table public.live_streams add column if not exists deck text references public.live_decks(id) on delete set null;
+create or replace function public.live_deck_body(e public.goalcard_events) returns jsonb language sql immutable set search_path to '' as $$
+  select jsonb_build_object('title',e.title,'intro',e.intro,'steps',e.steps,'wall_ref',e.wall_ref,'wall_verse',e.wall_verse,'logo_url',e.logo_url,'intro_notes',e.intro_notes,'reveal_notes',e.reveal_notes,'opts',e.opts) $$;
+create or replace function public.live_deck_list(p_slug text, p_pin text) returns json language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not goalcard_check(p_slug, p_pin) then raise exception 'Wrong PIN'; end if;
+  return (select coalesce(json_agg(json_build_object('id', d.id, 'name', d.name, 'cards', jsonb_array_length(d.body -> 'steps'), 'on', d.id = s.deck) order by d.updated_at desc), '[]'::json)
+    from live_decks d, live_streams s where s.slug = p_slug);
+end $$;
+/* loads a presentation and starts it from the beginning */
+create or replace function public.live_deck_pick(p_slug text, p_pin text, p_deck text) returns void language plpgsql security definer set search_path to 'public' as $$
+declare b jsonb;
+begin
+  if not goalcard_check(p_slug, p_pin) then raise exception 'Wrong PIN'; end if;
+  select body into b from live_decks where id = p_deck; if b is null or not exists (select 1 from live_streams where slug = p_slug) then raise exception 'Not found'; end if;
+  update goalcard_events set title = b ->> 'title', intro = b ->> 'intro', steps = b -> 'steps', wall_ref = b ->> 'wall_ref', wall_verse = b ->> 'wall_verse', logo_url = b ->> 'logo_url',
+    intro_notes = b ->> 'intro_notes', reveal_notes = b ->> 'reveal_notes', opts = b -> 'opts', current_step = 0, free_mode = false, timer_end = null, updated_at = now() where slug = p_slug;
+  delete from goalcard_votes where slug = p_slug;
+  update live_streams set deck = p_deck where slug = p_slug;
+end $$;
+/* keeps edits made on the remote; with a name, saves them as a new presentation instead */
+create or replace function public.live_deck_keep(p_slug text, p_pin text, p_name text default null) returns void language plpgsql security definer set search_path to 'public' as $$
+declare v text := nullif(left(trim(coalesce(p_name,'')),60),''); k text;
+begin
+  if not goalcard_check(p_slug, p_pin) then raise exception 'Wrong PIN'; end if;
+  if v is null then
+    update live_decks d set body = live_deck_body(e), updated_at = now() from goalcard_events e, live_streams s where e.slug = p_slug and s.slug = p_slug and d.id = s.deck;
+  else
+    if not exists (select 1 from live_streams where slug = p_slug) or (select count(*) from live_decks) >= 50 then raise exception 'Not saved'; end if;
+    k := replace(gen_random_uuid()::text, '-', '');
+    insert into live_decks(id, name, body) select k, v, live_deck_body(e) from goalcard_events e where e.slug = p_slug;
+    update live_streams set deck = k where slug = p_slug;
+  end if;
+end $$;
+
 /* ---------- set up Session 07 ---------- */
-insert into public.goalcard_events (slug,title,host,intro,steps,wall_ref,wall_verse,current_step,free_mode,logo_url,intro_notes,reveal_notes,opts)
-  select 'live-19dec',title,host,intro,steps,wall_ref,wall_verse,0,false,logo_url,intro_notes,reveal_notes,opts from public.goalcard_events where slug='live' on conflict do nothing;
+insert into public.live_decks (id,name,body) select '19dec','Do the scary thing (19 Dec draft)', public.live_deck_body(e) from public.goalcard_events e where slug='live' on conflict do nothing;
 insert into public.live_streams (slug,event,meet_link,save_goals)
   select s, 'fwg-07', (select online_link from public.events where code='fwg-07'), s='live' from unnest(array['live','practice']) s on conflict do nothing;
 insert into public.flockr_groups (code,name,event,starts_on,days,buddies_from) values ('FWG07','Flockr 07','fwg-07','2026-12-28',30,'2027-01-04') on conflict do nothing;

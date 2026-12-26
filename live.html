@@ -337,7 +337,7 @@ function applyState(s, at){
     if(s.timer_ms != null){ const end = at + s.timer_ms; if(!timerEnd || Math.abs(end - timerEnd) > 1500) timerEnd = end; }
     else timerEnd = null;
     if(cfgChanged){ loadPass(); return refreshCfg(); }
-    if(stepChanged) onUnlock(); else { updatePollBars(); updateTimer(); }
+    if(stepChanged){ onUnlock(); refreshCfg(); } else { updatePollBars(); updateTimer(); }
 }
 
 /* nobody skips the welcome: we need to know if they're in the room or online (and online people need their pass) */

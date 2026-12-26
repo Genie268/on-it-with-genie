@@ -124,6 +124,7 @@ input:focus,textarea:focus{border-color:var(--soft)}
     <div class="tabs"><button class="on" data-t="run">Run</button><button data-t="online">Online</button><button data-t="edit">Edit</button><button data-t="more">More</button></div>
 
     <section id="run" style="display:flex;flex-direction:column;gap:12px">
+      <div class="panel hide" id="deckBox"><div class="tag">Presentation</div><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px"><b id="deckName" style="font-size:19px"></b><button class="btn sm line" id="deckGo">Change</button></div><div id="deckList" class="hide" style="margin-top:12px"></div></div>
       <div class="chips" id="chips"></div>
       <div class="panel now" id="now"></div>
       <div class="legend"><span><b class="s">SAY</b>out loud</span><span><b class="r">READ</b>quote or verse</span><span><b class="n">NEXT</b>bridge, then tap</span><span><b class="d">DO</b>just for you</span></div>
@@ -293,6 +294,22 @@ async function saveOnline(){
 $('#onSave').onclick = saveOnline; $('#yon').onchange = saveOnline; $('#mon').onchange = saveOnline;
 setInterval(() => { if(tab === 'online' && pin && !document.hidden) loadOnline(false); }, 6000);
 
+/* ---------- pick a presentation (only shown before you start, so it can't be changed mid-talk by mistake) ---------- */
+let decks = [], deckOpen = false;
+async function loadDecks(){ try{ decks = await rpc('live_deck_list', {p_slug:SLUG, p_pin:pin}) || []; }catch(e){ decks = []; } drawDecks(); }
+function drawDecks(){
+  const box = $('#deckBox'), show = decks.length > 0 && ev && ev.current_step === 0; box.classList.toggle('hide', !show); if(!show){ deckOpen = false; return; }
+  $('#deckName').textContent = (decks.find(d => d.on) || {name:'Not saved yet'}).name; $('#deckGo').textContent = deckOpen ? 'Close' : 'Change'; $('#deckList').classList.toggle('hide', !deckOpen);
+  if($('#newDeck') && document.activeElement === $('#newDeck')) return;
+  $('#deckList').innerHTML = decks.map(d => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)"><div><b>${esc(d.name)}</b><div class="note">${d.cards} cards</div></div>${d.on ? '<span class="note">Showing now</span>' : `<button class="btn sm go" style="white-space:nowrap" data-deck="${esc(d.id)}">Use this</button>`}</div>`).join('')
+    + `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)"><div><b>Church session</b><div class="note">Locked. Has its own remote.</div></div><a class="btn sm line" href="/card/remote" style="text-decoration:none">Open</a></div>
+      <div style="border-top:1px solid var(--line);padding-top:12px"><b>Make a new one</b><p class="note" style="margin:2px 0 8px">Copies the one showing now. Then change it under Edit.</p><div style="display:flex;gap:8px"><input type="text" id="newDeck" maxlength="60" placeholder="Name it" style="flex:1;margin:0"><button class="btn sm go" id="newDeckGo">Create</button></div></div><div class="msg err" id="deckMsg"></div>`;
+  const run = async (b, f) => { b.disabled = true; seq++; try{ await f(); ev = await getEv(); st = {}; timerEnd = null; deckOpen = false; if($('#newDeck')) $('#newDeck').blur(); draw(); await loadDecks(); }catch(e){ b.disabled = false; $('#deckMsg').textContent = "Didn't save. Try again."; } };
+  $('#deckList').querySelectorAll('[data-deck]').forEach(b => b.onclick = () => { if(!b.dataset.sure){ b.dataset.sure = 1; b.textContent = 'Tap again to switch'; setTimeout(() => { if(b.isConnected){ delete b.dataset.sure; b.textContent = 'Use this'; } }, 3500); return; } run(b, () => rpc('live_deck_pick', {p_slug:SLUG, p_pin:pin, p_deck:b.dataset.deck})); });
+  $('#newDeckGo').onclick = () => { const n = $('#newDeck').value.trim(); if(!n){ $('#deckMsg').textContent = 'Give it a name first.'; return; } run($('#newDeckGo'), () => rpc('live_deck_keep', {p_slug:SLUG, p_pin:pin, p_name:n})); };
+}
+$('#deckGo').onclick = () => { deckOpen = !deckOpen; drawDecks(); };
+
 function stepInfo(i){
   if(i===0) return {k:'Welcome screen is showing', h:'People scan and type their first name', notes:ev.intro_notes};
   if(i>=REVEAL()) return {k:'Their card is open', h:'Save it, send it, open Flockr', notes:ev.reveal_notes, r:ev.wall_ref};
@@ -342,7 +359,7 @@ function draw(){
   $('#chips').innerHTML = labs.map((l,k)=>`<button data-n="${k}" class="${k<i?'done':''} ${k===i?'on':''}">${l}</button>`).join('');
   $('#chips').querySelectorAll('button').forEach(b => b.onclick = () => setStep(+b.dataset.n));
   $('#free').checked = !!ev.free_mode;
-  drawExtra();
+  drawDecks(); drawExtra();
 }
 
 function drawExtra(){
@@ -444,6 +461,7 @@ $('#save').onclick = async () => {
       p_new_pin: np.length>=4 ? np : null, p_logo_url:$('#f_logo').value.trim(), p_intro_notes:$('#f_intro_notes').value, p_reveal_notes:$('#f_reveal_notes').value});
     if(np.length>=4){ pin = np; try{localStorage.setItem(PK,pin)}catch(e){} }
     ev = await rpc('goalcard_update_opts', {p_slug:SLUG, p_pin:pin, p_opts:readOpts()});
+    await rpc('live_deck_keep', {p_slug:SLUG, p_pin:pin}); /* edits stay with this presentation when you switch */
     m.className='msg ok'; m.textContent = np && np.length<4 ? 'Saved. PIN not changed (use 4 or more digits).' : 'Saved. Phones update in a few seconds.';
     draft = JSON.parse(JSON.stringify(ev.steps)); draw();
   }catch(e){ m.className='msg err'; m.textContent = e.message; }
@@ -474,7 +492,7 @@ async function unlock(p){
     ev = await rpc('goalcard_set_step', {p_slug:SLUG, p_pin:pin, p_step:ev.current_step, p_free:null});
     try{ localStorage.setItem(PK, pin) }catch(e){}
     $('#pinView').classList.add('hide'); $('#app').classList.remove('hide'); $('#dock').classList.remove('hide');
-    draw(); refresh();
+    draw(); refresh(); loadDecks();
   }catch(e){ $('#pinMsg').textContent = /PIN/.test(e.message) ? 'Wrong PIN.' : 'Could not connect. Check your data.'; }
 }
 function logout(){ try{localStorage.removeItem(PK)}catch(e){} $('#app').classList.add('hide'); $('#dock').classList.add('hide'); $('#pinView').classList.remove('hide'); $('#pinMsg').textContent='PIN no longer valid.'; }
