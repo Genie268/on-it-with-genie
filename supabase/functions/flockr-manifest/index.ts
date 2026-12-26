@@ -6,7 +6,7 @@ Deno.serve((req) => {
   const icon = (f: string, s: number, purpose: string) => ({ src: `${SITE}/${f}.png`, sizes: `${s}x${s}`, type: "image/png", purpose });
   return new Response(JSON.stringify({
     name: "Flockr", short_name: "Flockr", id: "/flockr", start_url: `${SITE}/flockr?me=${t}`, scope: `${SITE}/flockr`,
-    display: "standalone", background_color: "#E8E3DA", theme_color: "#E8E3DA",
+    display: "standalone", background_color: "#17586A", theme_color: "#17586A",
     icons: [icon("flockr-192", 192, "any"), icon("flockr-512", 512, "any"), icon("flockr-mask-512", 512, "maskable")],
   }), { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "no-store" } });
 });

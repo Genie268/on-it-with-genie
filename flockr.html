@@ -7,7 +7,7 @@
 <meta name="description" content="One goal. One tap a day. People who keep you going.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="same-origin">
-<meta name="theme-color" content="#E8E3DA">
+<meta name="theme-color" content="#17586A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Flockr">
@@ -15,59 +15,115 @@
 <meta property="og:description" content="See how they're doing with their 30-day goal.">
 <meta property="og:image" content="https://eugeneobo.com/flockr-512.png">
 <link rel="icon" type="image/svg+xml" href="/flockr.svg"><link rel="icon" type="image/png" sizes="192x192" href="/flockr-192.png"><link rel="apple-touch-icon" href="/flockr-touch.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="/flockr-font.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--bg:#E8E3DA;--card:#FFFDF9;--ink:#0F0F10;--soft:#66625A;--line:#D9D3C7;--red:#D7401C;--did:#1E7A48;--part:#C98A0B;--miss:#B9B2A5}
+@font-face{font-family:Sch;src:url(/flockr-font.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{--sky:#17586A;--sky2:#0F4454;--ink:#0C2831;--soft:#566B72;--line:#DCE4E5;--mist:#EFF4F4;--red:#CF3A1A;--coral:#FF7A5A;--part:#EDB04A;--miss:#B9C6C9;--nav:66px}
+.night{--sky:#123743;--sky2:#0B2630}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:500 16px/1.45 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
-h1,h2,p{margin:0}a{color:inherit}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px;border-radius:8px}
-.w{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
-.top{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;padding:4px 2px 14px}
-.top .lg{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:800}
-.top span:last-child:not(.lg){color:var(--soft);font-weight:700;font-size:14px}
-.c{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px}
-h2{font-size:18px;font-weight:800;line-height:1.25}
-.s{color:var(--soft);font-size:14.5px;margin-top:3px}
-.big{font:900 clamp(32px,9.4vw,44px)/1.02 Archivo,system-ui,sans-serif;font-stretch:85%;letter-spacing:-.01em;overflow-wrap:anywhere}
-.goal{padding:4px 2px 18px}.goal .s{font-size:16px;margin-top:10px;color:var(--ink)}.goal .s b{font-weight:800}
-.lk{font-weight:800;color:var(--red);font-size:14.5px;padding:8px 0;text-decoration:none;display:inline-block}
-.b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:12px 16px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;font-size:16px;text-decoration:none;text-align:center}
-.b.red{background:var(--red)}.b.wa{background:#157F43}.b.o{background:none;color:var(--ink);border:1.5px solid var(--line)}.b.sm{width:auto;min-height:44px;font-size:14.5px;padding:8px 14px;flex:none}
-.b:disabled{opacity:.45}.b:active{transform:scale(.98)}
-.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
-.pick button{min-height:76px;border-radius:16px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:16px}
-.pick button.on{color:#fff;border-color:transparent}.pick .did.on{background:var(--did)}.pick .partly.on{background:#8F6206}.pick .missed.on{background:#5B574F}
-label.f{display:block;font-weight:800;font-size:14.5px;margin-top:14px}label.f em{font-style:normal;font-weight:600;color:var(--soft)}
-input[type=text],input[type=email],input[type=tel],textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;background:#fff;font-size:16.5px;margin-top:6px;outline:none;resize:none}
-input:focus,textarea:focus{border-color:var(--ink)}
-.er{color:#B32A0B;font-weight:700;font-size:14.5px;margin-top:10px}
-.nums{display:flex;align-items:flex-end;gap:14px}.nums b{font:900 60px/.85 Archivo,system-ui,sans-serif;font-stretch:85%}
-.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:16px}
-.grid i{aspect-ratio:1;border-radius:8px;background:#EFEAE0;font:800 11px/1 Manrope,sans-serif;display:grid;place-items:center;color:#8C867A;font-style:normal}
-.grid .did{background:var(--did);color:#fff}.grid .partly{background:var(--part);color:#0F0F10}.grid .missed{background:var(--miss);color:#0F0F10}.grid .now{box-shadow:inset 0 0 0 2px var(--ink)}
-.key{display:flex;gap:14px;margin-top:12px;font-size:13px;font-weight:700;color:var(--soft)}.key i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:5px;vertical-align:-1px}
-.r{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.r:first-of-type{border-top:0}.r>div{flex:1;min-width:0}
-.r b{display:block;font-weight:800;font-size:16px;overflow-wrap:anywhere}.r small{display:block;color:var(--soft);font-size:14px;font-weight:600}
-.av{width:44px;height:44px;border-radius:50%;flex:none;overflow:hidden;background:var(--ink);color:#fff;font-weight:800;font-size:16px;display:grid;place-items:center}.av img{width:100%;height:100%;object-fit:cover}
-video{width:100%;max-height:70vh;border-radius:14px;background:#000;display:block;margin-top:12px}
-.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;font-weight:700;font-size:15.5px;cursor:pointer}.sw small{display:block;font-weight:600;color:var(--soft);font-size:14px}
-.sw input{appearance:none;width:50px;height:30px;border-radius:30px;background:#CFC8BA;position:relative;flex:none;margin:0;cursor:pointer;transition:.2s}.sw input:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.sw input:checked{background:var(--did)}.sw input:checked:before{transform:translateX(20px)}
-details summary{font-weight:800;font-size:16px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;padding:4px 0}details summary::-webkit-details-marker{display:none}details summary:after{content:"+";color:var(--soft)}details[open] summary:after{content:"–"}
-.fd{padding:14px 0;border-top:1px solid var(--line)}.fd .h{display:flex;gap:10px;align-items:center}.fd .h div{flex:1;min-width:0}.fd img.p,.pic{width:100%;border-radius:14px;margin-top:10px;display:block;max-height:380px;object-fit:cover}.fd p{margin-top:8px}
-.ov{position:fixed;inset:0;background:#0F0F10;color:#fff;z-index:50;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
-.ov video{flex:1;min-height:0;max-height:none;object-fit:cover}.ov .b{margin-top:10px}.ov p{text-align:center;font-weight:700;margin:10px 0 0}
-.ts{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--ink);color:#fff;font-weight:700;padding:12px 18px;border-radius:14px;opacity:0;transition:.2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}.ts.on{opacity:1;transform:translate(-50%,0)}
-.chip{font-size:13px;font-weight:800;padding:5px 10px;border-radius:9px;background:#EFEAE0;white-space:nowrap}.chip.did{background:#DDF0E4;color:#14532F}.chip.partly{background:#F6E6C2;color:#5E4103}.chip.quiet{background:#F8DDD3;color:#8E2A10}
-.two{display:flex;gap:8px;margin-top:10px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.r .nums b{font-size:60px;font-weight:900;font-family:Archivo,system-ui,sans-serif}.r p b{display:inline;font-size:inherit}
+html,body{margin:0;background:#fff;color:var(--ink)}
+body{font:450 16px/1.45 Sch,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}a{color:inherit}[hidden]{display:none!important}
+:where(:focus-visible){outline:3px solid var(--coral);outline-offset:2px;border-radius:10px}
+.shell{max-width:560px;margin:0 auto;min-height:100dvh;padding-bottom:calc(var(--nav) + 20px + env(safe-area-inset-bottom))}
+.shell.bare{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.pad{padding:0 20px}
+/* sky */
+.sky{background:var(--sky);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 20px 26px;border-radius:0 0 30px 30px}
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:12px}
+.lg{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}.lg img{border-radius:9px;display:block}
+.bar .day{font-weight:600;font-size:15px}
+.flock{display:block;width:100%;height:auto;margin:4px 0 2px;overflow:visible}
+.flock .fly{animation:fly 1.1s cubic-bezier(.2,.8,.25,1) both}
+@keyframes fly{from{transform:translate(-120px,70px) scale(.4);opacity:0}to{transform:none;opacity:1}}
+.flock .now{animation:now 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes now{50%{transform:scale(1.35);opacity:.55}}
+.goal{font-weight:800;font-size:clamp(26px,7.6vw,34px);line-height:1.1;letter-spacing:-.03em;text-wrap:balance}
+.goal.long{font-size:22px;line-height:1.18}
+.sub{color:#D3E3E7;font-size:16px;margin-top:8px}
+/* type */
+.t1{font-weight:800;font-size:28px;letter-spacing:-.03em;line-height:1.12}
+h2{font-weight:750;font-size:20px;letter-spacing:-.02em;line-height:1.2}
+.s{color:var(--soft);font-size:15px}
+.page{padding:calc(22px + env(safe-area-inset-top)) 20px 0}
+.sec{padding:24px 0 0}.sec h2{margin-bottom:4px}
+/* buttons */
+.b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:12px 18px;border-radius:16px;background:var(--ink);color:#fff;font-weight:700;font-size:16.5px;text-decoration:none;text-align:center;transition:transform .12s}
+.b.red{background:var(--red)}.b.wa{background:#157A41}.b.o{background:var(--mist);color:var(--ink)}.b.w{background:#fff;color:var(--ink)}
+.b.sm{width:auto;min-height:44px;font-size:15px;padding:8px 16px;border-radius:13px;flex:none}
+.b:disabled{opacity:.5}.b:active{transform:scale(.98)}
+.lk{font-weight:700;color:var(--red);font-size:15.5px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+.lk.qt{color:var(--soft)}
+/* check-in */
+.ask{padding:24px 20px 0}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pick button{min-height:56px;border-radius:18px;background:var(--mist);font-weight:700;font-size:17px;text-align:center;transition:transform .12s}
+.pick .did{grid-column:1/-1;min-height:72px;background:var(--red);color:#fff;font-size:21px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:12px}
+.pick .did svg{width:34px;height:27px}.pick button:active{transform:scale(.98)}
+.pick.sm{grid-template-columns:repeat(3,1fr);gap:8px}.pick.sm button{min-height:48px;font-size:15.5px;border-radius:14px;grid-column:auto;background:var(--mist);color:var(--ink);letter-spacing:0}.pick.sm .on{background:var(--ink);color:#fff}
+.done{display:flex;align-items:center;gap:14px}.done>div{flex:1;min-width:0}
+.st{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;flex:none;background:var(--sky);color:#fff}.st svg{width:32px;height:26px}.st.partly{background:var(--part);color:var(--ink)}.st.missed{background:var(--mist);color:var(--soft)}
+.pic{width:100%;border-radius:18px;margin-top:12px;display:block;max-height:380px;object-fit:cover}
+.miss{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+/* next step */
+.next{margin:24px 20px 0;padding:18px;border-radius:22px;background:var(--mist)}
+.next .row{display:flex;gap:8px;margin-top:14px;align-items:center}
+.pips{display:flex;gap:5px;margin-bottom:12px}.pips i{height:5px;flex:1;border-radius:5px;background:#CBD8DA}.pips i.on{background:var(--sky)}
+/* rows */
+.li{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;min-height:64px}.li:last-child{border-bottom:0}
+.li>div,.li>span.m{flex:1;min-width:0}.li b{display:block;font-weight:700;font-size:16.5px;overflow-wrap:anywhere;letter-spacing:-.01em}.li small{display:block;color:var(--soft);font-size:14.5px;line-height:1.35}
+.li small.cl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go{width:9px;height:15px;flex:none;color:#93A5AA}
+.av{width:48px;height:48px;border-radius:50%;flex:none;overflow:hidden;background:var(--sky);color:#fff;font-weight:700;font-size:18px;display:grid;place-items:center}.av img{width:100%;height:100%;object-fit:cover}.av.no{background:var(--mist);color:var(--soft)}
+.bar .av{width:40px;height:40px;font-size:16px;background:rgba(255,255,255,.18)}.av.xl{width:84px;height:84px;font-size:32px}
+.chip{font-size:14px;font-weight:700;padding:5px 11px;border-radius:10px;background:var(--mist);white-space:nowrap;flex:none}.chip.did{background:#D8EAEE;color:#0F4454}.chip.partly{background:#FBE9C6;color:#5C4005}.chip.quiet{background:#FBDDD4;color:#8A2409}
+/* segments */
+.seg{display:flex;background:var(--mist);border-radius:15px;padding:4px;margin-top:16px}.seg button{flex:1;min-height:44px;border-radius:12px;font-weight:700;text-align:center;color:var(--soft)}.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(12,40,49,.14)}
+/* calendar */
+.nums{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px}.nums div+div{border-left:1px solid var(--line);padding-left:16px}.nums b{display:block;font-weight:800;font-size:38px;line-height:1;letter-spacing:-.04em}.nums span{color:var(--soft);font-size:14.5px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:22px}.cal em{font-style:normal;text-align:center;font-size:13.5px;font-weight:600;color:var(--soft);padding-bottom:2px}
+.cal button,.cal i{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:16px;font-style:normal;color:#7C9096;background:var(--mist);text-align:center;width:100%}.cal i.out{background:none;color:transparent}
+.cal .did{background:var(--sky);color:#fff}.cal .partly{background:var(--part);color:var(--ink)}.cal .missed{background:#fff;color:var(--soft);box-shadow:inset 0 0 0 1.5px var(--miss)}.cal .now{outline:2.5px solid var(--red);outline-offset:1.5px}
+.key{display:flex;gap:18px;margin-top:14px;font-size:14px;font-weight:600;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.nt{padding:16px 0;border-bottom:1px solid var(--line)}.nt:last-child{border:0}.nt p+p{margin-top:3px}
+.fd{padding:18px 0;border-bottom:1px solid var(--line)}.fd:last-child{border:0}.fd .h{display:flex;gap:12px;align-items:center}.fd .h>div{flex:1;min-width:0}.fd p.n{margin-top:10px;font-size:17px}
+/* forms */
+label.f{display:block;font-weight:700;font-size:15.5px;margin-top:16px}
+input[type=text],input[type=email],input[type=tel],textarea{width:100%;border:1.5px solid #C6D2D5;border-radius:15px;padding:14px 15px;background:#fff;color:var(--ink);font-size:17px;margin-top:7px;outline:none;resize:none;font-weight:500}
+input:focus,textarea:focus{border-color:var(--ink);outline:none}::placeholder{color:#74888E;opacity:1}
+.er{color:#A92A0A;font-weight:650;font-size:15px;margin-top:10px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;font-weight:700;font-size:16.5px;cursor:pointer;min-height:60px}.sw small{display:block;font-weight:450;color:var(--soft);font-size:14.5px}
+.sw input{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:32px;background:#B9C6C9;position:relative;flex:none;margin:0;cursor:pointer;transition:background .2s}.sw input:before{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}.sw input:checked{background:var(--sky)}.sw input:checked:before{transform:translateX(20px)}
+video{width:100%;max-height:62vh;border-radius:18px;background:#000;display:block;margin-top:14px}
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}.tabs>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--nav)}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:650;color:var(--soft);position:relative}.tabs svg{width:26px;height:24px}.tabs .on{color:var(--red)}
+.tabs u{position:absolute;top:10px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid #fff;box-sizing:content-box}.tabs .lg{display:none}
+/* bottom sheet */
+.shade{position:fixed;inset:0;background:rgba(8,28,35,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .22s}.shade.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;border-radius:28px 28px 0 0;max-width:560px;margin:0 auto;max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}.sheet.on{transform:none;visibility:visible}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:6px}.x{width:44px;height:44px;border-radius:50%;background:var(--mist);display:grid;place-items:center;flex:none}
+.stack{display:grid;gap:10px;margin-top:18px}.pair{display:flex;gap:22px;flex-wrap:wrap}
+/* one question at a time */
+.q{min-height:100dvh;background:var(--sky);color:#fff;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom))}
+.q .in{width:100%;max-width:520px;margin:0 auto;flex:1;display:flex;flex-direction:column}.q .pips{margin:14px 0 0}.q .pips i{background:rgba(255,255,255,.25)}.q .pips i.on{background:#fff}
+.q h1{font-weight:800;font-size:clamp(32px,9vw,42px);line-height:1.06;letter-spacing:-.035em;margin-top:34px;text-wrap:balance}.q .sub{margin-top:10px}
+.q textarea,.q input{margin-top:24px;border:0;border-radius:20px;font-size:20px;padding:18px;font-weight:600}.q .er{color:#FFD3C6}.q .ft{margin-top:auto;padding-top:24px;display:flex;gap:10px}.q label.f{margin-top:22px}.q label.f input{margin-top:8px;font-size:18px}.q .lk{color:#fff}
+.ov{position:fixed;inset:0;background:#081C23;color:#fff;z-index:50;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.ov video{flex:1;min-height:0;max-height:none;object-fit:cover;margin:0}.ov .b{margin-top:10px}.ov p{text-align:center;font-weight:700;font-size:18px;margin:12px 0 2px}
+.ts{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-16px);background:var(--ink);color:#fff;font-weight:650;padding:13px 20px;border-radius:16px;box-shadow:0 0 0 1.5px rgba(255,255,255,.35);opacity:0;transition:.2s;pointer-events:none;z-index:60;width:max-content;max-width:90vw;text-align:center}.ts.on{opacity:1;transform:translate(-50%,0)}
+.load{height:100dvh;display:grid;place-items:center;background:var(--sky)}.load img{border-radius:20px}
+@media (min-width:900px){
+ body.home .shell{max-width:660px;margin-left:max(280px,calc(50vw - 230px));padding-bottom:60px}
+ .shell .sky{border-radius:30px;margin-top:24px;padding:18px 32px 32px}.goal{font-size:38px}
+ .tabs{top:0;right:auto;width:240px;border-top:0;border-right:1px solid var(--line);padding:28px 16px}.tabs>div{display:flex;flex-direction:column;height:auto;gap:4px}
+ .tabs .lg{display:flex;padding:0 12px 24px;color:var(--ink)}.tabs button{flex-direction:row;justify-content:flex-start;gap:14px;font-size:16.5px;min-height:52px;padding:0 14px;border-radius:14px}.tabs .on{background:var(--mist)}.tabs u{left:32px;top:12px}
+ body.home .sky .lg{display:none}.sheet{bottom:auto;top:50%;border-radius:28px;max-width:500px;transform:translateY(-46%);opacity:0;transition:.2s}.sheet.on{transform:translateY(-50%);opacity:1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body><main class="w" id="app"><p class="s" style="padding:60px 0;text-align:center">Loading...</p></main><div class="ts" id="ts" role="status"></div>
+<body><main id="app"><div class="load"><img src="/flockr.svg" alt="Loading" width="84" height="84"></div></main><nav class="tabs" id="tabs" aria-label="Sections" hidden></nav><div class="shade" id="shade" data-shade></div><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div><div class="ts" id="ts" role="status"></div>
 <script>
 const API = 'https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/flockr-api';
 const VAPID = 'BIsYpRrSeUjZSz9RK_6Y3ueIvrEI4C_jl2A91UL_GR93H4-bLHQUxJIm-ZduQJEK9XORRRyYe4Hyf2HesuOC_fI';
@@ -90,129 +146,190 @@ const SAY = {network:"Couldn't connect. Check your data and try again.", early:"
 const say = r => SAY[r && r.error] || 'Something went wrong. Try again.';
 let tt; function toast(m){ const t = $('#ts'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2800); }
 async function busy(b, fn){ const o = b.innerHTML; b.disabled = true; try{ return await fn(); } finally{ if(b.isConnected){ b.disabled = false; b.innerHTML = o; } } }
-const av = p => `<span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc((p.first || p.name || '?')[0].toUpperCase())}</span>`;
 const nice = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
 const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 const LAB = {did:'Did it', partly:'Partly', missed:'Missed'};
-const head = (g, r) => `<div class="top"><span class="lg"><img src="/flockr.svg" alt="" width="34" height="34">Flockr</span><span>${r || (g.over ? 'Finished' : g.day < 1 ? 'Starts ' + nice(g.starts_on) : `Day ${g.day} of ${g.days}`)}</span></div>`;
-function progress(g, cal, streak, did, partly){
-  let h = ''; for(let i = 0; i < g.days; i++){ const d = plus(g.starts_on, i), s = cal[d]; h += `<i class="${s || ''} ${d === g.today ? 'now' : ''}" aria-label="Day ${i+1}${s ? ': ' + LAB[s] : ''}">${i+1}</i>`; }
-  return `<div class="nums"><b>${streak}</b><div><h2>${streak === 1 ? 'day' : 'days'} in a row</h2><p class="s">Did it ${did} ${did===1?'time':'times'}${partly ? `, partly ${partly}` : ''}</p></div></div><div class="grid">${h}</div>
-    <div class="key"><span><i style="background:var(--did)"></i>Did it</span><span><i style="background:var(--part)"></i>Partly</span><span><i style="background:var(--miss)"></i>Missed</span></div>`;
-}
+
+const BIRD = '<path d="M-118,44C-70,34-52,-4-4,-14C26,-20 44,-34 70,-34C88,-34 98,-24 122,-18C98,-10 92,2 78,20C54,52 6,62-34,50C-62,46-88,58-126,72C-112,60-108,52-118,44Z"/><path d="M44,-24C30,-74-18,-112-86,-122C-72,-72-50,-30-12,2C10,4 36,-4 44,-24Z"/>';
+const bird = (c = '') => `<svg viewBox="-130 -126 256 202" fill="currentColor" aria-hidden="true" class="${c}"><g transform="rotate(-10)">${BIRD}</g></svg>`;
+const go = '<svg class="go" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l6 6-6 6"/></svg>';
+const X = '<button class="x" data-x aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>';
+const TICK = {partly:'<svg viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M7 13h18"/></svg>', missed:'<svg viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="13" r="8"/></svg>'};
+const stat = s => `<span class="st ${s}">${s === 'did' ? bird() : TICK[s]}</span>`;
+const av = (p, c = '') => `<span class="av ${c}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc((p.first || p.name || '?')[0].toUpperCase())}</span>`;
+const none = s => `<span class="av no" aria-hidden="true">${s}</span>`;
+const LG = '<span class="lg"><img src="/flockr.svg" alt="" width="36" height="36">Flockr</span>';
+const when = g => g.over ? 'Finished' : g.day < 1 ? 'Starts ' + short(g.starts_on) : `Day ${g.day} of ${g.days}`;
+const short = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {day:'numeric', month:'short', timeZone:'UTC'});
+const dayN = (g, d) => Math.round((Date.parse(d) - Date.parse(g.starts_on)) / 864e5) + 1;
+const goalH = t => `<h1 class="goal ${t.length > 75 ? 'long' : ''}">${esc(t)}</h1>`;
+const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
+{ const h = new Date().getHours(); if(h >= 18 || h < 6) document.body.classList.add('night'); }
+
+/* the flock: one place in the sky for each day. Did it is a full bird, partly a faint one, missed an empty ring. */
 const wa = t => 'https://wa.me/?text=' + encodeURIComponent(t);
+let fresh = false;
+function flock(g, cal){
+  const n = g.days, cols = Math.ceil(n / 3), step = 332 / cols, k = Math.min(1.25, step / 33); let h = '', last = -1;
+  for(let i = 0; i < n; i++) if(['did', 'partly'].includes(cal[plus(g.starts_on, i)])) last = i;
+  for(let i = 0; i < n; i++){
+    const d = plus(g.starts_on, i), s = cal[d], c = Math.floor(i / 3), r = i % 3, x = 14 + (c + .5 + (r - 1) * .24) * step, y = 134 - c / Math.max(1, cols - 1) * 60 - r * 27 + Math.sin(i * 2.4) * 6, z = (.112 + Math.sin(i * 1.7) * .016) * k;
+    if(s === 'did' || s === 'partly') h += `<g class="${fresh && d === g.today ? 'fly' : ''}"><g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-10 + Math.sin(i * 3.1) * 7).toFixed(1)}) scale(${z.toFixed(3)})" fill="${i === last ? 'var(--coral)' : '#fff'}" opacity="${s === 'partly' ? .5 : 1}">${BIRD}</g></g>`;
+    else if(d === g.today) h += `<circle class="now" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#fff"/>`;
+    else h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s ? 3.4 : 1.9}" ${s ? 'fill="none" stroke="#fff" stroke-width="1.4" opacity=".6"' : 'fill="#fff" opacity=".38"'}/>`;
+  }
+  const v = Object.values(cal), did = v.filter(x => x === 'did').length, p = v.filter(x => x === 'partly').length; fresh = false;
+  return `<svg class="flock" viewBox="0 0 360 152" role="img" aria-label="Did it ${did}, partly ${p}, out of ${n} days">${h}</svg>`;
+}
+function calendar(g, cal, tap){
+  const pad = (new Date(g.starts_on + 'T12:00:00Z').getUTCDay() + 6) % 7; let h = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<em>${x}</em>`).join('') + '<i class="out"></i>'.repeat(pad);
+  for(let i = 0; i < g.days; i++){ const d = plus(g.starts_on, i), s = cal[d], t = `${short(d)}${s ? ': ' + LAB[s] : ''}`, c = `${s || ''} ${d === g.today ? 'now' : ''}`; h += tap && s ? `<button class="${c}" data-day="${d}" aria-label="${t}">${i + 1}</button>` : `<i class="${c}" aria-label="${t}">${i + 1}</i>`; }
+  return `<div class="cal">${h}</div><div class="key"><span><i style="background:var(--sky)"></i>Did it</span><span><i style="background:var(--part)"></i>Partly</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--miss)"></i>Missed</span></div>`;
+}
+const nums = (g, t) => `<div class="nums"><div><b>${t.streak}</b><span>${t.streak === 1 ? 'day' : 'days'} in a row</span></div><div><b>${t.did}</b><span>did it</span></div><div><b>${g.over ? 0 : Math.max(0, g.days - Math.max(g.day, 1) + 1)}</b><span>days left</span></div></div>`;
+const calOf = m => Object.fromEntries(Object.entries(m.days).map(([k, v]) => [k, v.status]));
+const on = (s, e, f) => $$(s).forEach(x => x.addEventListener(e, ev => f(x, ev)));
+function dead(t, s, retry){ app.className = ''; $('#tabs').hidden = true; app.innerHTML = `<div class="q"><div class="in"><div class="bar">${LG}</div><h1>${esc(t)}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}${retry ? '<div class="ft"><button class="b w" onclick="location.reload()">Try again</button></div>' : ''}</div></div>`; }
 
 /* ---------- lost link ---------- */
 function find(msg){
-  app.innerHTML = `<div class="top"><span class="lg"><img src="/flockr.svg" alt="" width="34" height="34">Flockr</span></div><div class="goal"><h1 class="big">Open your profile</h1><p class="s">Use the email and phone number on your ticket.</p></div>
-    <form class="c" id="ff">${msg ? `<p class="er" style="margin:0 0 6px">${esc(msg)}</p>` : ''}<label class="f" style="margin-top:0">Email<input type="email" id="fe" autocomplete="email" inputmode="email"></label><label class="f">Phone number<input type="tel" id="fp" autocomplete="tel" inputmode="tel"></label><p class="er" id="fr" hidden></p><button class="b red" style="margin-top:16px">Open my profile</button></form>
-    <p class="s" style="text-align:center">Session 06? <a class="lk" href="/squad/FWG06">Your group is here</a></p>`;
+  app.className = ''; $('#tabs').hidden = true;
+  app.innerHTML = `<div class="q"><form class="in" id="ff"><div class="bar">${LG}</div><h1>Open your profile</h1><p class="sub">Use the email and phone number on your ticket.</p>
+    <label class="f">Email<input type="email" id="fe" autocomplete="email" inputmode="email"></label><label class="f">Phone number<input type="tel" id="fp" autocomplete="tel" inputmode="tel"></label><p class="er" id="fr" ${msg ? '' : 'hidden'}>${esc(msg || '')}</p>
+    <button class="b red" style="margin-top:22px">Open my profile</button><div class="ft" style="justify-content:center"><a class="lk" href="/squad/FWG06">I was at Session 06</a></div></form></div>`;
   $('#ff').onsubmit = e => { e.preventDefault(); busy($('#ff .b'), async () => { const r = await api('find', {email:$('#fe').value, phone:$('#fp').value}); if(r.ok){ location.href = r.url; return; } $('#fr').textContent = say(r); $('#fr').hidden = false; }); };
 }
 
 /* ---------- member ---------- */
-let editGoal = false, noteFor = null;
+let tab = 'today', seg = 'three', cur = null, arg = null, step = 0, W = null, editing = false;
 async function load(){
   if(!TOKEN) return find();
   const r = await api('home');
-  if(!r.ok){ if(r.error === 'link'){ mem.set('flockr', ''); TOKEN = ''; return find("That link isn't working. Find your profile below."); }
-    if(!D) app.innerHTML = `<div class="c"><h2>${esc(say(r))}</h2><button class="b" style="margin-top:14px" onclick="load()">Try again</button></div>`; else toast(say(r)); return; }
+  if(!r.ok){ if(r.error === 'link'){ mem.set('flockr', ''); TOKEN = ''; return find("That link isn't working. Find your profile here."); }
+    if(!D) dead("Couldn't open your profile", say(r), true); else toast(say(r)); return; }
   D = r; draw();
   if(!$('link[rel=manifest]')){ const l = document.createElement('link'); l.rel = 'manifest'; l.href = `/flockr-app/${TOKEN}`; document.head.append(l); }
 }
-function goalForm(){
-  const m = D.me; return `<form class="c" id="gf"><h2>${m.goal ? 'Change your goal' : `${esc(m.first)}, what will you finish in 30 days?`}</h2>
-    <label class="f">I will<textarea id="g1" rows="2" maxlength="220" placeholder="Get my first 5 orders">${esc(m.goal || '')}</textarea></label>
-    <label class="f">I'll know it's done when<input type="text" id="g2" maxlength="220" placeholder="5 people have paid me" value="${esc(m.proof || '')}"></label>
-    <label class="f">Every day I will<input type="text" id="g3" maxlength="220" placeholder="Message 5 people about my products" value="${esc(m.daily || '')}"></label>
-    <p class="er" id="ge" hidden></p><button class="b red" style="margin-top:16px">Save my goal</button>${m.goal ? '<button type="button" class="b o" id="gx" style="margin-top:8px">Cancel</button>' : ''}</form>`;
+/* first visit: one question at a time */
+const Q = [['goal', 'What will you finish in 30 days?', 'One thing. Not a list.', 'Get my first 5 orders'], ['proof', "How will you know it's done?", 'Something another person could check.', '5 people have paid me'], ['daily', 'What will you do every day?', 'Small enough to do on a bad day.', 'Message 5 people about my products']];
+function ask(){
+  W = W || {goal:D.me.goal || '', proof:D.me.proof || '', daily:D.me.daily || ''}; const [k, h, s, p] = Q[step];
+  $('#tabs').hidden = true; app.className = '';
+  app.innerHTML = `<div class="q"><form class="in" id="qf"><div class="bar">${LG}<span class="day">${step + 1} of 3</span></div><div class="pips">${Q.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
+    <h1>${step ? '' : esc(D.me.first) + ', '}${step ? h : h[0].toLowerCase() + h.slice(1)}</h1><p class="sub">${s}</p><textarea id="qa" rows="3" maxlength="220" aria-label="${esc(h)}" placeholder="e.g. ${esc(p)}">${esc(W[k])}</textarea><p class="er" id="qe" hidden></p>
+    <div class="ft">${step ? '<button type="button" class="b sm" id="qb" style="background:rgba(255,255,255,.14);min-height:54px">Back</button>' : ''}<button class="b red" style="flex:1">${step === 2 ? 'Start my 30 days' : 'Next'}</button></div></form></div>`;
+  const a = $('#qa'); if(step) a.focus(); on('#qb', 'click', () => { W[k] = a.value; step--; ask(); });
+  $('#qf').onsubmit = async e => { e.preventDefault(); W[k] = a.value.trim(); const er = t => { $('#qe').textContent = t; $('#qe').hidden = false; }; if(W[k].length < 3) return er('Write a few words first.');
+    if(step < 2){ step++; ask(); scrollTo(0, 0); return; } const r = await busy($('#qf .red'), () => api('goal', W)); if(!r.ok) return er(say(r)); W = null; step = 0; await load(); scrollTo(0, 0); };
 }
-function checkin(){
-  const g = D.group, m = D.me, t = m.days[g.today], y = plus(g.today, -1), miss = g.day > 1 && g.day <= g.days + 1 && !m.days[y];
-  if(g.day < 1) return `<div class="c"><h2>Day 1 is ${esc(nice(g.starts_on))}</h2><p class="s">Come back that day and tap how it went. Get the rest of this page ready now.</p></div>`;
-  if(g.over && !miss) return `<div class="c"><h2>Your ${g.days} days are done</h2><p class="s">You did it ${m.did} ${m.did===1?'time':'times'}${m.partly ? ` and partly ${m.partly}` : ''}.</p></div>`;
-  const pick = (id, cur) => `<div class="pick" data-for="${id}">${Object.keys(LAB).map(k => `<button class="${k} ${cur === k ? 'on' : ''}" data-s="${k}" aria-pressed="${cur === k}">${LAB[k]}</button>`).join('')}</div>`;
-  return `<div class="c">${g.over ? '' : `<h2>${t ? 'Today is in' : 'How did today go?'}</h2>${m.daily && !t ? `<p class="s">You said: ${esc(m.daily)}</p>` : ''}${t ? `<p class="s">You can change it until midnight.${t.cheers ? ` ${t.cheers} ${t.cheers===1?'person':'people'} cheered you.` : ''}</p>` : ''}${pick('today', t && t.status)}
-    ${t ? (noteFor || !(t.note || t.photo) && noteFor !== false ? `<form id="nf"><label class="f">What happened? <em>Optional</em><textarea id="nt" rows="2" maxlength="400" placeholder="One line is enough">${esc(t.note || '')}</textarea></label><div class="two"><label class="b o sm" style="cursor:pointer"><span id="npl">${t.photo ? 'Change photo' : 'Add a photo'}</span><input type="file" id="np" accept="image/*" hidden></label><button class="b" style="min-height:44px">Save</button></div></form>`
-      : `${t.note ? `<p style="margin-top:12px">${esc(t.note)}</p>` : ''}${t.photo ? `<img class="pic" src="${esc(t.photo)}" alt="Your photo today">` : ''}<button class="lk" id="ne">Edit note</button>`) : ''}`}
-    ${miss ? `<div style="${g.over ? '' : 'margin-top:16px;padding-top:14px;border-top:1px solid var(--line)'}"><h2>You didn't check in yesterday</h2>${pick('yesterday', '')}</div>` : ''}</div>`;
+const canPush = () => !pushOn && !(IOS && !APP) && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window && Notification.permission !== 'denied';
+function nextUp(){
+  const m = D.me, p = D.person, f = p.name ? p.name.split(' ')[0] : '', L = [
+    ['person', !!p.name, 'Pick your person', 'Someone you respect, who is not in this group. They follow your progress from their own link.', 'Pick them'],
+    ['share', !!p.shared, `Send ${f || 'them'} the link`, `${f || 'They'} can't follow you until you send it.`, 'Send it'],
+    ['video', !!m.video, 'Say your goal on video', '30 seconds. Only your coach and your person can watch it.', 'Record it'],
+    ['remind', pushOn || (!canPush() && !(IOS && !APP)), 'Get a daily reminder', "One notification a day, only when you haven't checked in.", 'Set it up']];
+  if(D.group.over) return ''; const x = L.find(([k, ok]) => !ok && mem.get('flk-later-' + k) !== D.group.today); if(!x) return '';
+  return `<section class="next"><div class="pips" aria-label="${L.filter(l => l[1]).length} of 4 set up">${L.map((l, i) => `<i class="${i < L.filter(q => q[1]).length ? 'on' : ''}"></i>`).join('')}</div><h2>${esc(x[2])}</h2><p class="s" style="margin-top:4px">${esc(x[3])}</p><div class="row"><button class="b sm" data-open="${x[0] === 'share' ? 'person' : x[0]}">${x[4]}</button><button class="lk qt" data-later="${x[0]}" style="padding:0 10px">Later</button></div></section>`;
 }
-function three(){
-  const p = D.person, c = D.coach, b = D.buddy, g = D.group, me = D.me;
-  let person;
-  if(!p.name) person = `<form class="r" id="prf"><div><b>Your person</b><small>Someone you respect. They follow your progress from their own link.</small><div class="two"><input type="text" id="prn" maxlength="40" placeholder="Their name" aria-label="Their name" style="margin:0"><button class="b sm">Save</button></div></div></form>`;
-  else { const msg = `Hi ${p.name.split(' ')[0]}, I've set a goal for the next ${g.days} days${me.goal ? ': ' + me.goal : ''}.\n\nI picked you because I respect you. You can follow how I'm doing here, and nudge me if I go quiet:\n${p.link}`;
-    person = `<div class="r">${av({name:p.name})}<div><b>${esc(p.name)}</b><small>${p.seen ? 'Your person. Last looked ' + ago(p.seen) + '.' : p.shared ? "Your person. Hasn't opened the link yet." : 'Your person. Send them their link.'}</small></div></div>
-      <a class="b wa" id="prs" href="${esc(wa(msg))}" target="_blank" rel="noopener">${p.shared ? 'Send the link again' : 'Send it on WhatsApp'}</a><div style="display:flex;gap:18px;margin:4px 0 6px"><a class="lk" href="${esc(p.link)}?preview=1">See what they see</a><button class="lk" id="prx">Change person</button></div>`; }
-  const coach = `<div class="r">${c ? av({name:c.name}) : '<span class="av" style="background:var(--line);color:var(--soft)">?</span>'}<div><b>${c ? esc(c.name) : 'Your coach'}</b><small>${c ? 'Your coach. Sees when you check in and when you go quiet.' : "Genie's team is matching you with one."}</small></div></div>`;
-  let bud = '';
-  if(b) bud = `<div class="r">${av(b)}<div><b>${esc(b.name)}</b><small>Your buddy. ${b.streak} in a row. ${b.today ? 'Today: ' + LAB[b.today].toLowerCase() + '.' : 'Not in yet today.'}</small></div>${b.today ? '' : `<button class="b sm" id="bn" ${b.nudged ? 'disabled' : ''}>${b.nudged ? 'Nudged' : 'Nudge'}</button>`}</div>${b.goal ? `<p class="s" style="margin:0 0 6px">Their goal: ${esc(b.goal)}</p>` : ''}<button class="lk" id="bx">Stop being buddies</button>`;
-  else if(g.buddies){
-    bud = D.asks.map(a => `<div class="r">${av(a)}<div><b>${esc(a.name)} wants to be your buddy</b>${a.goal ? `<small>${esc(a.goal)}</small>` : ''}<div class="two"><button class="b sm" data-ans="${a.ask}" data-y="1">Yes</button><button class="b o sm" data-ans="${a.ask}">No</button></div></div></div>`).join('');
-    bud += me.buddy_ok ? `<div style="border-top:1px solid var(--line);padding-top:14px"><b>Find a buddy</b><p class="s">You both have to agree. No phone numbers are shared.</p>${D.askable.length ? D.askable.slice(0, 40).map(a => `<div class="r" style="padding:10px 0">${av(a)}<div><b>${esc(a.name)}</b></div><button class="b o sm" data-ask="${a.id}" ${a.asked ? 'disabled' : ''}>${a.asked ? 'Asked' : 'Ask'}</button></div>`).join('') : '<p class="s" style="margin-top:8px">Nobody else is looking yet. Check back tomorrow.</p>'}<button class="lk" data-set="buddy_ok" data-v="0">I don't want a buddy</button></div>`
-      : `<div class="r"><span class="av" style="background:var(--line);color:var(--soft)">+</span><div><b>Want a buddy?</b><small>Someone in the group. You see each other's goal and streak, and can nudge each other.</small></div><button class="b sm" data-set="buddy_ok" data-v="1">Yes</button></div>`;
-  } else if(g.buddies_from) bud = `<div class="r"><span class="av" style="background:var(--line);color:var(--soft)">+</span><div><b>A buddy from the group</b><small>Opens ${esc(nice(g.buddies_from))}. Only if you want one.</small></div></div>`;
-  return `<div class="c"><h2 style="margin-bottom:2px">Who's got you</h2>${person}${coach}${bud}</div>`;
+const PICK = (id, sm, s) => `<div class="pick ${sm ? 'sm' : ''}" data-for="${id}">${Object.keys(LAB).map(k => `<button class="${k} ${s === k ? 'on' : ''}" data-s="${k}">${k === 'did' && !sm ? bird() : ''}${LAB[k]}</button>`).join('')}</div>`;
+const missedYest = () => { const g = D.group; return g.day > 1 && g.day <= g.days + 1 && !D.me.days[plus(g.today, -1)]; };
+function today(){
+  const g = D.group, m = D.me, t = m.days[g.today], few = m.did + m.partly < 3; let c;
+  if(g.day < 1) c = `<h2>Day 1 is ${esc(nice(g.starts_on))}</h2><p class="s" style="margin-top:4px">Come back that day and tap how it went.</p>`;
+  else if(g.over) c = `<h2>Your ${g.days} days are done</h2><p class="s" style="margin-top:4px">You did it ${times(m.did)}${m.partly ? `, and partly ${times(m.partly)}` : ''}.</p>`;
+  else if(!t || editing) c = `<h2>${editing ? 'Change today' : 'How did today go?'}</h2>${m.daily ? `<p class="s" style="margin-top:4px">You said: ${esc(m.daily)}</p>` : ''}${PICK('today')}${editing ? '<button class="lk qt" id="ec">Cancel</button>' : ''}`;
+  else c = `<div class="done">${stat(t.status)}<div><h2>${{did:'You did it today', partly:'Partly done today', missed:'You missed today'}[t.status]}</h2><p class="s">${t.cheers ? `${t.cheers} ${t.cheers === 1 ? 'person' : 'people'} cheered you.` : t.status === 'missed' ? 'Tomorrow is a new day.' : m.streak > 1 ? `${m.streak} days in a row.` : 'Come back tomorrow.'}</p></div></div>
+    ${t.note ? `<p style="margin-top:14px;font-size:17px">${esc(t.note)}</p>` : ''}${t.photo ? `<img class="pic" src="${esc(t.photo)}" alt="Your photo today">` : ''}<div class="pair" style="margin-top:6px"><button class="lk" data-open="note">${t.note || t.photo ? 'Edit note' : 'Add a note or photo'}</button><button class="lk qt" id="ed">Change</button></div>`;
+  return `<header class="sky"><div class="bar">${LG}<span class="day">${when(g)}</span></div>${flock(g, calOf(m))}${goalH(m.goal)}${few && g.day >= 1 && !g.over ? '<p class="sub">Every day you do it, a bird joins your flock.</p>' : ''}</header>
+    <section class="ask">${c}${missedYest() ? `<div class="miss"><h2>And yesterday?</h2><p class="s" style="margin-top:2px">You didn't check in.</p>${PICK('yesterday', true)}</div>` : ''}</section>${nextUp()}`;
+}
+function progress(){
+  const g = D.group, m = D.me, N = Object.entries(m.days).filter(([, v]) => v.note || v.photo).sort((a, b) => b[0].localeCompare(a[0]));
+  return `<div class="page"><h1 class="t1">Progress</h1>${nums(g, m)}${calendar(g, calOf(m), true)}<section class="sec" style="padding-top:30px"><h2>Your notes</h2>${N.length ? N.map(([d, v]) => `<div class="nt"><p class="s">Day ${dayN(g, d)}, ${LAB[v.status].toLowerCase()}</p>${v.note ? `<p>${esc(v.note)}</p>` : ''}${v.photo ? `<img class="pic" src="${esc(v.photo)}" alt="" loading="lazy">` : ''}</div>`).join('') : '<p class="s">Add a line when you check in and it shows here.</p>'}</section></div>`;
 }
 function ago(iso){ const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; }
-function videoCard(){
-  const m = D.me; return `<div class="c"><h2>${m.video ? 'Your declaration' : 'Say it on video'}</h2><p class="s">${m.video ? (m.video_public ? 'Public. Anyone with your page link can watch it.' : 'Private. Only your coach and your person can watch it.') : `30 seconds. Say your name and what you'll finish. Only your coach and your person can watch it.`}</p>
-    ${m.video ? `<video src="${esc(m.video)}#t=0.1" controls playsinline preload="metadata"></video><label class="sw" style="margin-top:6px"><span>Make it public<small>Gives you a page you can share.</small></span><input type="checkbox" data-tog="video_public" ${m.video_public ? 'checked' : ''}></label>${m.video_public ? `<button class="b o" id="vsh">Share my page</button>` : ''}<div style="display:flex;gap:18px"><button class="lk" id="vr">Record again</button><button class="lk" id="vd">Delete it</button></div>`
-      : `<button class="b red" id="vr" style="margin-top:14px">Record it now</button><label class="lk" style="cursor:pointer">Choose one from my phone<input type="file" id="vf" accept="video/*" hidden></label>`}<p class="s" id="vu" hidden></p></div>`;
+function people(){
+  const g = D.group, p = D.person, c = D.coach, b = D.buddy;
+  const L = (k, a, t, s) => `<button class="li" data-open="${k}">${a}<div><b>${esc(t)}</b><small>${esc(s)}</small></div>${go}</button>`;
+  const three = `<div style="padding-top:10px">${L('person', p.name ? av({name:p.name}) : none('1'), p.name || 'Someone you respect', !p.name ? 'Pick one person from your life' : p.seen ? `Your person. Last looked ${ago(p.seen)}.` : p.shared ? "Your person. Hasn't opened the link yet." : 'Your person. Send them the link.')}
+    ${L('coach', c ? av({name:c.name}) : none('2'), c ? c.name : 'Your accountability coach', c ? 'Your accountability coach' : "Genie's team is matching you")}
+    ${L('buddy', b ? av(b) : none('3'), b ? b.name : 'Someone from the community', b ? `${b.streak} in a row. ${b.today ? 'Today: ' + LAB[b.today].toLowerCase() + '.' : 'Not in yet today.'}` : D.asks.length ? `${D.asks.length} ${D.asks.length === 1 ? 'person has' : 'people have'} asked you` : g.buddies ? (D.me.buddy_ok ? 'Pick someone to pair with' : 'Only if you want one') : g.buddies_from ? `Opens ${short(g.buddies_from)}` : 'Not open yet')}</div>
+    <p class="s" style="margin-top:16px">Three people who will notice if you go quiet.</p>`;
+  const all = `<label class="sw" style="margin-top:8px;border-bottom:1px solid var(--line)"><span>Show the group my goal<small>And my check-ins. Never your email or number.</small></span><input type="checkbox" data-tog="goal_public" ${D.me.goal_public ? 'checked' : ''}></label>${D.feed.length ? D.feed.map(f => `<div class="fd"><div class="h">${av(f)}<div><b style="font-weight:700">${esc(f.name)}</b><p class="s">Day ${f.day}, ${LAB[f.status].toLowerCase()}</p></div><button class="b o sm" data-ch="${f.id}" ${f.mine ? 'disabled' : ''}>${f.mine ? 'Cheered' : 'Cheer'}${f.cheers ? ' ' + f.cheers : ''}</button></div>${f.note ? `<p class="n">${esc(f.note)}</p>` : ''}${f.pic ? `<img class="pic" src="${esc(f.pic)}" alt="" loading="lazy">` : ''}${f.goal ? `<p class="s" style="margin-top:8px">Goal: ${esc(f.goal)}</p>` : ''}</div>`).join('') : `<div class="sec"><h2>Nobody has shared yet</h2><p class="s">${D.me.goal_public ? 'Check-ins show here as they come in.' : 'Turn on the switch and your check-ins will show here.'}</p></div>`}`;
+  return `<div class="page"><h1 class="t1">${seg === 'three' ? 'Your people' : g.day >= 1 && !g.over ? `${g.in_today} of ${g.size} in today` : `${g.size} of us`}</h1><div class="seg"><button class="${seg === 'three' ? 'on' : ''}" data-seg="three" aria-pressed="${seg === 'three'}">Your three</button><button class="${seg === 'all' ? 'on' : ''}" data-seg="all" aria-pressed="${seg === 'all'}">The group</button></div>${seg === 'three' ? three : all}</div>`;
+}
+function you(){
+  const m = D.me, r = (k, t, s) => `<button class="li" data-open="${k}"><div><b>${t}</b><small class="cl">${esc(s)}</small></div>${go}</button>`;
+  return `<div class="page"><div style="display:flex;align-items:center;gap:18px">${av(m, 'xl')}<div style="min-width:0"><h1 class="t1">${esc(m.name)}</h1><label class="lk">${m.photo ? 'Change photo' : 'Add your photo'}<input type="file" id="ph" accept="image/*" hidden></label></div></div>
+    <div style="margin-top:14px">${r('goal', 'Your goal', m.goal)}${r('video', 'Your video', m.video ? (m.video_public ? 'Public' : 'Private') : 'Not recorded yet')}${r('remind', 'Reminders', [pushOn && 'phone', m.email_on && 'email'].filter(Boolean).join(' and ').replace(/^./, c => c.toUpperCase()) || 'Off')}
+    <a class="li" id="wg" href="/app"><div><b>Work with Genie directly</b><small>${D.wants_genie ? 'Genie knows you want him as your coach' : 'Ask for him as your coach'}</small></div>${go}</a></div></div>`;
+}
+const S = {
+  note(){ const t = D.me.days[D.group.today] || {}; return ['What happened today?', `<form id="nf"><textarea id="nt" rows="4" maxlength="400" placeholder="One line is enough" aria-label="What happened today">${esc(t.note || '')}</textarea>${t.photo ? `<img class="pic" src="${esc(t.photo)}" alt="Your photo today">` : ''}<div class="stack"><label class="b o" style="cursor:pointer"><span id="npl">${t.photo ? 'Change photo' : 'Add a photo'}</span><input type="file" id="np" accept="image/*" hidden></label><button class="b">Save</button></div></form>`]; },
+  day(){ const v = D.me.days[arg] || {}; return [`Day ${dayN(D.group, arg)}`, `<div class="done">${stat(v.status)}<div><h2>${LAB[v.status]}</h2><p class="s">${esc(nice(arg))}</p></div></div>${v.note ? `<p style="margin-top:16px;font-size:17px">${esc(v.note)}</p>` : ''}${v.photo ? `<img class="pic" src="${esc(v.photo)}" alt="">` : ''}${v.cheers ? `<p class="s" style="margin-top:12px">${v.cheers} ${v.cheers === 1 ? 'person' : 'people'} cheered you.</p>` : ''}`]; },
+  goal(){ const m = D.me; return ['Your goal', m.can_goal ? `<form id="gf"><label class="f" style="margin-top:0">I will<textarea id="g1" rows="2" maxlength="220">${esc(m.goal || '')}</textarea></label><label class="f">I'll know it's done when<textarea id="g2" rows="2" maxlength="220">${esc(m.proof || '')}</textarea></label><label class="f">Every day I will<textarea id="g3" rows="2" maxlength="220">${esc(m.daily || '')}</textarea></label><p class="er" id="ge" hidden></p><button class="b" style="margin-top:18px">Save</button></form>`
+    : `<p style="font-size:22px;font-weight:750;letter-spacing:-.02em;line-height:1.25">${esc(m.goal)}</p>${m.proof ? `<p class="s" style="margin-top:16px">Done when</p><p>${esc(m.proof)}</p>` : ''}${m.daily ? `<p class="s" style="margin-top:12px">Every day</p><p>${esc(m.daily)}</p>` : ''}<p class="s" style="margin-top:18px">Your goal is locked now. Ask your coach if it needs to change.</p>`]; },
+  person(){ const p = D.person, g = D.group; if(!p.name) return ['Pick your person', `<p class="s">Someone you respect, who is not in this group. Someone you'd hate to let down.</p><form id="prf"><input type="text" id="prn" maxlength="40" placeholder="e.g. My elder sister, Tolu" aria-label="Their name" style="margin-top:16px"><button class="b" style="margin-top:12px">Save</button></form><p class="s" style="margin-top:14px">We never contact them. You send the link yourself.</p>`];
+    const msg = `Hi ${p.name.split(' ')[0]}, I've set a goal for the next ${g.days} days: ${D.me.goal}.\n\nI picked you because I respect you. You can follow how I'm doing here, and nudge me if I go quiet:\n${p.link}`;
+    return [esc(p.name), `<p class="s">${p.seen ? `Last looked ${ago(p.seen)}.` : p.shared ? "Hasn't opened the link yet." : 'Send them their link so they can follow you.'}</p><div class="stack"><a class="b wa" id="prs" href="${esc(wa(msg))}" target="_blank" rel="noopener">${p.shared ? 'Send the link again' : 'Send it on WhatsApp'}</a><a class="b o" href="${esc(p.link)}?preview=1">See what they see</a></div><button class="lk qt" id="prx" style="margin-top:8px">Choose someone else</button>`]; },
+  coach(){ const c = D.coach; return [c ? esc(c.name) : 'Your coach', `<p>${c ? `${esc(c.name.split(' ')[0])} sees when you check in and when you go quiet, and will reach out.` : "Genie's team is matching you with a coach. They'll see when you check in and when you go quiet."}</p>`]; },
+  buddy(){ const b = D.buddy, g = D.group, m = D.me; if(b) return [esc(b.name), `${b.goal ? `<p style="font-size:18px;font-weight:650">${esc(b.goal)}</p>` : ''}${nums(g, b)}${calendar(g, b.cal)}<div class="stack">${b.today ? `<p class="s">Today: ${LAB[b.today].toLowerCase()}.</p>` : `<button class="b" id="bn" ${b.nudged ? 'disabled' : ''}>${b.nudged ? 'Nudge sent' : 'Send a nudge'}</button>`}</div><button class="lk qt" id="bx">Stop checking on each other</button>`];
+    if(!g.buddies) return ['Someone from the community', `<p>${g.buddies_from ? `This opens ${esc(nice(g.buddies_from))}.` : 'This is not open yet.'} You'll be able to pair with someone in the group and check on each other. No phone numbers are shared.</p>`];
+    return ['Someone from the community', `<p class="s">You see each other's goal and days, and can nudge each other. You both have to agree. No phone numbers are shared.</p>${D.asks.map(a => `<div class="li">${av(a)}<div><b>${esc(a.name)} asked you</b>${a.goal ? `<small>${esc(a.goal)}</small>` : ''}<span style="display:flex;gap:8px;margin-top:10px"><button class="b sm" data-ans="${a.ask}" data-y="1">Yes</button><button class="b o sm" data-ans="${a.ask}">No</button></span></div></div>`).join('')}
+      ${m.buddy_ok ? (D.askable.length ? D.askable.slice(0, 40).map(a => `<div class="li">${av(a)}<div><b>${esc(a.name)}</b></div><button class="b o sm" data-ask="${a.id}" ${a.asked ? 'disabled' : ''}>${a.asked ? 'Asked' : 'Ask'}</button></div>`).join('') : '<p style="margin-top:16px">Nobody else is looking yet. Check back tomorrow.</p>') + '<button class="lk qt" data-set="buddy_ok" data-v="0">I don\'t want this</button>' : '<button class="b" data-set="buddy_ok" data-v="1" style="margin-top:18px">Yes, I want someone</button>'}`]; },
+  video(){ const m = D.me; return [m.video ? 'Your video' : 'Say your goal on video', `<p class="s">${m.video ? (m.video_public ? 'Public. Anyone with your page link can watch it.' : 'Private. Only your coach and your person can watch it.') : "30 seconds. Say your name and what you'll finish. Only your coach and your person can watch it."}</p>${m.video ? `<video src="${esc(m.video)}#t=0.1" controls playsinline preload="metadata"></video><label class="sw"><span>Make it public<small>Gives you a page you can share</small></span><input type="checkbox" data-tog="video_public" ${m.video_public ? 'checked' : ''}></label>${m.video_public ? '<button class="b" id="vsh">Share my page</button>' : ''}<div class="pair"><button class="lk" id="vr">Record again</button><button class="lk qt" id="vd">Delete it</button></div>`
+    : `<div class="stack"><button class="b red" id="vr">Record it now</button><label class="b o" style="cursor:pointer">Choose one from my phone<input type="file" id="vf" accept="video/*" hidden></label></div>`}<p id="vu" style="margin-top:14px;font-weight:650" role="status" hidden></p>`]; },
+  remind(){ const m = D.me; return ['Reminders', `<p class="s">One a day, only when you haven't checked in.</p>${pushOn ? '<p style="margin-top:16px;font-weight:700">Phone reminders are on.</p>' : IOS && !APP ? `<p style="margin-top:16px"><b>To get them on your iPhone:</b></p><p style="margin-top:6px">1. Tap Share <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M8 11V1.5M4.8 4.5L8 1.3l3.2 3.2M4 7.5H2.2v9h11.6v-9H12"/></svg> in Safari.<br>2. Tap "Add to Home Screen".<br>3. Open Flockr from your home screen and come back here.</p>` : canPush() ? '<button class="b" id="pn" style="margin-top:16px">Turn on phone reminders</button>' : `<p style="margin-top:16px">${'Notification' in window && Notification.permission === 'denied' ? 'Notifications are blocked. Allow them for this site in your browser settings.' : 'Open this page in Chrome to turn on phone reminders.'}</p>`}
+    <label class="sw" style="margin-top:12px;border-top:1px solid var(--line)"><span>Email reminder</span><input type="checkbox" data-tog="email_on" ${m.email_on ? 'checked' : ''}></label>`]; },
+};
+const TABS = [['today', 'Today', bird()], ['progress', 'Progress', '<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="20" height="17" rx="5"/><path d="M8.5 1.8v4M17.500 1.800v4M8.500 13.500l3 3 6-6"/></svg>'], ['people', 'People', '<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="7.500" r="4.300"/><path d="M2 21c.5-5 3.500-7 8-7s7.500 2 8 7M17.500 3.600a4.300 4.300 0 010 7.800M20.500 15c2 .9 3.200 2.900 3.500 6"/></svg>'], ['you', 'You', '<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="7.500" r="4.700"/><path d="M4 21.500c.6-5 4-7.200 9-7.200s8.400 2.200 9 7.200"/></svg>']];
+function draw(){
+  if(!D.me.goal) return ask();
+  document.body.classList.add('home'); app.className = 'shell'; const T = $('#tabs'); T.hidden = false;
+  T.innerHTML = `<div>${LG}${TABS.map(([k, n, i]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${i}${n}${k === 'people' && D.asks.length && !D.buddy ? '<u aria-label="Someone asked you"></u>' : ''}</button>`).join('')}</div>`;
+  app.innerHTML = {today, progress, people, you}[tab](); if(cur) fill(); bind();
+}
+function fill(){ const [t, h] = S[cur](); $('#sheet').innerHTML = `<div class="hd"><h2>${t}</h2>${X}</div>${h}`; }
+/* sheets and tabs follow the phone's back button */
+let back = null;
+function open(k, a){ if(document.activeElement) back = document.activeElement; cur = k; arg = a; fill(); $('#sheet').scrollTop = 0; show(true); history.pushState({tab, s:1}, ''); bindIn('#sheet '); }
+function show(v){ $('#sheet').classList.toggle('on', v); $('#shade').classList.toggle('on', v); document.body.style.overflow = v ? 'hidden' : ''; if(v) $('#sheet').focus({preventScroll:true}); else if(back && back.isConnected) back.focus({preventScroll:true}); }
+function close(){ if(!cur) return Promise.resolve(); return new Promise(r => { addEventListener('popstate', () => r(), {once:true}); history.back(); }); }
+addEventListener('popstate', e => { if(cur){ $$('#sheet video').forEach(v => v.pause()); cur = null; show(false); return; } if(PAGE === 'home' && D){ tab = (e.state && e.state.tab) || 'today'; draw(); scrollTo(0, 0); } });
+addEventListener('keydown', e => { if(e.key === 'Escape' && cur && !$('.ov')) close(); });
+function to(k){ if(k === tab) return scrollTo({top:0, behavior:'smooth'}); if(tab === 'today') history.pushState({tab:k}, ''); else history.replaceState({tab:k}, ''); tab = k; editing = false; draw(); scrollTo(0, 0); }
+async function act(b, a, body, ok){ const r = await busy(b, () => api(a, body)); if(!r.ok){ toast(say(r)); return false; } if(ok) toast(ok); await load(); return true; }
+function bind(){ bindIn(''); }
+/* p is '' for everything on screen, or '#sheet ' when only the sheet was redrawn */
+function bindIn(p){
+  const o = (s, e, f) => on(s.split(',').map(x => p + x).join(','), e, f);
+  o('[data-tab]', 'click', b => to(b.dataset.tab)); o('[data-seg]', 'click', b => { seg = b.dataset.seg; draw(); }); o('[data-open]', 'click', b => open(b.dataset.open)); o('[data-day]', 'click', b => open('day', b.dataset.day)); o('[data-x]', 'click', close);
+  o('[data-later]', 'click', b => { mem.set('flk-later-' + b.dataset.later, D.group.today); draw(); }); o('#ed', 'click', () => { editing = true; draw(); }); o('#ec', 'click', () => { editing = false; draw(); });
+  o('.pick button', 'click', async b => { const box = b.closest('.pick'), yest = box.dataset.for === 'yesterday', first = !yest && !D.me.days[D.group.today]; box.querySelectorAll('button').forEach(x => { x.disabled = true; x.style.opacity = x === b ? 1 : .45; });
+    const r = await api('checkin', {status:b.dataset.s, yesterday:yest}); if(!r.ok) toast(say(r)); else { try{ navigator.vibrate && navigator.vibrate(25); }catch(e){} editing = false; fresh = !yest && b.dataset.s !== 'missed'; if(yest) toast('Saved.'); if(first && b.dataset.s !== 'missed') scrollTo({top:0, behavior:'smooth'}); } await load(); });
+  let nf = null; o('#np', 'change', x => { nf = x.files[0] || null; if(nf) $('#npl').textContent = 'Photo added'; });
+  o('#nf', 'submit', (f, e) => { e.preventDefault(); busy($('#nf button'), async () => { const body = {status:D.me.days[D.group.today].status, note:$('#nt').value}; if(nf){ const q = await send(nf, 'day'); if(!q) return; body.photo_path = q; } const r = await api('checkin', body); if(!r.ok) return toast(say(r)); await close(); toast('Saved.'); await load(); }); });
+  o('#gf', 'submit', async (f, e) => { e.preventDefault(); const r = await busy($('#gf .b'), () => api('goal', {goal:$('#g1').value, proof:$('#g2').value, daily:$('#g3').value})); if(!r.ok){ $('#ge').textContent = say(r); $('#ge').hidden = false; return; } await close(); toast('Saved.'); await load(); });
+  o('#prf', 'submit', (f, e) => { e.preventDefault(); if($('#prn').value.trim()) act($('#prf .b'), 'person', {name:$('#prn').value}); else $('#prn').focus(); });
+  o('#prs', 'click', () => { api('person_shared').then(() => { D.person.shared = true; draw(); }); });
+  o('#prx', 'click', b => confirmTap(b, 'Tap again. Their link stops working.', () => act(b, 'person_reset')));
+  o('#bn', 'click', b => act(b, 'nudge', {}, 'Nudge sent.')); o('#bx', 'click', b => confirmTap(b, 'Tap again to stop', () => act(b, 'buddy_end')));
+  o('[data-ask]', 'click', b => act(b, 'buddy_ask', {id:b.dataset.ask}, 'Asked. You both have to agree.')); o('[data-ans]', 'click', b => act(b, 'buddy_answer', {ask:b.dataset.ans, yes:!!b.dataset.y}));
+  o('[data-set]', 'click', b => act(b, 'settings', {[b.dataset.set]:b.dataset.v === '1'}));
+  o('[data-tog]', 'change', async x => { const r = await api('settings', {[x.dataset.tog]:x.checked}); if(!r.ok){ x.checked = !x.checked; return toast(say(r)); } D.me[x.dataset.tog] = x.checked; if(x.dataset.tog === 'video_public') load(); else { toast('Saved.'); if(x.dataset.tog === 'email_on') draw(); } });
+  o('[data-ch]', 'click', b => act(b, 'cheer', {id:b.dataset.ch}));
+  o('#ph', 'change', async x => { if(!x.files[0]) return; toast('Uploading...'); const q = await send(x.files[0], 'photo'); if(q){ await api('set_media', {kind:'photo', path:q}); load(); } });
+  o('#wg', 'click', () => { api('want_genie'); });
+  o('#vr', 'click', record); o('#vf', 'change', x => x.files[0] && saveVideo(x.files[0]));
+  o('#vd', 'click', b => confirmTap(b, 'Tap again to delete', () => act(b, 'set_media', {kind:'video', path:null}, 'Deleted.')));
+  o('#vsh', 'click', () => share(`${location.origin}/flockr/${D.group.code}/m/${D.me.id}`, 'My 30-day goal'));
+  o('#pn', 'click', pushEnable);
 }
 let pushOn = false;
-function remindCard(){
-  if(pushOn) return '';
-  if(IOS && !APP) return `<div class="c"><h2>Get a daily reminder</h2><p class="s">Tap Share <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M8 11V1.5M4.8 4.5L8 1.3l3.2 3.2M4 7.5H2.2v9h11.6v-9H12"/></svg> in Safari, then "Add to Home Screen". Open Flockr from your home screen and turn on reminders there.</p></div>`;
-  if(!('PushManager' in window) || !('serviceWorker' in navigator) || !('Notification' in window)) return IOS ? '' : `<div class="c"><h2>Get a daily reminder</h2><p class="s">Open this page in Chrome to turn on phone reminders.</p></div>`;
-  if(Notification.permission === 'denied') return '';
-  return `<div class="c"><h2>Get a daily reminder</h2><p class="s">One notification a day, only if you haven't checked in.</p><button class="b" id="pn" style="margin-top:12px">Turn on reminders</button></div>`;
-}
-function feed(){
-  const g = D.group, m = D.me; return `<div class="c"><h2>${g.day >= 1 && !g.over ? `${g.in_today} of ${g.size} checked in today` : `${g.size} of us are doing this`}</h2>
-    <label class="sw"><span>Show the group my goal<small>And my check-ins. Never your email or number.</small></span><input type="checkbox" data-tog="goal_public" ${m.goal_public ? 'checked' : ''}></label>
-    ${D.feed.map(f => `<div class="fd"><div class="h">${av(f)}<div><b>${esc(f.name)}</b><p class="s" style="margin:0">Day ${f.day}: ${LAB[f.status].toLowerCase()}</p></div><button class="b o sm" data-ch="${f.id}" ${f.mine ? 'disabled' : ''}>${f.mine ? 'Cheered' : 'Cheer'}${f.cheers ? ' ' + f.cheers : ''}</button></div>${f.goal ? `<p class="s">${esc(f.goal)}</p>` : ''}${f.note ? `<p>${esc(f.note)}</p>` : ''}${f.pic ? `<img class="p" src="${esc(f.pic)}" alt="" loading="lazy">` : ''}</div>`).join('')}</div>`;
-}
-function settings(){
-  const m = D.me; return `<details class="c"><summary>Settings</summary>
-    <div class="r" style="border:0">${av(m)}<div><b>${esc(m.name)}</b><label class="lk" style="cursor:pointer">${m.photo ? 'Change photo' : 'Add a photo'}<input type="file" id="ph" accept="image/*" hidden></label></div></div>
-    <label class="sw"><span>Daily reminder by email</span><input type="checkbox" data-tog="email_on" ${m.email_on ? 'checked' : ''}></label>
-    ${D.wants_genie ? '<p class="s">Genie knows you want him as your coach.</p>' : ''}<a class="b o" id="wg" href="/app" style="margin-top:8px">I want Genie as my coach</a></details>`;
-}
-function draw(){
-  const m = D.me, y = scrollY;
-  if(!m.goal || editGoal){ app.innerHTML = head(D.group) + goalForm(); }
-  else app.innerHTML = head(D.group) + `<div class="goal"><h1 class="big">${esc(m.goal)}</h1>${m.proof ? `<p class="s"><b>Done when</b> ${esc(m.proof)}</p>` : ''}${m.daily ? `<p class="s" style="margin-top:4px"><b>Every day</b> ${esc(m.daily)}</p>` : ''}${m.can_goal ? '<button class="lk" id="ge1">Change my goal</button>' : ''}</div>`
-    + checkin() + (D.group.day >= 1 ? `<div class="c">${progress(D.group, Object.fromEntries(Object.entries(m.days).map(([k, v]) => [k, v.status])), m.streak, m.did, m.partly)}</div>` : '') + three() + videoCard() + remindCard() + feed() + settings();
-  bind(); scrollTo(0, y);
-}
-const on = (s, e, f) => $$(s).forEach(x => x.addEventListener(e, ev => f(x, ev)));
-async function act(b, a, body, ok){ const r = await busy(b, () => api(a, body)); if(!r.ok){ toast(say(r)); return false; } if(ok) toast(ok); await load(); return true; }
-function bind(){
-  on('#ge1', 'click', () => { editGoal = true; draw(); scrollTo(0, 0); }); on('#gx', 'click', () => { editGoal = false; draw(); });
-  on('#gf', 'submit', async (f, e) => { e.preventDefault(); const r = await busy($('#gf .red'), () => api('goal', {goal:$('#g1').value, proof:$('#g2').value, daily:$('#g3').value})); if(!r.ok){ $('#ge').textContent = say(r); $('#ge').hidden = false; return; } editGoal = false; await load(); scrollTo(0, 0); });
-  on('.pick button', 'click', async b => { const box = b.closest('.pick'), yest = box.dataset.for === 'yesterday'; box.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.disabled = true; });
-    const r = await api('checkin', {status:b.dataset.s, yesterday:yest}); if(!r.ok) toast(say(r)); else { try{ navigator.vibrate && navigator.vibrate(25); }catch(e){} toast(b.dataset.s === 'missed' ? 'Saved. Tomorrow is a new day.' : r.streak > 1 ? `Saved. ${r.streak} days in a row.` : 'Saved.'); } await load(); });
-  let nf = null; on('#np', 'change', x => { nf = x.files[0] || null; if(nf) $('#npl').textContent = 'Photo added'; });
-  on('#ne', 'click', () => { noteFor = true; draw(); });
-  on('#nf', 'submit', (f, e) => { e.preventDefault(); busy($('#nf button'), async () => { const body = {status:D.me.days[D.group.today].status, note:$('#nt').value}; if(nf){ const p = await send(nf, 'day'); if(!p) return; body.photo_path = p; } const r = await api('checkin', body); if(!r.ok) return toast(say(r)); noteFor = false; toast('Saved.'); await load(); }); });
-  on('#prf', 'submit', (f, e) => { e.preventDefault(); if($('#prn').value.trim()) act($('#prf .b'), 'person', {name:$('#prn').value}); });
-  on('#prs', 'click', () => { api('person_shared').then(() => { D.person.shared = true; }); });
-  on('#prx', 'click', b => confirmTap(b, 'Tap again. Their link stops working.', () => act(b, 'person_reset')));
-  on('#bn', 'click', b => act(b, 'nudge', {}, 'Nudge sent.')); on('#bx', 'click', b => confirmTap(b, 'Tap again to stop', () => act(b, 'buddy_end')));
-  on('[data-ask]', 'click', b => act(b, 'buddy_ask', {id:b.dataset.ask}, 'Asked. You both have to agree.')); on('[data-ans]', 'click', b => act(b, 'buddy_answer', {ask:b.dataset.ans, yes:!!b.dataset.y}));
-  on('[data-set]', 'click', b => act(b, 'settings', {[b.dataset.set]:b.dataset.v === '1'}));
-  on('[data-tog]', 'change', async x => { const r = await api('settings', {[x.dataset.tog]:x.checked}); if(!r.ok){ x.checked = !x.checked; return toast(say(r)); } D.me[x.dataset.tog] = x.checked; if(x.dataset.tog === 'video_public') load(); else toast('Saved.'); });
-  on('[data-ch]', 'click', b => act(b, 'cheer', {id:b.dataset.ch}));
-  on('#ph', 'change', async x => { if(!x.files[0]) return; toast('Uploading...'); const p = await send(x.files[0], 'photo'); if(p){ await api('set_media', {kind:'photo', path:p}); load(); } });
-  on('#wg', 'click', () => { api('want_genie'); });
-  on('#vr', 'click', record); on('#vf', 'change', x => x.files[0] && saveVideo(x.files[0]));
-  on('#vd', 'click', b => confirmTap(b, 'Tap again to delete', () => act(b, 'set_media', {kind:'video', path:null}, 'Deleted.')));
-  on('#vsh', 'click', () => share(`${location.origin}/flockr/${D.group.code}/m/${D.me.id}`, 'My 30-day goal'));
-  on('#pn', 'click', pushEnable);
-}
 function confirmTap(b, t, f){ if(b.dataset.s) return f(); const o = b.textContent; b.dataset.s = 1; b.textContent = t; setTimeout(() => { if(b.isConnected){ delete b.dataset.s; b.textContent = o; } }, 3500); }
 async function share(url, title){ try{ if(navigator.share) return await navigator.share({title, url}); await navigator.clipboard.writeText(url); toast('Link copied.'); }catch(e){ if(e.name !== 'AbortError') prompt('Copy this link:', url); } }
+
 
 /* ---------- uploads ---------- */
 async function shrink(f){ try{ const i = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(b => r(b || f), 'image/jpeg', .82)); }catch(e){ return f; } }
@@ -222,7 +339,7 @@ async function send(file, kind, tick){
   if(!u.ok){ toast(say(u)); return null; } if(!await put(u.url, blob, type, tick)){ toast("The upload didn't go through. Try again."); return null; } return u.path;
 }
 async function saveVideo(f){
-  const u = $('#vu'); if(f.size > 50 * 1048576){ u.hidden = false; u.textContent = 'That video is too big. Record it here instead, or choose one under 30 seconds.'; return; }
+  const u = $('#vu') || document.createElement('p'); if(f.size > 50 * 1048576){ u.hidden = false; u.textContent = 'That video is too big. Record it here instead, or choose one under 30 seconds.'; return; }
   u.hidden = false; u.textContent = 'Uploading...'; const p = await send(f, 'video', n => { u.textContent = `Uploading ${n}%. Keep this page open.`; }); if(!p){ u.hidden = true; return; }
   const r = await api('set_media', {kind:'video', path:p}); toast(r.ok ? 'Your video is saved.' : say(r)); load();
 }
@@ -232,9 +349,9 @@ async function record(){
   const type = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
   const o = document.createElement('div'); o.className = 'ov'; document.body.append(o); let rec, chunks, tm;
   const close = () => { clearInterval(tm); if(rec && rec.state !== 'inactive'){ rec.onstop = null; rec.stop(); } st.getTracks().forEach(t => t.stop()); o.remove(); };
-  const live = () => { o.innerHTML = `<video muted autoplay playsinline style="transform:scaleX(-1)"></video><p id="rt">Say your name, and what you'll finish in 30 days.</p><button class="b red" id="rg">Start</button><button class="b" id="rc" style="border:1px solid #444">Cancel</button>`; o.querySelector('video').srcObject = st; o.querySelector('#rc').onclick = close;
+  const live = () => { o.innerHTML = `<video muted autoplay playsinline style="transform:scaleX(-1)"></video><p id="rt">Say your name, and what you'll finish in 30 days.</p><button class="b red" id="rg">Start</button><button class="b" id="rc" style="background:rgba(255,255,255,.14)">Cancel</button>`; o.querySelector('video').srcObject = st; o.querySelector('#rc').onclick = close;
     o.querySelector('#rg').onclick = e => { const b = e.target; if(rec && rec.state === 'recording'){ rec.stop(); return; } chunks = []; rec = new MediaRecorder(st, {...(type ? {mimeType:type} : {}), videoBitsPerSecond:1500000}); rec.ondataavailable = x => x.data.size && chunks.push(x.data); rec.onstop = done; rec.start(1000); b.textContent = 'Stop'; let n = 30; o.querySelector('#rt').textContent = '30'; tm = setInterval(() => { o.querySelector('#rt').textContent = --n; if(n <= 0) rec.stop(); }, 1000); }; };
-  const done = () => { clearInterval(tm); const blob = new Blob(chunks, {type:(rec.mimeType || 'video/mp4').split(';')[0]}), u = URL.createObjectURL(blob); o.innerHTML = `<video src="${u}" controls autoplay playsinline></video><button class="b red" id="ru">Use this one</button><button class="b" id="ra" style="border:1px solid #444">Record again</button>`; o.querySelector('#ru').onclick = () => { close(); saveVideo(blob); }; o.querySelector('#ra').onclick = live; };
+  const done = () => { clearInterval(tm); const blob = new Blob(chunks, {type:(rec.mimeType || 'video/mp4').split(';')[0]}), u = URL.createObjectURL(blob); o.innerHTML = `<video src="${u}" controls autoplay playsinline></video><button class="b red" id="ru">Use this one</button><button class="b" id="ra" style="background:rgba(255,255,255,.14)">Record again</button>`; o.querySelector('#ru').onclick = () => { close(); saveVideo(blob); }; o.querySelector('#ra').onclick = live; };
   live();
 }
 
@@ -247,36 +364,43 @@ async function pushEnable(){
     const r = await api('push_on', {sub:s.toJSON()}); if(!r.ok) return toast(say(r)); pushOn = true; toast('Reminders are on.'); draw();
   }catch(e){ toast("Couldn't turn reminders on. Try again."); } });
 }
-async function pushCheck(){ try{ if(Notification.permission !== 'granted') return; const reg = await navigator.serviceWorker.getRegistration(), s = reg && await reg.pushManager.getSubscription(); if(s){ const r = await api('push_on', {sub:s.toJSON()}); if(r.ok){ pushOn = true; if(D) draw(); } } }catch(e){} }
+async function pushCheck(){ try{ if(Notification.permission !== 'granted') return; const reg = await navigator.serviceWorker.getRegistration(), s = reg && await reg.pushManager.getSubscription(); if(s){ const r = await api('push_on', {sub:s.toJSON()}); if(r.ok){ pushOn = true; if(D && D.me.goal && !cur) draw(); } } }catch(e){} }
+
 
 /* ---------- their person, and public page ---------- */
 async function other(kind){
-  const id = kind === 'person' ? parts[2] : parts[3], r = await api(kind + '_page', kind === 'person' ? {token:id, preview:qs.has('preview')} : {id});
-  if(!r.ok){ app.innerHTML = `<div class="top"><span class="lg"><img src="/flockr.svg" alt="" width="34" height="34">Flockr</span></div><div class="c"><h2>${r.error === 'network' ? esc(say(r)) : r.error === 'private' ? 'This page is private.' : "This link isn't working any more."}</h2></div>`; return; }
-  const t = r.them, g = r.group; document.title = `${t.first} on Flockr`;
-  app.innerHTML = head(g) + `${qs.has('preview') ? `<p class="s" style="margin:0 0 12px">This is what your person sees. <a class="lk" href="javascript:history.back()">Back</a></p>` : ''}<div class="goal"><div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">${av(t)}<b>${esc(t.name)}${kind === 'person' && r.you ? ` picked you${r.you ? ', ' + esc(r.you.split(' ')[0]) : ''}` : ''}</b></div><h1 class="big">${esc(t.goal || `${t.first} is still writing a goal`)}</h1>${t.proof ? `<p class="s"><b>Done when</b> ${esc(t.proof)}</p>` : ''}${t.daily ? `<p class="s" style="margin-top:4px"><b>Every day</b> ${esc(t.daily)}</p>` : ''}</div>
-    ${g.day >= 1 ? `<div class="c">${progress(g, t.cal, t.streak, t.did, t.partly)}</div>` : ''}
-    ${kind === 'person' && g.day >= 1 && !g.over ? `<div class="c"><h2>${t.today ? `Today: ${LAB[t.today].toLowerCase()}` : `${esc(t.first)} hasn't checked in today`}</h2><p class="s">${t.today === 'did' ? 'Tell them you saw it.' : 'A word from you counts more than any reminder.'}</p>${t.today === 'did' ? `<a class="b wa" style="margin-top:12px" target="_blank" rel="noopener" href="${esc(wa(`${t.first}, I saw you did it today. Keep going.`))}">Message ${esc(t.first)} on WhatsApp</a>` : `<button class="b red" id="pg" style="margin-top:12px" ${r.nudged ? 'disabled' : ''}>${r.nudged ? 'Nudge sent' : `Nudge ${esc(t.first)}`}</button>`}</div>` : ''}
-    ${t.video ? `<div class="c"><h2>${esc(t.first)} said it on video</h2><video src="${esc(t.video)}#t=0.1" controls playsinline preload="metadata"></video></div>` : ''}
-    ${(t.notes || []).length ? `<div class="c"><h2>In their words</h2>${t.notes.map(n => `<div class="fd"><p class="s" style="margin:0">Day ${n.day}: ${LAB[n.status].toLowerCase()}</p><p style="margin-top:2px">${esc(n.note)}</p></div>`).join('')}</div>` : ''}
-    ${kind === 'person' ? '<p class="s" style="text-align:center">Keep this link. It always shows their latest progress.</p>' : '<a class="b" href="/events">Come to the next Forward</a>'}`;
+  const id = kind === 'person' ? parts[2] : parts[3], pre = qs.has('preview'), r = await api(kind + '_page', kind === 'person' ? {token:id, preview:pre} : {id});
+  if(!r.ok) return r.error === 'network' ? dead("Couldn't open this page", say(r), true) : dead(r.error === 'private' ? 'This page is private' : "This link isn't working any more", r.error === 'private' ? '' : 'Ask them to send you a new one.');
+  const t = r.them, g = r.group, f = esc(t.first), live = g.day >= 1; document.title = `${t.first} on Flockr`; app.className = 'shell bare';
+  app.innerHTML = `${pre ? '<div class="pad" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><p class="s">This is what your person sees</p><a class="lk" href="javascript:history.back()">Back</a></div>' : ''}
+    <header class="sky"><div class="bar">${LG}<span class="day">${when(g)}</span></div>${flock(g, t.cal)}<div style="display:flex;gap:12px;align-items:center;margin:6px 0 14px" class="bar">${av(t)}<p style="flex:1;font-weight:650">${esc(t.name)}${kind === 'person' && r.you ? ` picked you, ${esc(r.you.split(' ')[0])}` : ''}</p></div>${goalH(t.goal || `${t.first} is still writing a goal`)}${t.proof ? `<p class="sub">Done when: ${esc(t.proof)}</p>` : ''}</header>
+    <div class="pad">${kind === 'person' && live && !g.over ? `<section class="sec"><div class="done">${t.today ? stat(t.today) : ''}<div><h2>${t.today ? {did:`${f} did it today`, partly:`${f} partly did it today`, missed:`${f} missed today`}[t.today] : `${f} hasn't checked in today`}</h2><p class="s">${t.today === 'did' ? 'Tell them you saw it.' : 'A word from you counts more than any reminder.'}</p></div></div>${t.today === 'did' ? `<a class="b wa" style="margin-top:16px" target="_blank" rel="noopener" href="${esc(wa(`${t.first}, I saw you did it today. Keep going.`))}">Message ${f} on WhatsApp</a>` : `<button class="b red" id="pg" style="margin-top:16px" ${r.nudged || pre ? 'disabled' : ''}>${r.nudged ? 'Nudge sent' : `Send ${f} a nudge`}</button>`}</section>` : ''}
+    ${live ? `<section class="sec">${nums(g, t)}${calendar(g, t.cal)}</section>` : ''}${t.daily ? `<section class="sec"><p class="s">What ${f} does every day</p><p style="font-size:18px;font-weight:650">${esc(t.daily)}</p></section>` : ''}
+    ${t.video ? `<section class="sec"><h2>${f} said it on video</h2><video src="${esc(t.video)}#t=0.1" controls playsinline preload="metadata"></video></section>` : ''}
+    ${(t.notes || []).length ? `<section class="sec"><h2>In ${f}'s words</h2>${t.notes.map(n => `<div class="nt"><p class="s">Day ${n.day}, ${LAB[n.status].toLowerCase()}</p><p>${esc(n.note)}</p></div>`).join('')}</section>` : ''}
+    ${kind === 'person' ? '<p class="s" style="margin-top:24px">Keep this link. It always shows their latest progress.</p>' : '<a class="b" href="/events" style="margin-top:28px">Come to the next Forward</a>'}</div>`;
   on('#pg', 'click', async b => { const x = await busy(b, () => api('person_page', {token:id, nudge:true})); toast(x.ok ? 'Nudge sent.' : say(x)); if(x.ok) other(kind); });
 }
 
 /* ---------- coach ---------- */
+let CO = null, cseg = null;
 async function coach(){
-  TOKEN = parts[2]; const r = await api('coach_page'); if(!r.ok){ app.innerHTML = `<div class="c"><h2>${r.error === 'network' ? esc(say(r)) : "This link isn't working any more."}</h2></div>`; return; }
-  const P = r.people, q = P.filter(x => x.quiet), inn = P.filter(x => x.today), rest = P.filter(x => !x.quiet && !x.today);
-  const row = x => `<details class="r" style="display:block"><summary style="align-items:center;gap:12px;padding:0">${av(x)}<span style="flex:1;min-width:0"><b>${esc(x.name)}</b><small>${esc(x.goal || 'No goal yet')}</small></span><span class="chip ${x.today || (x.quiet ? 'quiet' : '')}">${x.today ? LAB[x.today] : x.quiet ? `Quiet ${x.since} days` : `${x.streak} in a row`}</span></summary>
-    <div style="padding:14px 0 4px">${x.proof ? `<p class="s"><b>Done when</b> ${esc(x.proof)}</p>` : ''}${x.daily ? `<p class="s"><b>Every day</b> ${esc(x.daily)}</p>` : ''}${x.note ? `<p style="margin-top:8px">Last note: ${esc(x.note)}</p>` : ''}<div style="margin-top:14px">${progress(r.group, x.cal, x.streak, x.did, x.partly)}</div>${x.video ? `<video src="${esc(x.video)}#t=0.1" controls playsinline preload="none"></video>` : ''}
-    <div class="two"><button class="b sm" style="flex:1" data-nu="${x.id}" ${x.nudged ? 'disabled' : ''}>${x.nudged ? 'Nudged' : 'Nudge'}</button>${x.phone ? `<a class="b wa sm" style="flex:1" target="_blank" rel="noopener" href="https://wa.me/${esc(String(x.phone).replace(/\D/g, '').replace(/^0/, '234'))}">WhatsApp</a>` : ''}</div></div></details>`;
-  const sec = (t, l) => l.length ? `<div class="c"><h2 style="margin-bottom:8px">${t}</h2>${l.map(row).join('')}</div>` : '';
-  app.innerHTML = head(r.group) + `<div class="goal"><h1 class="big">${inn.length} of ${P.length} in today</h1><p class="s">${esc(r.coach)}, these are your people. Tap a name to see more.</p></div>` + (P.length ? sec('Gone quiet', q) + sec('Not in yet today', rest) + sec('Checked in today', inn) : '<div class="c"><h2>Nobody is assigned to you yet.</h2></div>');
-  on('[data-nu]', 'click', async b => { const x = await busy(b, () => api('coach_page', {nudge:b.dataset.nu})); toast(x.ok ? 'Nudge sent.' : say(x)); if(x.ok){ b.disabled = true; b.textContent = 'Nudged'; } });
+  TOKEN = parts[2]; const r = await api('coach_page'); if(!r.ok) return r.error === 'network' ? dead("Couldn't open this page", say(r), true) : dead("This link isn't working any more", "Ask Genie's team for a new one."); CO = r; coachDraw();
+}
+S.member = () => { const x = CO.people.find(p => p.id === arg), g = CO.group; return [esc(x.name), `<p style="font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.3">${esc(x.goal || 'No goal yet')}</p>${x.proof ? `<p class="s" style="margin-top:6px">Done when: ${esc(x.proof)}</p>` : ''}${x.daily ? `<p class="s">Every day: ${esc(x.daily)}</p>` : ''}<div style="display:flex;gap:10px;margin-top:16px"><button class="b" data-nu="${x.id}" ${x.nudged ? 'disabled' : ''}>${x.nudged ? 'Nudge sent' : 'Send a nudge'}</button>${x.phone ? `<a class="b wa" target="_blank" rel="noopener" href="https://wa.me/${esc(String(x.phone).replace(/\D/g, '').replace(/^0/, '234'))}">WhatsApp</a>` : ''}</div>${nums(g, x)}${calendar(g, x.cal)}${x.note ? `<p class="s" style="margin-top:18px">Last note</p><p>${esc(x.note)}</p>` : ''}${x.video ? `<video src="${esc(x.video)}#t=0.1" controls playsinline preload="none"></video>` : ''}`]; };
+function coachDraw(){
+  const r = CO, P = r.people, G = {quiet:P.filter(x => x.quiet), wait:P.filter(x => !x.quiet && !x.today), inn:P.filter(x => x.today)}; if(!cseg) cseg = G.quiet.length ? 'quiet' : G.wait.length ? 'wait' : 'inn';
+  const row = x => `<button class="li" data-m="${x.id}">${av(x)}<div><b>${esc(x.name)}</b><small class="cl">${esc(x.goal || 'No goal yet')}</small></div><span class="chip ${x.today || (x.quiet ? 'quiet' : '')}">${x.today ? LAB[x.today] : x.quiet ? `${x.since} days quiet` : `${x.streak} in a row`}</span></button>`;
+  const E = {quiet:'Nobody has gone quiet.', wait:'Everyone else has checked in.', inn:'Nobody has checked in yet today.'};
+  app.className = 'shell bare'; app.innerHTML = `<header class="sky"><div class="bar">${LG}<span class="day">${when(r.group)}</span></div><h1 class="goal" style="margin-top:22px">${P.length ? `${G.inn.length} of ${P.length} in today` : 'Nobody is assigned to you yet'}</h1><p class="sub">${esc(r.coach)}, ${P.length ? 'these are your people.' : 'your people will show here.'}</p></header>
+    ${P.length ? `<div class="pad"><div class="seg">${[['quiet', 'Quiet'], ['wait', 'Not in yet'], ['inn', 'In today']].map(([k, n]) => `<button class="${cseg === k ? 'on' : ''}" data-cs="${k}" aria-pressed="${cseg === k}">${n} ${G[k].length}</button>`).join('')}</div><div style="padding-top:8px">${G[cseg].map(row).join('') || `<p class="s" style="padding:24px 0">${E[cseg]}</p>`}</div></div>` : ''}`;
+  on('[data-cs]', 'click', b => { cseg = b.dataset.cs; coachDraw(); });
+  on('[data-m]', 'click', b => { open('member', b.dataset.m); on('[data-nu]', 'click', async n => { const x = await busy(n, () => api('coach_page', {nudge:n.dataset.nu})); toast(x.ok ? 'Nudge sent.' : say(x)); if(x.ok){ n.disabled = true; n.textContent = 'Nudge sent'; CO.people.find(q => q.id === n.dataset.nu).nudged = true; } }); });
 }
 
-if(PAGE === 'home'){ load().then(pushCheck); document.addEventListener('visibilitychange', () => { if(!document.hidden && D && !editGoal && !$('.ov') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName) && D.group.today !== new Date(Date.now() + 36e5).toISOString().slice(0, 10)) load(); }); }
+if(PAGE === 'home'){ load().then(pushCheck); document.addEventListener('visibilitychange', () => { if(!document.hidden && D && D.me.goal && !cur && !$('.ov') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName) && D.group.today !== new Date(Date.now() + 36e5).toISOString().slice(0, 10)) load(); }); }
 else if(PAGE === 'coach') coach(); else other(PAGE);
+$('#shade').onclick = close;
 </script>
 </body>
 </html>
