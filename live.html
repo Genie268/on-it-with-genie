@@ -844,7 +844,7 @@ function renderReveal(m){
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.4A9 9 0 1 1 21 12z"/></svg>
         Send it to ${person && person.length <= 14 && !/[,\s]/.test(person.trim()) ? esc(person) : 'them'} on WhatsApp</a>
       ${pass.ok ? (pass.flockr ? `<a class="btn red full" id="ctaBtn" href="${esc(pass.flockr)}">Open my Flockr profile</a><p class="tiny" style="text-align:center;margin:2px 0 0">Your goal is already on it. One tap a day for 30 days.</p>` : '<p class="tiny" style="text-align:center">Practice run. Nothing is saved to Flockr.</p>')
-        : passHTML('Put this on your Flockr profile', 'Enter the pass code from your ticket email. Your 30 days start there.')}
+        : passHTML('Put this on your Flockr profile', 'Enter the pass code from your ticket email.')}
       <button class="small-link" id="editBtn">Change my answers</button>
     </div>`;
   setTimeout(()=>{
