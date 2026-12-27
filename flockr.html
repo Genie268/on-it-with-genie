@@ -41,6 +41,14 @@ h1,h2,h3,p{margin:0;overflow-wrap:anywhere}a{color:inherit}[hidden]{display:none
 .goal{font-weight:800;font-size:clamp(26px,7.6vw,34px);line-height:1.1;letter-spacing:-.03em;text-wrap:balance}
 .goal.long{font-size:22px;line-height:1.18}
 .sub{color:#D3E3E7;font-size:16px;margin-top:8px}
+.sky .t1{font-size:30px}.sky .nums{margin-top:14px}.sky .nums b{font-size:52px}.sky .nums span{color:#D3E3E7}.sky .nums div+div{border-color:rgba(255,255,255,.2)}
+.pill{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:15.5px;cursor:pointer}
+.me{display:flex;align-items:center;gap:18px;padding:14px 0 4px}.sky .av.xl{background:rgba(255,255,255,.18)}
+.shot{display:block;margin:4px auto 0;height:min(50dvh,440px);aspect-ratio:9/16;border-radius:20px;background:var(--sky)}
+.win{position:fixed;inset:0;z-index:45;background:var(--sky);color:#fff;overflow:auto;animation:win .3s both}@keyframes win{from{opacity:0}}
+.win .in{min-height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom))}.win .up{margin:auto 0;padding:10px 0 24px}
+.win .fly{animation:fly 1.5s .25s cubic-bezier(.2,.8,.25,1) both}.win h1{font-weight:800;font-size:clamp(40px,12.5vw,60px);line-height:1;letter-spacing:-.045em;margin-top:26px;text-wrap:balance;animation:rise .5s .9s both}.win .sub{font-size:19px;margin-top:12px;animation:rise .5s 1.05s both}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.win form{display:grid;gap:10px}.win input{border:0;margin:0;min-height:58px}.win .b:not(.red){background:rgba(255,255,255,.14)}
 /* type */
 .t1{font-weight:800;font-size:28px;letter-spacing:-.03em;line-height:1.12}
 h2{font-weight:750;font-size:20px;letter-spacing:-.02em;line-height:1.2}
@@ -151,6 +159,7 @@ const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0
 const LAB = {did:'Did it', partly:'Partly', missed:'Missed'};
 
 const BIRD = '<path d="M-118,44C-70,34-52,-4-4,-14C26,-20 44,-34 70,-34C88,-34 98,-24 122,-18C98,-10 92,2 78,20C54,52 6,62-34,50C-62,46-88,58-126,72C-112,60-108,52-118,44Z"/><path d="M44,-24C30,-74-18,-112-86,-122C-72,-72-50,-30-12,2C10,4 36,-4 44,-24Z"/>';
+const BIRD1 = '<path d="M-118,44C-70,34-50,4-12,-6C-50,-34-72,-72-86,-122C-18,-112 30,-74 44,-30C54,-35 62,-34 70,-34C88,-34 98,-24 122,-18C98,-10 92,2 78,20C54,52 6,62-34,50C-62,46-88,58-126,72C-112,60-108,52-118,44Z"/>';
 const bird = (c = '') => `<svg viewBox="-130 -126 256 202" fill="currentColor" aria-hidden="true" class="${c}"><g transform="rotate(-10)">${BIRD}</g></svg>`;
 const go = '<svg class="go" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l6 6-6 6"/></svg>';
 const X = '<button class="x" data-x aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>';
@@ -169,17 +178,59 @@ const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
 /* the flock: one place in the sky for each day. Did it is a full bird, partly a faint one, missed an empty ring. */
 const wa = t => 'https://wa.me/?text=' + encodeURIComponent(t);
 let fresh = false;
+function spot(i, n){ const cols = Math.ceil(n / 3), step = 332 / cols, c = Math.floor(i / 3), r = i % 3; return {x:14 + (c + .5 + (r - 1) * .24) * step, y:134 - c / Math.max(1, cols - 1) * 60 - r * 27 + Math.sin(i * 2.4) * 6, z:(.112 + Math.sin(i * 1.7) * .016) * Math.min(1.25, step / 33), a:-10 + Math.sin(i * 3.1) * 7}; }
 function flock(g, cal){
-  const n = g.days, cols = Math.ceil(n / 3), step = 332 / cols, k = Math.min(1.25, step / 33); let h = '', last = -1;
+  const n = g.days; let h = '', last = -1;
   for(let i = 0; i < n; i++) if(['did', 'partly'].includes(cal[plus(g.starts_on, i)])) last = i;
   for(let i = 0; i < n; i++){
-    const d = plus(g.starts_on, i), s = cal[d], c = Math.floor(i / 3), r = i % 3, x = 14 + (c + .5 + (r - 1) * .24) * step, y = 134 - c / Math.max(1, cols - 1) * 60 - r * 27 + Math.sin(i * 2.4) * 6, z = (.112 + Math.sin(i * 1.7) * .016) * k;
-    if(s === 'did' || s === 'partly') h += `<g class="${fresh && d === g.today ? 'fly' : ''}"><g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-10 + Math.sin(i * 3.1) * 7).toFixed(1)}) scale(${z.toFixed(3)})" fill="${i === last ? 'var(--coral)' : '#fff'}" opacity="${s === 'partly' ? .5 : 1}">${BIRD}</g></g>`;
+    const d = plus(g.starts_on, i), s = cal[d], {x, y, z, a} = spot(i, n);
+    if(s === 'did' || s === 'partly') h += `<g class="${fresh && d === g.today ? 'fly' : ''}"><g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)}) scale(${z.toFixed(3)})" fill="${i === last ? 'var(--coral)' : '#fff'}" opacity="${s === 'partly' ? .5 : 1}">${BIRD}</g></g>`;
     else if(d === g.today) h += `<circle class="now" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#fff"/>`;
     else h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s ? 3.4 : 1.9}" ${s ? 'fill="none" stroke="#fff" stroke-width="1.4" opacity=".6"' : 'fill="#fff" opacity=".38"'}/>`;
   }
   const v = Object.values(cal), did = v.filter(x => x === 'did').length, p = v.filter(x => x === 'partly').length; fresh = false;
   return `<svg class="flock" viewBox="0 0 360 152" role="img" aria-label="Did it ${did}, partly ${p}, out of ${n} days">${h}</svg>`;
+}
+/* you and your three, flying together */
+function trio(has){
+  const P = [[232, 40, .34], [138, 44, .25], [168, 96, .25], [82, 92, .25]];
+  return `<svg class="flock" viewBox="0 0 360 132" role="img" aria-label="${has.filter(Boolean).length} of 3 people with you">${P.map(([x, y, z], i) => `<g transform="translate(${x} ${y}) rotate(-10) scale(${z})" ${i === 0 ? 'fill="var(--coral)"' : has[i - 1] ? 'fill="#fff"' : 'fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="16 13" opacity=".65"'}>${i && !has[i - 1] ? BIRD1 : BIRD}</g>`).join('')}</svg>`;
+}
+/* everyone in the group: a bird for each person who is in today */
+function crowd(n, inn){
+  let h = ''; for(let i = 0; i < Math.min(n, 220); i++){ const k = (i * 29) % n, q = Math.sqrt((k + .6) / n), an = k * 2.39996, x = 180 + Math.cos(an) * 158 * q, y = 66 + Math.sin(an) * 54 * q - (x - 180) * .09;
+    h += i < inn ? `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-12 + Math.sin(i * 3) * 8).toFixed(0)}) scale(${(Math.min(.1, .62 / Math.sqrt(n)) + Math.sin(i * 1.7) * .008).toFixed(3)})" fill="${i || !D.me.today ? '#fff' : 'var(--coral)'}">${BIRD}</g>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.9" fill="#fff" opacity=".4"/>`; }
+  return `<svg class="flock" viewBox="0 0 360 132" role="img" aria-label="${inn} of ${n} in today">${h}</svg>`;
+}
+/* a picture for WhatsApp Status and Instagram Stories */
+async function poster(goal){
+  const g = D.group, m = D.me, cal = calOf(m), W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px Sch, system-ui, sans-serif`;
+  try{ await Promise.all([document.fonts.load(F(800, 90)), document.fonts.load(F(600, 40))]); }catch(e){}
+  x.fillStyle = '#17586A'; x.fillRect(0, 0, W, H); const B = BIRD.match(/ d="([^"]+)"/g).map(s => new Path2D(s.slice(4, -1))); let last = -1;
+  for(let i = 0; i < g.days; i++) if(['did', 'partly'].includes(cal[plus(g.starts_on, i)])) last = i;
+  for(let i = 0; i < g.days; i++){ const s = cal[plus(g.starts_on, i)], p = spot(i, g.days), X = 66 + p.x * 2.62, Y = 260 + p.y * 5.4; x.save(); x.translate(X, Y);
+    if(s === 'did' || s === 'partly'){ x.rotate(p.a * Math.PI / 180); x.scale(p.z * 3.9, p.z * 3.9); x.globalAlpha = s === 'partly' ? .5 : 1; x.fillStyle = i === last ? '#FF7A5A' : '#fff'; B.forEach(q => x.fill(q)); }
+    else { x.globalAlpha = .4; x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 6, 0, 7); x.fill(); } x.restore(); }
+  const wrap = (s, max) => { const o = []; let l = ''; for(const w of s.split(/\s+/)){ const q = l ? l + ' ' + w : w; if(x.measureText(q).width > max && l){ o.push(l); l = w; } else l = q; } if(l) o.push(l); return o; };
+  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = F(800, 300); try{ x.letterSpacing = '-12px'; }catch(e){} const N = String(m.did + m.partly); x.fillText(N, 80, 1370); const nw = x.measureText(N).width;
+  try{ x.letterSpacing = '-1px'; }catch(e){} x.font = F(700, 58); x.fillText(`of ${g.days} days`, 110 + nw, 1290); x.fillText('and counting'.slice(0, g.over ? 0 : 12), 110 + nw, 1362);
+  if(goal){ let z = m.goal.length > 70 ? 54 : 74; x.font = F(700, z); let L = wrap(m.goal, W - 170); if(L.length > 4){ L = L.slice(0, 4); L[3] += '...'; } L.forEach((l, i) => x.fillText(l, 84, 1500 + i * z * 1.16)); }
+  const im = new Image(); im.src = '/flockr-192.png'; try{ await im.decode(); x.drawImage(im, 80, 90, 96, 96); }catch(e){} x.font = F(800, 58); x.fillText('Flockr', 200, 158); x.font = F(600, 42); x.textAlign = 'right'; x.fillText(m.first, W - 80, 154);
+  return await new Promise(r => c.toBlob(r, 'image/png'));
+}
+let shot = null, showGoal = true;
+async function shoot(){ const i = $('#pi'); if(!i) return; $('#pg1').disabled = true; shot = await poster(showGoal); if(!i.isConnected) return; i.src = URL.createObjectURL(shot); $('#pg1').disabled = false; }
+async function sendShot(){ const f = new File([shot], 'my-flock.png', {type:'image/png'}); try{ if(navigator.canShare && navigator.canShare({files:[f]})) return await navigator.share({files:[f]}); }catch(e){ if(e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(shot); a.download = 'my-flock.png'; a.click(); toast('Picture saved to your phone.'); }
+/* the moment after a check-in */
+let win = false;
+function celebrate(s, n){
+  const g = D.group, m = D.me, o = document.createElement('div'); o.className = 'win'; o.id = 'win'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); fresh = true;
+  const all = m.did + m.partly, big = s === 'partly' ? 'Partly still counts' : all === 1 ? 'Your first bird' : g.day >= g.days ? 'You finished' : n > 1 ? `${n} days in a row` : 'You did it';
+  const sm = s === 'partly' ? 'You showed up. Finish the rest tomorrow.' : all === 1 ? `${g.days - 1} more places in the sky to fill.` : g.day >= g.days ? `${all} of ${g.days} days. Look at that sky.` : n === 7 ? 'One full week.' : n === 14 ? 'Two full weeks.' : n === 21 ? 'Three full weeks.' : `Day ${g.day} is in. ${g.days - g.day} to go.`;
+  o.innerHTML = `<div class="in"><div class="up">${flock(g, calOf(m))}<h1>${big}</h1><p class="sub">${sm}</p></div><form id="wf"><input type="text" id="wn" maxlength="400" placeholder="What did you do today?" aria-label="What did you do today?" autocomplete="off" value="${esc((m.days[g.today] || {}).note || '')}"><button class="b red">Done</button><button type="button" class="b" id="ws">Share my flock</button></form></div>`;
+  document.body.append(o); document.body.style.overflow = 'hidden'; win = true; history.pushState({tab, s:1}, ''); const save = async () => { const v = $('#wn').value.trim(); if(v && v !== (m.days[g.today] || {}).note){ const r = await api('checkin', {status:s, note:v}); if(!r.ok){ toast(say(r)); return false; } load(); } return true; };
+  $('#wf').onsubmit = async e => { e.preventDefault(); if(await busy($('#wf .red'), save)) await close(); };
+  $('#ws').onclick = async () => { if(!await busy($('#ws'), save)) return; await close(); open('share'); };
 }
 function calendar(g, cal, tap){
   const pad = (new Date(g.starts_on + 'T12:00:00Z').getUTCDay() + 6) % 7; let h = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<em>${x}</em>`).join('') + '<i class="out"></i>'.repeat(pad);
@@ -201,13 +252,18 @@ function find(msg){
 }
 
 /* ---------- member ---------- */
-let tab = 'today', seg = 'three', cur = null, arg = null, step = 0, W = null, editing = false;
-async function load(){
+let busyPick = false, tab = 'today', seg = 'three', cur = null, arg = null, step = 0, W = null, editing = false;
+const lagos = () => new Date(Date.now() + 36e5).toISOString().slice(0, 10);
+function quick(){ /* last copy on this phone, so it opens at once even on weak data */
+  try{ const c = JSON.parse(mem.get('flk-copy')); if(!c || c.k !== TOKEN) return; const old = Date.now() - c.t > 5 * 36e5; D = JSON.parse(c.d, (k, v) => old && typeof v === 'string' && v.includes('/storage/v1/') ? null : v);
+    const g = D.group; if(g.today !== lagos()){ g.today = lagos(); g.day = dayN(g, g.today); g.over = g.day > g.days; g.in_today = 0; D.me.today = null; } if(D.me.goal) draw(); else D = null; }catch(e){ D = null; } }
+async function load(soft){
   if(!TOKEN) return find();
   const r = await api('home');
-  if(!r.ok){ if(r.error === 'link'){ mem.set('flockr', ''); TOKEN = ''; return find("That link isn't working. Find your profile here."); }
+  if(!r.ok){ if(r.error === 'link'){ D = null; mem.set('flk-copy', ''); mem.set('flockr', ''); TOKEN = ''; return find("That link isn't working. Find your profile here."); }
     if(!D) dead("Couldn't open your profile", say(r), true); else toast(say(r)); return; }
-  D = r; draw();
+  D = r; mem.set('flk-copy', JSON.stringify({k:TOKEN, t:Date.now(), d:JSON.stringify(r)}));
+  if(!(soft === true && (cur || win || editing || busyPick))) draw();
   if(!$('link[rel=manifest]')){ const l = document.createElement('link'); l.rel = 'manifest'; l.href = `/flockr-app/${TOKEN}`; document.head.append(l); }
 }
 /* first visit: one question at a time */
@@ -237,16 +293,16 @@ const missedYest = () => { const g = D.group; return g.day > 1 && g.day <= g.day
 function today(){
   const g = D.group, m = D.me, t = m.days[g.today], few = m.did + m.partly < 3; let c;
   if(g.day < 1) c = `<h2>Day 1 is ${esc(nice(g.starts_on))}</h2><p class="s" style="margin-top:4px">Come back that day and tap how it went.</p>`;
-  else if(g.over) c = `<h2>Your ${g.days} days are done</h2><p class="s" style="margin-top:4px">You did it ${times(m.did)}${m.partly ? `, and partly ${times(m.partly)}` : ''}.</p>`;
+  else if(g.over) c = `<h2>Your ${g.days} days are done</h2><p class="s" style="margin-top:4px">You did it ${times(m.did)}${m.partly ? `, and partly ${times(m.partly)}` : ''}.</p><button class="b red" data-open="share" style="margin-top:18px">Share my flock</button>`;
   else if(!t || editing) c = `<h2>${editing ? 'Change today' : 'How did today go?'}</h2>${m.daily ? `<p class="s" style="margin-top:4px">You said: ${esc(m.daily)}</p>` : ''}${PICK('today')}${editing ? '<button class="lk qt" id="ec">Cancel</button>' : ''}`;
   else c = `<div class="done">${stat(t.status)}<div><h2>${{did:'You did it today', partly:'Partly done today', missed:'You missed today'}[t.status]}</h2><p class="s">${t.cheers ? `${t.cheers} ${t.cheers === 1 ? 'person' : 'people'} cheered you.` : t.status === 'missed' ? 'Tomorrow is a new day.' : m.streak > 1 ? `${m.streak} days in a row.` : 'Come back tomorrow.'}</p></div></div>
-    ${t.note ? `<p style="margin-top:14px;font-size:17px">${esc(t.note)}</p>` : ''}${t.photo ? `<img class="pic" src="${esc(t.photo)}" alt="Your photo today">` : ''}<div class="pair" style="margin-top:6px"><button class="lk" data-open="note">${t.note || t.photo ? 'Edit note' : 'Add a note or photo'}</button><button class="lk qt" id="ed">Change</button></div>`;
+    ${t.note ? `<p style="margin-top:14px;font-size:17px">${esc(t.note)}</p>` : ''}${t.photo ? `<img class="pic" src="${esc(t.photo)}" alt="Your photo today">` : ''}<div class="pair" style="margin-top:6px"><button class="lk" data-open="note">${t.note || t.photo ? 'Edit note' : 'Add a note or photo'}</button><button class="lk" data-open="share">Share</button><button class="lk qt" id="ed">Change</button></div>`;
   return `<header class="sky"><div class="bar">${LG}<span class="day">${when(g)}</span></div>${flock(g, calOf(m))}${goalH(m.goal)}${few && g.day >= 1 && !g.over ? '<p class="sub">Every day you do it, a bird joins your flock.</p>' : ''}</header>
     <section class="ask">${c}${missedYest() ? `<div class="miss"><h2>And yesterday?</h2><p class="s" style="margin-top:2px">You didn't check in.</p>${PICK('yesterday', true)}</div>` : ''}</section>${nextUp()}`;
 }
 function progress(){
   const g = D.group, m = D.me, N = Object.entries(m.days).filter(([, v]) => v.note || v.photo).sort((a, b) => b[0].localeCompare(a[0]));
-  return `<div class="page"><h1 class="t1">Progress</h1>${nums(g, m)}${calendar(g, calOf(m), true)}<section class="sec" style="padding-top:30px"><h2>Your notes</h2>${N.length ? N.map(([d, v]) => `<div class="nt"><p class="s">Day ${dayN(g, d)}, ${LAB[v.status].toLowerCase()}</p>${v.note ? `<p>${esc(v.note)}</p>` : ''}${v.photo ? `<img class="pic" src="${esc(v.photo)}" alt="" loading="lazy">` : ''}</div>`).join('') : '<p class="s">Add a line when you check in and it shows here.</p>'}</section></div>`;
+  return `<header class="sky"><div class="bar"><h1 class="t1">Progress</h1><button class="pill" data-open="share">Share</button></div>${nums(g, m)}</header><div class="pad">${calendar(g, calOf(m), true)}<section class="sec" style="padding-top:30px"><h2>Your notes</h2>${N.length ? N.map(([d, v]) => `<div class="nt"><p class="s">Day ${dayN(g, d)}, ${LAB[v.status].toLowerCase()}</p>${v.note ? `<p>${esc(v.note)}</p>` : ''}${v.photo ? `<img class="pic" src="${esc(v.photo)}" alt="" loading="lazy">` : ''}</div>`).join('') : '<p class="s">Add a line when you check in and it shows here.</p>'}</section></div>`;
 }
 function ago(iso){ const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; }
 function people(){
@@ -254,18 +310,17 @@ function people(){
   const L = (k, a, t, s) => `<button class="li" data-open="${k}">${a}<div><b>${esc(t)}</b><small>${esc(s)}</small></div>${go}</button>`;
   const three = `<div style="padding-top:10px">${L('person', p.name ? av({name:p.name}) : none('1'), p.name || 'Someone you respect', !p.name ? 'Pick one person from your life' : p.seen ? `Your person. Last looked ${ago(p.seen)}.` : p.shared ? "Your person. Hasn't opened the link yet." : 'Your person. Send them the link.')}
     ${L('coach', c ? av({name:c.name}) : none('2'), c ? c.name : 'Your accountability coach', c ? 'Your accountability coach' : "Genie's team is matching you")}
-    ${L('buddy', b ? av(b) : none('3'), b ? b.name : 'Someone from the community', b ? `${b.streak} in a row. ${b.today ? 'Today: ' + LAB[b.today].toLowerCase() + '.' : 'Not in yet today.'}` : D.asks.length ? `${D.asks.length} ${D.asks.length === 1 ? 'person has' : 'people have'} asked you` : g.buddies ? (D.me.buddy_ok ? 'Pick someone to pair with' : 'Only if you want one') : g.buddies_from ? `Opens ${short(g.buddies_from)}` : 'Not open yet')}</div>
-    <p class="s" style="margin-top:16px">Three people who will notice if you go quiet.</p>`;
+    ${L('buddy', b ? av(b) : none('3'), b ? b.name : 'Someone from the community', b ? `${b.streak} in a row. ${b.today ? 'Today: ' + LAB[b.today].toLowerCase() + '.' : 'Not in yet today.'}` : D.asks.length ? `${D.asks.length} ${D.asks.length === 1 ? 'person has' : 'people have'} asked you` : g.buddies ? (D.me.buddy_ok ? 'Pick someone to pair with' : 'Only if you want one') : g.buddies_from ? `Opens ${short(g.buddies_from)}` : 'Not open yet')}</div>`;
   const all = `<label class="sw" style="margin-top:8px;border-bottom:1px solid var(--line)"><span>Show the group my goal<small>And my check-ins. Never your email or number.</small></span><input type="checkbox" data-tog="goal_public" ${D.me.goal_public ? 'checked' : ''}></label>${D.feed.length ? D.feed.map(f => `<div class="fd"><div class="h">${av(f)}<div><b style="font-weight:700">${esc(f.name)}</b><p class="s">Day ${f.day}, ${LAB[f.status].toLowerCase()}</p></div><button class="b o sm" data-ch="${f.id}" ${f.mine ? 'disabled' : ''}>${f.mine ? 'Cheered' : 'Cheer'}${f.cheers ? ' ' + f.cheers : ''}</button></div>${f.note ? `<p class="n">${esc(f.note)}</p>` : ''}${f.pic ? `<img class="pic" src="${esc(f.pic)}" alt="" loading="lazy">` : ''}${f.goal ? `<p class="s" style="margin-top:8px">Goal: ${esc(f.goal)}</p>` : ''}</div>`).join('') : `<div class="sec"><h2>Nobody has shared yet</h2><p class="s">${D.me.goal_public ? 'Check-ins show here as they come in.' : 'Turn on the switch and your check-ins will show here.'}</p></div>`}`;
-  return `<div class="page"><h1 class="t1">${seg === 'three' ? 'Your people' : g.day >= 1 && !g.over ? `${g.in_today} of ${g.size} in today` : `${g.size} of us`}</h1><div class="seg"><button class="${seg === 'three' ? 'on' : ''}" data-seg="three" aria-pressed="${seg === 'three'}">Your three</button><button class="${seg === 'all' ? 'on' : ''}" data-seg="all" aria-pressed="${seg === 'all'}">The group</button></div>${seg === 'three' ? three : all}</div>`;
+  const w = [p.name, c, b], k = w.filter(Boolean).length; return `<header class="sky">${seg === 'three' ? trio(w) : crowd(g.size, g.day >= 1 && !g.over ? g.in_today : 0)}<h1 class="t1">${seg === 'three' ? ['Fly with three people', 'One person with you', 'Two people with you', 'All three with you'][k] : g.day >= 1 && !g.over ? `${g.in_today} of ${g.size} in today` : `${g.size} of us`}</h1><p class="sub">${seg === 'three' ? 'They will notice if you go quiet.' : g.day >= 1 && !g.over ? 'A bird for everyone who has checked in.' : 'All doing 30 days together.'.replace('30', g.days)}</p></header><div class="pad"><div class="seg"><button class="${seg === 'three' ? 'on' : ''}" data-seg="three" aria-pressed="${seg === 'three'}">Your three</button><button class="${seg === 'all' ? 'on' : ''}" data-seg="all" aria-pressed="${seg === 'all'}">The group</button></div>${seg === 'three' ? three : all}</div>`;
 }
 function you(){
   const m = D.me, r = (k, t, s) => `<button class="li" data-open="${k}"><div><b>${t}</b><small class="cl">${esc(s)}</small></div>${go}</button>`;
-  return `<div class="page"><div style="display:flex;align-items:center;gap:18px">${av(m, 'xl')}<div style="min-width:0"><h1 class="t1">${esc(m.name)}</h1><label class="lk">${m.photo ? 'Change photo' : 'Add your photo'}<input type="file" id="ph" accept="image/*" hidden></label></div></div>
-    <div style="margin-top:14px">${r('goal', 'Your goal', m.goal)}${r('video', 'Your video', m.video ? (m.video_public ? 'Public' : 'Private') : 'Not recorded yet')}${r('remind', 'Reminders', [pushOn && 'phone', m.email_on && 'email'].filter(Boolean).join(' and ').replace(/^./, c => c.toUpperCase()) || 'Off')}
+  return `<header class="sky"><div class="me">${av(m, 'xl')}<div style="min-width:0"><h1 class="t1">${esc(m.name)}</h1><label class="pill" style="margin-top:10px">${m.photo ? 'Change photo' : 'Add your photo'}<input type="file" id="ph" accept="image/*" hidden></label></div></div></header><div class="pad"><div style="margin-top:10px">${r('goal', 'Your goal', m.goal)}${r('video', 'Your video', m.video ? (m.video_public ? 'Public' : 'Private') : 'Not recorded yet')}${r('remind', 'Reminders', [pushOn && 'phone', m.email_on && 'email'].filter(Boolean).join(' and ').replace(/^./, c => c.toUpperCase()) || 'Off')}
     <a class="li" id="wg" href="/app"><div><b>Work with Genie directly</b><small>${D.wants_genie ? 'Genie knows you want him as your coach' : 'Ask for him as your coach'}</small></div>${go}</a></div></div>`;
 }
 const S = {
+  share(){ return ['Share your flock', `<img id="pi" class="shot" alt="Your flock as a picture" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><label class="sw"><span>Show my goal on it</span><input type="checkbox" id="pg0" ${showGoal ? 'checked' : ''}></label><button class="b red" id="pg1" disabled>Share it</button>`]; },
   note(){ const t = D.me.days[D.group.today] || {}; return ['What happened today?', `<form id="nf"><textarea id="nt" rows="4" maxlength="400" placeholder="One line is enough" aria-label="What happened today">${esc(t.note || '')}</textarea>${t.photo ? `<img class="pic" src="${esc(t.photo)}" alt="Your photo today">` : ''}<div class="stack"><label class="b o" style="cursor:pointer"><span id="npl">${t.photo ? 'Change photo' : 'Add a photo'}</span><input type="file" id="np" accept="image/*" hidden></label><button class="b">Save</button></div></form>`]; },
   day(){ const v = D.me.days[arg] || {}; return [`Day ${dayN(D.group, arg)}`, `<div class="done">${stat(v.status)}<div><h2>${LAB[v.status]}</h2><p class="s">${esc(nice(arg))}</p></div></div>${v.note ? `<p style="margin-top:16px;font-size:17px">${esc(v.note)}</p>` : ''}${v.photo ? `<img class="pic" src="${esc(v.photo)}" alt="">` : ''}${v.cheers ? `<p class="s" style="margin-top:12px">${v.cheers} ${v.cheers === 1 ? 'person' : 'people'} cheered you.</p>` : ''}`]; },
   goal(){ const m = D.me; return ['Your goal', m.can_goal ? `<form id="gf"><label class="f" style="margin-top:0">I will<textarea id="g1" rows="2" maxlength="220">${esc(m.goal || '')}</textarea></label><label class="f">I'll know it's done when<textarea id="g2" rows="2" maxlength="220">${esc(m.proof || '')}</textarea></label><label class="f">Every day I will<textarea id="g3" rows="2" maxlength="220">${esc(m.daily || '')}</textarea></label><p class="er" id="ge" hidden></p><button class="b" style="margin-top:18px">Save</button></form>`
@@ -295,9 +350,9 @@ function fill(){ const [t, h] = S[cur](); $('#sheet').innerHTML = `<div class="h
 let back = null;
 function open(k, a){ if(document.activeElement) back = document.activeElement; cur = k; arg = a; fill(); $('#sheet').scrollTop = 0; show(true); history.pushState({tab, s:1}, ''); bindIn('#sheet '); }
 function show(v){ $('#sheet').classList.toggle('on', v); $('#shade').classList.toggle('on', v); document.body.style.overflow = v ? 'hidden' : ''; if(v) $('#sheet').focus({preventScroll:true}); else if(back && back.isConnected) back.focus({preventScroll:true}); }
-function close(){ if(!cur) return Promise.resolve(); return new Promise(r => { addEventListener('popstate', () => r(), {once:true}); history.back(); }); }
-addEventListener('popstate', e => { if(cur){ $$('#sheet video').forEach(v => v.pause()); cur = null; show(false); return; } if(PAGE === 'home' && D){ tab = (e.state && e.state.tab) || 'today'; draw(); scrollTo(0, 0); } });
-addEventListener('keydown', e => { if(e.key === 'Escape' && cur && !$('.ov')) close(); });
+function close(){ if(!cur && !win) return Promise.resolve(); return new Promise(r => { addEventListener('popstate', () => r(), {once:true}); history.back(); }); }
+addEventListener('popstate', e => { if(win){ win = false; $('#win').remove(); document.body.style.overflow = ''; return; } if(cur){ $$('#sheet video').forEach(v => v.pause()); cur = null; show(false); return; } if(PAGE === 'home' && D){ tab = (e.state && e.state.tab) || 'today'; draw(); scrollTo(0, 0); } });
+addEventListener('keydown', e => { if(e.key === 'Escape' && (cur || win) && !$('.ov')) close(); });
 function to(k){ if(k === tab) return scrollTo({top:0, behavior:'smooth'}); if(tab === 'today') history.pushState({tab:k}, ''); else history.replaceState({tab:k}, ''); tab = k; editing = false; draw(); scrollTo(0, 0); }
 async function act(b, a, body, ok){ const r = await busy(b, () => api(a, body)); if(!r.ok){ toast(say(r)); return false; } if(ok) toast(ok); await load(); return true; }
 function bind(){ bindIn(''); }
@@ -306,8 +361,8 @@ function bindIn(p){
   const o = (s, e, f) => on(s.split(',').map(x => p + x).join(','), e, f);
   o('[data-tab]', 'click', b => to(b.dataset.tab)); o('[data-seg]', 'click', b => { seg = b.dataset.seg; draw(); }); o('[data-open]', 'click', b => open(b.dataset.open)); o('[data-day]', 'click', b => open('day', b.dataset.day)); o('[data-x]', 'click', close);
   o('[data-later]', 'click', b => { mem.set('flk-later-' + b.dataset.later, D.group.today); draw(); }); o('#ed', 'click', () => { editing = true; draw(); }); o('#ec', 'click', () => { editing = false; draw(); });
-  o('.pick button', 'click', async b => { const box = b.closest('.pick'), yest = box.dataset.for === 'yesterday', first = !yest && !D.me.days[D.group.today]; box.querySelectorAll('button').forEach(x => { x.disabled = true; x.style.opacity = x === b ? 1 : .45; });
-    const r = await api('checkin', {status:b.dataset.s, yesterday:yest}); if(!r.ok) toast(say(r)); else { try{ navigator.vibrate && navigator.vibrate(25); }catch(e){} editing = false; fresh = !yest && b.dataset.s !== 'missed'; if(yest) toast('Saved.'); if(first && b.dataset.s !== 'missed') scrollTo({top:0, behavior:'smooth'}); } await load(); });
+  o('.pick button', 'click', async b => { const box = b.closest('.pick'), yest = box.dataset.for === 'yesterday', first = !yest && !D.me.days[D.group.today]; busyPick = true; box.querySelectorAll('button').forEach(x => { x.disabled = true; x.style.opacity = x === b ? 1 : .45; });
+    const r = await api('checkin', {status:b.dataset.s, yesterday:yest}); if(!r.ok) toast(say(r)); else { try{ navigator.vibrate && navigator.vibrate(25); }catch(e){} editing = false; if(yest) toast('Saved.'); } busyPick = false; await load(); if(r.ok && first && b.dataset.s !== 'missed'){ scrollTo(0, 0); celebrate(b.dataset.s, r.streak); } });
   let nf = null; o('#np', 'change', x => { nf = x.files[0] || null; if(nf) $('#npl').textContent = 'Photo added'; });
   o('#nf', 'submit', (f, e) => { e.preventDefault(); busy($('#nf button'), async () => { const body = {status:D.me.days[D.group.today].status, note:$('#nt').value}; if(nf){ const q = await send(nf, 'day'); if(!q) return; body.photo_path = q; } const r = await api('checkin', body); if(!r.ok) return toast(say(r)); await close(); toast('Saved.'); await load(); }); });
   o('#gf', 'submit', async (f, e) => { e.preventDefault(); const r = await busy($('#gf .b'), () => api('goal', {goal:$('#g1').value, proof:$('#g2').value, daily:$('#g3').value})); if(!r.ok){ $('#ge').textContent = say(r); $('#ge').hidden = false; return; } await close(); toast('Saved.'); await load(); });
@@ -324,7 +379,7 @@ function bindIn(p){
   o('#vr', 'click', record); o('#vf', 'change', x => x.files[0] && saveVideo(x.files[0]));
   o('#vd', 'click', b => confirmTap(b, 'Tap again to delete', () => act(b, 'set_media', {kind:'video', path:null}, 'Deleted.')));
   o('#vsh', 'click', () => share(`${location.origin}/flockr/${D.group.code}/m/${D.me.id}`, 'My 30-day goal'));
-  o('#pn', 'click', pushEnable);
+  o('#pn', 'click', pushEnable); o('#pg0', 'change', x => { showGoal = x.checked; shoot(); }); o('#pg1', 'click', sendShot); if(cur === 'share') shoot();
 }
 let pushOn = false;
 function confirmTap(b, t, f){ if(b.dataset.s) return f(); const o = b.textContent; b.dataset.s = 1; b.textContent = t; setTimeout(() => { if(b.isConnected){ delete b.dataset.s; b.textContent = o; } }, 3500); }
@@ -398,7 +453,7 @@ function coachDraw(){
   on('[data-m]', 'click', b => { open('member', b.dataset.m); on('[data-nu]', 'click', async n => { const x = await busy(n, () => api('coach_page', {nudge:n.dataset.nu})); toast(x.ok ? 'Nudge sent.' : say(x)); if(x.ok){ n.disabled = true; n.textContent = 'Nudge sent'; CO.people.find(q => q.id === n.dataset.nu).nudged = true; } }); });
 }
 
-if(PAGE === 'home'){ load().then(pushCheck); document.addEventListener('visibilitychange', () => { if(!document.hidden && D && D.me.goal && !cur && !$('.ov') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName) && D.group.today !== new Date(Date.now() + 36e5).toISOString().slice(0, 10)) load(); }); }
+if(PAGE === 'home'){ if(TOKEN) quick(); load(true).then(pushCheck); document.addEventListener('visibilitychange', () => { if(!document.hidden && D && D.me.goal && !cur && !$('.ov') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName) && D.group.today !== new Date(Date.now() + 36e5).toISOString().slice(0, 10)) load(); }); }
 else if(PAGE === 'coach') coach(); else other(PAGE);
 $('#shade').onclick = close;
 </script>
