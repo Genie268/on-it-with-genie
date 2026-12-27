@@ -312,19 +312,19 @@ function find(msg){
 let busyPick = false, tab = 'today', seg = 'three', cur = null, arg = null, step = 0, W = null, editing = false;
 const lagos = () => new Date(Date.now() + 36e5).toISOString().slice(0, 10);
 function quick(){ /* last copy on this phone, so it opens at once even on weak data */
-  try{ const c = JSON.parse(mem.get('flk-copy')); if(!c || c.k !== TOKEN) return; const old = Date.now() - c.t > 5 * 36e5; D = JSON.parse(c.d, (k, v) => old && typeof v === 'string' && v.includes('/storage/v1/') ? null : v);
+  try{ const c = JSON.parse(mem.get('flk-copy2')); if(!c || c.k !== TOKEN) return; const old = Date.now() - c.t > 5 * 36e5; D = JSON.parse(c.d, (k, v) => old && typeof v === 'string' && v.includes('/storage/v1/') ? null : v);
     const g = D.group; if(g.today !== lagos()){ g.today = lagos(); g.day = dayN(g, g.today); g.over = g.day > g.days; g.in_today = 0; D.me.today = null; } if(D.me.goal) draw(); else D = null; }catch(e){ D = null; } }
 /* photo links change on every load. Reuse the ones this phone already has, so pictures don't download again. */
 function keep(r){
-  let t = Date.now(), old = null; try{ old = JSON.parse(mem.get('flk-copy')); }catch(e){}
+  let t = Date.now(), old = null; try{ old = JSON.parse(mem.get('flk-copy2')); }catch(e){}
   if(old && old.k === TOKEN && Date.now() - old.t < 5 * 36e5){ t = old.t; const had = {}; JSON.parse(old.d, (k, v) => { if(typeof v === 'string' && v.includes('/storage/v1/')) had[v.split('?')[0]] = v; return v; });
     const swap = o => { for(const k in o){ if(typeof o[k] === 'string'){ if(o[k].includes('/storage/v1/')) o[k] = had[o[k].split('?')[0]] || o[k]; } else if(o[k] && typeof o[k] === 'object') swap(o[k]); } }; swap(r); }
-  mem.set('flk-copy', JSON.stringify({k:TOKEN, t, d:JSON.stringify(r)}));
+  mem.set('flk-copy2', JSON.stringify({k:TOKEN, t, d:JSON.stringify(r)}));
 }
 async function load(soft){
   if(!TOKEN) return find();
   const r = await api('home');
-  if(!r.ok){ if(r.error === 'link'){ D = null; mem.set('flk-copy', ''); mem.set('flockr', ''); TOKEN = ''; return find("That link isn't working. Find your profile here."); }
+  if(!r.ok){ if(r.error === 'link'){ D = null; mem.set('flk-copy2', ''); mem.set('flockr', ''); TOKEN = ''; return find("That link isn't working. Find your profile here."); }
     if(!D) dead("Couldn't open your profile", say(r), true); else toast(say(r)); return; }
   keep(r); const same = D && JSON.stringify(D) === JSON.stringify(r); D = r;
   if(!(soft === true && (cur || win || editing || busyPick || same))) draw();
