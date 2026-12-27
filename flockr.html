@@ -209,7 +209,7 @@ async function poster(goal){
   x.fillStyle = '#17586A'; x.fillRect(0, 0, W, H); const B = BIRD.match(/ d="([^"]+)"/g).map(s => new Path2D(s.slice(4, -1))); let last = -1;
   for(let i = 0; i < g.days; i++) if(['did', 'partly'].includes(cal[plus(g.starts_on, i)])) last = i;
   for(let i = 0; i < g.days; i++){ const s = cal[plus(g.starts_on, i)], p = spot(i, g.days), X = 66 + p.x * 2.62, Y = 260 + p.y * 5.4; x.save(); x.translate(X, Y);
-    if(s === 'did' || s === 'partly'){ x.rotate(p.a * Math.PI / 180); x.scale(p.z * 3.9, p.z * 3.9); x.globalAlpha = s === 'partly' ? .5 : 1; x.fillStyle = i === last ? '#FF7A5A' : '#fff'; B.forEach(q => x.fill(q)); }
+    if(s === 'did' || s === 'partly'){ x.rotate(p.a * Math.PI / 180); x.scale(p.z * 3.9, p.z * 3.9); x.fillStyle = i === last ? '#FF7A5A' : s === 'partly' ? '#8BABB4' : '#fff'; B.forEach(q => x.fill(q)); }
     else { x.globalAlpha = .4; x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 6, 0, 7); x.fill(); } x.restore(); }
   const wrap = (s, max) => { const o = []; let l = ''; for(const w of s.split(/\s+/)){ const q = l ? l + ' ' + w : w; if(x.measureText(q).width > max && l){ o.push(l); l = w; } else l = q; } if(l) o.push(l); return o; };
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = F(800, 300); try{ x.letterSpacing = '-12px'; }catch(e){} const N = String(m.did + m.partly); x.fillText(N, 80, 1370); const nw = x.measureText(N).width;
