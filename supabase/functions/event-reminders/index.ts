@@ -5,6 +5,7 @@
  *   - the evening before (sent between 24h and 12h before the room starts; it also marks reminded_at,
  *     so the older evening reminder in events-api skips them)
  * events.help_line (e.g. "Lost on the way? Call Mercy: ...") is added to in-room emails when set.
+ * events.live_link, when set, is what online people are told to open (with their pass code); online_link becomes the backup.
  *   - 2 hours before  (sent between 2h and 45 min before)
  *   - 30 minutes before (sent in the last 30 min)
  * Online tickets count from the online start time. Someone who got their ticket after a reminder's
@@ -40,7 +41,10 @@ function copy(kind: Kind, e: any, r: any, start: number) {
   const online = r.mode === "online", name = first(r.name), at = clock(start);
   const topic = e.theme ? `"${e.theme}"` : e.title;
   const where = online ? "online" : (e.venue_short || e.venue_area || "Abuja");
-  const link = e.online_link ? `Join here: ${e.online_link}\nUse the email you bought your ticket with, so you get straight in.` : "Your join link is in your ticket email.";
+  // events.live_link (the live page with video + slides) is the main way in once it's set; online_link (Meet) is the backup
+  const link = e.live_link
+    ? `Open this at ${clock(start)}: ${e.live_link}\nEnter your pass code: ${r.pass_code}\nThe video and the slides are on that one page. Keep it open.${e.online_link ? `\n\nIf the video won't play, join here instead: ${e.online_link}` : ""}`
+    : e.online_link ? `Join here: ${e.online_link}\nUse the email you bought your ticket with, so you get straight in.` : "Your join link is in your ticket email.";
   const goal = r.goal ? ` ("${r.goal}")` : "";
   const help = !online && e.help_line ? `\n${e.help_line}` : "";
   const place = [e.venue, e.address].filter(Boolean).join(", ") || where;
