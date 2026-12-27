@@ -413,6 +413,7 @@ p{margin:0}
 .ev-quick{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 4px;padding:12px 12px 12px 16px;border-radius:16px;background:#fff;border:1px solid rgba(0,0,0,.08)}
 .ev-quick p{margin:0;font-size:14px;line-height:1.35;color:var(--ink-2)}.ev-quick p b{display:block;font-size:17px;color:var(--ink);margin-bottom:2px}
 .ev-quick .btn{flex:none;padding:12px 14px;font-size:14.5px}
+.ev-when{display:inline-block;margin:0 0 6px;padding:3px 9px;border-radius:999px;background:#D7401C;color:#fff;font-size:12px;font-weight:700;letter-spacing:.01em}.ev-when[hidden]{display:none}
 .ev-quick p{white-space:nowrap}
 @media (max-width:380px){.ev-quick{padding:10px 10px 10px 14px;gap:8px}.ev-quick p{font-size:13px}.ev-quick .btn{padding:11px 12px;font-size:13.5px}}
 .ev-sub{display:flex;align-items:center;gap:12px;margin:12px 0 0;font-family:"Anton",var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(18px,6cqw,32px);line-height:1;color:#D7401C}
@@ -957,10 +958,23 @@ function byPicker(inp, list){
   inp.addEventListener("blur", ()=>setTimeout(close, 120));
 }
 /* the essentials at the top of the event page: when, where, price, one button down to the form */
+/* "Tomorrow" / "Today · starts in 5h 20m" / "Happening now": how close the session is, kept fresh every minute */
+function evWhen(e){
+  if(!e || !e.start) return "";
+  const now = Date.now(), st = Date.parse(e.start), en = Date.parse(e.end || e.start);
+  if(now >= en) return "";
+  if(now >= st) return "Happening now";
+  const day = t => new Date(t + 3600000).toISOString().slice(0,10), mins = Math.round((st - now) / 60000);
+  if(day(st) === day(now)) return mins < 60 ? `Today · starts in ${mins} min` : `Today · starts in ${Math.floor(mins/60)}h ${mins%60}m`;
+  if(day(st) === day(now + 86400000)) return "Tomorrow";
+  return "";
+}
+setInterval(()=>{ const t = evWhen(window.CONFIG && CONFIG.event); document.querySelectorAll("[data-ev-when]").forEach(el=>{ el.textContent = t; el.hidden = !t; }); }, 30000);
 function evQuickHTML(e){
   if(!e || !e.short) return "";
+  const soon = evWhen(e);
   const from = e.priceOn ? (e.priceOff && e.priceOff < e.priceOn ? `From ${naira(e.priceOff)}` : naira(e.priceOn)) : "Free";
-  return `<div class="ev-quick"><p><b>${from}</b>${esc(e.short)}, ${esc((e.startTime || "").replace(":00",""))}<br>${esc(e.place || "Abuja")}${e.priceOff ? " + online" : ""}</p>
+  return `<div class="ev-quick"><p><span class="ev-when" data-ev-when ${soon ? "" : "hidden"}>${soon}</span><b>${from}</b>${esc(e.short)}, ${esc((e.startTime || "").replace(":00",""))}<br>${esc(e.place || "Abuja")}${e.priceOff ? " + online" : ""}</p>
     <button type="button" class="btn btn-ink" onclick="document.getElementById('ev-panel').scrollIntoView({behavior:'smooth',block:'start'})">${e.open === false ? "Get on the list" : "Get your ticket"}</button></div>
     <p class="ev-findq">Already got a ticket? <button type="button" class="ev-link" onclick="evFind()">Find it here</button></p>`;
 }
