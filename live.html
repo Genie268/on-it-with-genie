@@ -1009,7 +1009,12 @@ function closeModal(){ $('#modal').classList.remove('on'); }
 
 document.addEventListener('visibilitychange', () => { if(!document.hidden) poll(); });
 setBrand();
-rpc('live_me', {p_slug:SLUG, p_device:answers._device}).then(r => { if(r) pass = r; }).catch(()=>{}).then(() => loadAll()).then(() => { drawStage(); poll(); });
+/* Link from the email carries the pass code (?pass=CODE): let them straight in, then drop it from the address bar */
+const LINK_PASS = (new URLSearchParams(location.search).get('pass') || '').trim();
+if(LINK_PASS){ const u = new URL(location.href); u.searchParams.delete('pass'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+rpc('live_me', {p_slug:SLUG, p_device:answers._device}).then(r => { if(r) pass = r; }).catch(()=>{})
+  .then(async () => { if(!pass.ok && LINK_PASS){ try{ const r = await rpc('live_enter', {p_slug:SLUG, p_device:answers._device, p_code:LINK_PASS}); if(r && r.ok){ pass = r; if(!get('name') && r.name) answers.name = r.name; if(r.online && !answers._mode) answers._mode = 'online'; persist(); saveProfile(); } }catch(e){} } })
+  .then(() => loadAll()).then(() => { drawStage(); poll(); });
 rpc('goalcard_join', {p_slug:SLUG, p_device:answers._device}).catch(()=>{});
 saveProfile(answers.photo && !answers._photoSent ? answers.photo : undefined);
 if(answers.photo && !answers._photoSent){ answers._photoSent = 1; persist(); }

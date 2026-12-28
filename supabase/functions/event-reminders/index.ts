@@ -43,7 +43,7 @@ function copy(kind: Kind, e: any, r: any, start: number) {
   const where = online ? "online" : (e.venue_short || e.venue_area || "Abuja");
   // events.live_link (the live page with video + slides) is the main way in once it's set; online_link (Meet) is the backup
   const link = e.live_link
-    ? `Open this at ${clock(start)}: ${e.live_link}\nEnter your pass code: ${r.pass_code}\nThe video and the slides are on that one page. Keep it open.${e.online_link ? `\n\nIf the video won't play, join here instead: ${e.online_link}` : ""}`
+    ? `Tap this at ${clock(start)}: ${e.live_link}${e.live_link.includes('?') ? '&' : '?'}pass=${encodeURIComponent(r.pass_code)}\nIt opens with your pass already filled in. Your pass code, in case you need it: ${r.pass_code}\nThe video and the slides are on that one page. Keep it open.${e.online_link ? `\n\nIf the video won't play, join here instead: ${e.online_link}` : ""}`
     : e.online_link ? `Join here: ${e.online_link}\nUse the email you bought your ticket with, so you get straight in.` : "Your join link is in your ticket email.";
   const goal = r.goal ? ` ("${r.goal}")` : "";
   const help = !online && e.help_line ? `\n${e.help_line}` : "";
