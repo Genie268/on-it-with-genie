@@ -7,7 +7,7 @@
 <title>Forward</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anton&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="/card-assets/qrcode.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -60,6 +60,30 @@ p{font-size:1.8vw;color:#A8A399;margin:0;max-width:34ch;line-height:1.35}
 #tb{position:fixed;left:0;right:0;bottom:0;height:1.4vh;background:#2A2826}#tb i{display:block;height:100%;background:#F0572F;transform-origin:left;transition:transform .25s linear}
 #tb b{position:absolute;right:3vw;bottom:4vh;font:900 9vw/1 "Plus Jakarta Sans",system-ui,sans-serif;color:#F4F2EC}
 .trio{display:grid;gap:2.4vh;width:100%}.trio div{border-left:.5vw solid #F0572F;padding:.4vh 0 .4vh 1.8vw;font:800 2.3vw/1.15 "Plus Jakarta Sans",system-ui,sans-serif;font-stretch:88%}.trio small{display:block;font:600 1.3vw/1.4 "Plus Jakarta Sans",system-ui,sans-serif;color:#A8A399;margin-top:.5vh}
+
+/* brand screen (idle) and full join screen */
+.ov{position:fixed;inset:0;z-index:50;background:#0F0F10;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
+.ov.on{opacity:1}
+#brandScr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:8vh 6vw;gap:5vw;
+  background:radial-gradient(120% 90% at 85% 110%,rgba(215,64,28,.22),transparent 60%),#0F0F10}
+#brandScr .bk{font-family:"DM Mono",ui-monospace,monospace;font-size:1.5vw;letter-spacing:.3em;color:#8F8A80;text-transform:uppercase}
+#brandScr h2{font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;font-size:11vw;line-height:.92;margin:2vh 0 0;letter-spacing:.005em;color:#F4F2EC}
+#brandScr h2 em{font-style:normal;color:#D7401C}
+#brandScr .side{display:grid;gap:2.6vh;border-left:.35vw solid #D7401C;padding-left:2.4vw}
+#brandScr .side span{font-family:"Anton",sans-serif;text-transform:uppercase;font-size:3.6vw;line-height:1;color:#5A5650;transition:color .8s}
+#brandScr .side span.lit{color:#F4F2EC}
+#brandScr .chev{position:absolute;left:6vw;bottom:6vh;display:flex;gap:.6vw;font-family:"Anton",sans-serif;font-size:2.4vw;color:#D7401C}
+#brandScr .chev i{font-style:normal;animation:ch 2.4s infinite;opacity:.25}
+#brandScr .chev i:nth-child(2){animation-delay:.3s}#brandScr .chev i:nth-child(3){animation-delay:.6s}
+@keyframes ch{0%,100%{opacity:.2}40%{opacity:1}}
+#joinScr{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:5vw;padding:8vh 7vw}
+#joinScr .bk{font-family:"DM Mono",ui-monospace,monospace;font-size:1.5vw;letter-spacing:.3em;color:#8F8A80;text-transform:uppercase}
+#joinScr h2{font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;font-size:8vw;line-height:.9;margin:2vh 0 3vh;color:#F4F2EC}
+#joinScr ol{margin:0;padding:0;list-style:none;display:grid;gap:2vh;font-size:2vw;font-weight:700;color:#D8D4CB}
+#joinScr ol b{color:#D7401C;margin-right:1vw}
+#joinScr .u{margin-top:4vh;font-weight:800;font-size:2.4vw;color:#F4F2EC}
+#joinScr .qb{background:#FFFDF8;border-radius:2vw;padding:2.4vw;width:min(38vw,70vh);aspect-ratio:1;display:grid;place-items:center;justify-self:center}
+#joinScr .qb svg{width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
@@ -91,7 +115,7 @@ $('#url').textContent = link.replace(/^https?:\/\/(www\.)?/,'');
 try{
   const q = qrcode(0,'M'); q.addData(link); q.make();
   const svg = q.createSvgTag({cellSize:8, margin:0, scalable:true}).replace(/fill="black"/g,'fill="#0F0F10"').replace(/fill="white"/g,'fill="#FFFDF8"');
-  $('#qr').innerHTML = svg; $('#qrSmall').innerHTML = svg;
+  $('#qr').innerHTML = svg; $('#qrSmall').innerHTML = svg; setTimeout(()=>{ const b=document.getElementById('qrBig'); if(b) b.innerHTML = svg; },0);
 }catch(e){ $('#qr').textContent = link; }
 const clean = t => String(t||'').replace(/\{name\},\s*/g,'').replace(/,\s*\{name\}/g,'').replace(/\s*\{name\}/g,'').replace(/^./,c=>c.toUpperCase());
 
@@ -177,8 +201,30 @@ setInterval(()=>{ const b=$('#tb'); if(!b) return; const s = ev && ev.steps[ev.c
   if((!bEnd || timerEnd-bEnd>1500) && l>0) bTot = Math.max((s.seconds||0)*1000,l); bEnd=timerEnd;
   b.children[0].style.transform=`scaleX(${l/bTot})`; b.children[1].textContent = l>0 && l<=10000 ? Math.ceil(l/1000) : '';
 },250);
+
+/* Brand screen: fades in when Genie picks it on the remote, or by itself after he has talked on one card for a while. Join screen: big QR. */
+let stepSeen = null, stepSince = Date.now(), litK = 0;
+function overlays(){
+  if(!ev) return;
+  const mode = O('screen') || 'slides', idleMin = +O('idle_min') || 4;
+  if(ev.current_step !== stepSeen){ stepSeen = ev.current_step; stepSince = Date.now(); }
+  const idle = mode === 'slides' && ev.current_step > 0 && idleMin > 0 && Date.now() - stepSince > idleMin * 60000;
+  $('#brandScr').classList.toggle('on', mode === 'brand' || idle);
+  $('#joinScr').classList.toggle('on', mode === 'join');
+  const ag = O('screen_side'); if(Array.isArray(ag) && ag.length && $('#bside').dataset.k !== ag.join('|')){ $('#bside').dataset.k = ag.join('|'); $('#bside').innerHTML = ag.map(a=>`<span>${esc(a)}</span>`).join(''); }
+  if(O('session_kick')) $('#bkTxt').textContent = O('session_kick');
+  const qb = $('#qrBig'); if(qb && !qb.innerHTML) qb.innerHTML = $('#qr').innerHTML;
+  const ju = $('#jUrl'); if(ju && !ju.textContent) ju.textContent = link.replace(/^https?:\/\/(www\.)?/,'');
+}
+setInterval(() => { const sp = [...document.querySelectorAll('#bside span')]; if(!sp.length) return; sp.forEach((x,k)=>x.classList.toggle('lit', k === litK % sp.length)); litK++; }, 2200);
+setInterval(overlays, 1000);
+document.addEventListener('DOMContentLoaded', () => { const u = document.getElementById('jUrl'); if(u) u.textContent = link.replace(/^https?:\/\/(www\.)?/,''); });
 loop(); setInterval(loop, 2000);
 </script>
+<div class="ov" id="brandScr"><div><div class="bk" id="bkTxt">Session 07 · Plan 2027</div><h2>Forward<br>with Genie <em id="bkNum">07</em></h2></div>
+<div class="side" id="bside"><span>Mindset</span><span>Goals</span><span>Community</span></div><div class="chev"><i>›</i><i>›</i><i>›</i></div></div>
+<div class="ov" id="joinScr"><div><div class="bk">Forward with Genie · Session 07</div><h2>Get on<br>the page</h2>
+<ol><li><b>1</b>Open your phone camera</li><li><b>2</b>Point it at the code</li><li><b>3</b>Type your name, tap “I'm in the room”</li></ol><div class="u" id="jUrl"></div></div><div class="qb" id="qrBig"></div></div>
 <div id="tb" class="hide"><i></i><b></b></div>
 </body>
 </html>
