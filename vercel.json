@@ -227,6 +227,10 @@
   ],
   "rewrites": [
     {
+      "source": "/live/join",
+      "destination": "/join.html"
+    },
+    {
       "source": "/events/invite/",
       "destination": "/invite.html"
     },
