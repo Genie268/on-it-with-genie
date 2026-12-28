@@ -85,7 +85,7 @@ p{font-size:1.8vw;color:#A8A399;margin:0;max-width:34ch;line-height:1.35}
 #joinScr .u{margin-top:4vh;font-weight:800;font-size:2.4vw;color:#F4F2EC}
 #joinScr .qb{background:#FFFDF8;border-radius:2vw;padding:2.4vw;width:min(38vw,70vh);aspect-ratio:1;display:grid;place-items:center;justify-self:center}
 #joinScr .qb svg{width:100%;height:auto;display:block}
-.ill{width:min(30vw,50vh);margin-bottom:3vh}.ill svg{width:100%;height:auto;display:block}
+.ill{width:min(30vw,50vh);margin-bottom:3vh}.ill.big{width:min(36vw,62vh)}.ill svg{width:100%;height:auto;display:block}
 
 #flockrScr{display:grid;place-items:center;transition:opacity .6s ease}
 #flockrScr .fwrap{display:flex;align-items:center;gap:4vw}
@@ -147,6 +147,22 @@ const ILL = (()=>{ const W='#F4F2EC', R='#D7401C', g=(b)=>`<svg viewBox="0 0 200
   A: g(`<path d="M16 140 H56 V112 H96 V84 H136 V56 H176 V28" stroke="${W}" stroke-width="6" opacity=".7"/><circle cx="76" cy="99" r="10" fill="${R}"/><path d="M176 28 v-14 l18 7 z" fill="${R}" stroke="${R}" stroke-width="3"/>`),
   R: g(`<circle cx="60" cy="52" r="18" stroke="${W}" stroke-width="5" opacity=".35"/><path d="M28 136 c0-30 14-48 32-48 s32 18 32 48" stroke="${W}" stroke-width="5" opacity=".35"/><circle cx="142" cy="44" r="22" fill="${R}"/><path d="M102 142 c0-36 18-58 40-58 s40 22 40 58" stroke="${W}" stroke-width="6"/><path d="M86 70 h22 m-8 -8 l8 8 -8 8" stroke="${W}" stroke-width="5"/>`),
   T: g(`<rect x="28" y="26" width="144" height="118" rx="12" stroke="${W}" stroke-width="5" opacity=".7"/><path d="M28 56 H172" stroke="${W}" stroke-width="5" opacity=".7"/><path d="M62 14 v24 M138 14 v24" stroke="${W}" stroke-width="6"/>${[0,1,2,3,4].map(c=>[0,1,2].map(r=>`<circle cx="${52+c*24}" cy="${78+r*24}" r="4" fill="${W}" opacity=".4"/>`).join('')).join('')}<circle cx="124" cy="102" r="15" stroke="${R}" stroke-width="5"/>`)
+
+  , hands: g(`<path d="M86 150 V70 a10 10 0 0 1 20 0 V60 a10 10 0 0 1 20 0 V66 a10 10 0 0 1 20 0 V84 a10 10 0 0 1 20 0 v34 c0 24-16 34-40 34 h-10 c-16 0-24-8-30-18 l-22-34 a10 10 0 0 1 16-12 l6 8" stroke="${W}" stroke-width="6"/><path d="M40 40 l14 10 M30 74 h16 M166 30 l-12 12" stroke="${R}" stroke-width="6"/>`)
+  , busy: g(`<rect x="24" y="22" width="92" height="118" rx="10" stroke="${W}" stroke-width="5" opacity=".6"/><path d="M42 54 l8 8 14-16 M42 86 l8 8 14-16 M42 118 l8 8 14-16" stroke="${W}" stroke-width="5" opacity=".6"/><rect x="120" y="70" width="64" height="46" rx="6" fill="${R}"/><path d="M120 74 l32 24 32-24" stroke="#0F0F10" stroke-width="5"/>`)
+  , pressure: g(`<path d="M30 130 a70 70 0 0 1 140 0" stroke="${W}" stroke-width="6" opacity=".5"/><path d="M130 72 a70 70 0 0 1 40 58" stroke="${R}" stroke-width="10"/><path d="M100 130 L146 84" stroke="${W}" stroke-width="7"/><circle cx="100" cy="130" r="9" fill="${W}"/>`)
+  , purpose_people: g(`<circle cx="56" cy="80" r="34" stroke="${W}" stroke-width="5" opacity=".6"/><circle cx="56" cy="80" r="12" fill="${R}"/><path d="M100 80 h18 M109 71 v18" stroke="${W}" stroke-width="6"/><circle cx="150" cy="58" r="12" fill="${W}"/><circle cx="178" cy="70" r="10" fill="${W}" opacity=".6"/><path d="M130 122 c0-22 10-36 20-36 s20 14 20 36" stroke="${W}" stroke-width="5"/>`)
+  , fact: g(`<path d="M20 140 H184" stroke="${W}" stroke-width="5" opacity=".5"/><rect x="44" y="82" width="44" height="58" rx="6" fill="${W}" opacity=".4"/><rect x="116" y="38" width="44" height="102" rx="6" fill="${R}"/><path d="M66 70 C80 40 110 28 132 26" stroke="${W}" stroke-width="4" stroke-dasharray="5 7"/>`)
+  , alone: g(`<circle cx="100" cy="46" r="18" fill="${R}"/><path d="M68 132 c0-34 14-54 32-54 s32 20 32 54" stroke="${W}" stroke-width="6"/><circle cx="44" cy="62" r="13" fill="${W}" opacity=".6"/><path d="M20 132 c0-26 10-40 24-40 s24 14 24 40" stroke="${W}" stroke-width="5" opacity=".6"/><circle cx="156" cy="62" r="13" fill="${W}" opacity=".6"/><path d="M132 132 c0-26 10-40 24-40 s24 14 24 40" stroke="${W}" stroke-width="5" opacity=".6"/>`)
+  , qa: g(`<path d="M28 30 h110 a12 12 0 0 1 12 12 v50 a12 12 0 0 1-12 12 H74 l-26 22 v-22 H28 a12 12 0 0 1-12-12 V42 a12 12 0 0 1 12-12z" stroke="${W}" stroke-width="5"/><path d="M70 56 a14 14 0 1 1 18 14 v8" stroke="${R}" stroke-width="6"/><circle cx="88" cy="92" r="4" fill="${R}"/>`)
+  , flockr_how: g(`<circle cx="40" cy="80" r="22" fill="${R}"/><text x="40" y="88" text-anchor="middle" font-family="Arial" font-weight="900" font-size="22" fill="#0F0F10">S</text><rect x="78" y="58" width="44" height="44" rx="8" stroke="${W}" stroke-width="5"/><text x="100" y="88" text-anchor="middle" font-family="Arial" font-weight="900" font-size="20" fill="${W}">28</text><circle cx="148" cy="66" r="9" fill="${W}"/><circle cx="170" cy="66" r="9" fill="${W}"/><circle cx="159" cy="92" r="9" fill="${W}"/>`)
+  , flockr_price: g(`<rect x="40" y="62" width="120" height="80" rx="8" stroke="${W}" stroke-width="6"/><rect x="32" y="44" width="136" height="24" rx="6" fill="${R}"/><path d="M100 44 v98" stroke="${W}" stroke-width="6"/><path d="M100 44 c-20-30-50-14-30 0 M100 44 c20-30 50-14 30 0" stroke="${R}" stroke-width="6"/>`)
+  , worry: g(`<path d="M16 80 C50 30 150 30 184 80 C150 130 50 130 16 80z" stroke="${W}" stroke-width="6"/><circle cx="100" cy="80" r="22" fill="${R}"/><path d="M30 140 L170 20" stroke="${W}" stroke-width="6" opacity=".5"/>`)
+  , first30: g(`<rect x="34" y="26" width="132" height="116" rx="12" stroke="${W}" stroke-width="5" opacity=".7"/><path d="M34 56 H166" stroke="${W}" stroke-width="5" opacity=".7"/><text x="100" y="118" text-anchor="middle" font-family="Arial" font-weight="900" font-size="52" fill="${R}">28</text>`)
+  , world: g(`<circle cx="100" cy="80" r="58" stroke="${W}" stroke-width="5"/><path d="M42 80 H158 M100 22 c-30 30-30 86 0 116 M100 22 c30 30 30 86 0 116" stroke="${W}" stroke-width="4" opacity=".6"/><circle cx="150" cy="36" r="12" fill="${R}"/>`)
+  , wind: g(`<path d="M100 140 c-30 0-44-22-36-46 c6-18 22-26 24-48 c18 14 40 40 40 64 c0 18-12 30-28 30z" fill="${R}"/><path d="M14 50 h40 M8 76 h30 M20 102 h26" stroke="${W}" stroke-width="5" opacity=".6"/>`)
+  , version: g(`<circle cx="60" cy="52" r="18" stroke="${W}" stroke-width="5" opacity=".35"/><path d="M28 136 c0-30 14-48 32-48 s32 18 32 48" stroke="${W}" stroke-width="5" opacity=".35"/><circle cx="142" cy="44" r="22" fill="${R}"/><path d="M102 142 c0-36 18-58 40-58 s40 22 40 58" stroke="${W}" stroke-width="6"/>`)
+  , habits: g(`<path d="M60 80 a40 40 0 1 1 40 40" stroke="${W}" stroke-width="6"/><path d="M100 120 l-14-10 m14 10 l-10 14" stroke="${W}" stroke-width="6"/><circle cx="150" cy="40" r="14" fill="${R}"/><path d="M128 62 l44-44" stroke="#0F0F10" stroke-width="4"/>`)
   }; })();
 
 var ev=null; let st=null, mode='', timerEnd=null, tick=null;
@@ -195,14 +211,14 @@ function draw(){
         $('#clock').textContent = Math.floor(sc/60)+':'+String(sc%60).padStart(2,'0'); $('#clock').classList.toggle('done', timerEnd && l<=0);
         if(timerEnd && l<=0){ clearInterval(tick); tick=null; } };
       f(); if(timerEnd) tick=setInterval(f,250);
-    } else if(s.type==='talk'){ setRight('', 'talk'+i); by = s.by||''; if(by) h = '“' + h + '”'; }
+    } else if(s.type==='talk'){ const il = ILL[s.key]; setRight(il ? `<div class="ill big">${il}</div>` : '', 'talk'+i); by = s.by||''; if(by) h = '“' + h + '”'; }
     else if(s.type==='anchors') setRight('<div class="trio"><div>Someone you respect<small>Someone in your life who isn\'t here</small></div><div>An accountability coach<small>From Genie\'s team</small></div><div>Someone from the community<small>Only if you say yes</small></div></div>', 'a'+i);
-    else { const il = s.letter && ILL[s.letter] ? `<div class="ill">${ILL[s.letter]}</div>` : ''; setRight(il + (s.ex ? `<div class="eg"><small>For example</small>${esc(String(s.ex).replace(/^e\.g\.\s*/i,''))}</div>` : ''), 'q'+i); }
+    else { const il = (s.letter && ILL[s.letter]) || ILL[s.key] ? `<div class="ill">${(s.letter && ILL[s.letter]) || ILL[s.key]}</div>` : ''; const _x = 0 ? `<div class="ill">${ILL[s.letter]}</div>` : ''; setRight(il + (s.ex ? `<div class="eg"><small>For example</small>${esc(String(s.ex).replace(/^e\.g\.\s*/i,''))}</div>` : ''), 'q'+i); }
   } else {
     kick=O('reveal_kick'); h=O('reveal_h'); p=O('reveal_p');
     setRight('', 'reveal');
   }
-  const solo = i>0 && (i>n || (s && s.type==='talk')); $('#s').classList.toggle('solo', !!solo); $('#right').classList.toggle('hide', !!solo); $('#s').classList.toggle('wide', !!(s && s.with));
+  const solo = i>0 && (i>n || (s && s.type==='talk' && !ILL[s.key])); $('#s').classList.toggle('solo', !!solo); $('#right').classList.toggle('hide', !!solo); $('#s').classList.toggle('wide', !!(s && s.with));
   $('#by').textContent = by; $('#by').classList.toggle('hide', !by);
   const L = ev.steps.filter(x=>x.letter), li = s ? L.findIndex(x=>x.key===s.key) : (i>n ? L.length : -1);
   $('#wstrip').classList.toggle('hide', !L.length || i>n || li<0);
