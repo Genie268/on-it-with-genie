@@ -65,7 +65,7 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 @keyframes p{0%{box-shadow:0 0 0 0 rgba(210,64,47,.45)}70%{box-shadow:0 0 0 10px rgba(210,64,47,0)}100%{box-shadow:0 0 0 0 rgba(210,64,47,0)}}
 .hello h1{font-size:clamp(40px,12vw,54px);font-weight:900;line-height:.95;margin:8px 0 10px}
 .hello .kick{font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
-.hello h1{margin:6px 0 8px}
+.hello h1{margin:6px 0 8px;text-transform:uppercase;font-size:clamp(34px,10.5vw,52px);line-height:.92;letter-spacing:-.005em}
 .hello .when{font-weight:700;font-size:15.5px;color:var(--ink);margin:0 0 16px}
 .agenda{display:flex;align-items:center;gap:4px;margin:0 0 18px}
 .agenda span{white-space:nowrap;font-weight:800;font-size:12px;padding:6px 9px;border-radius:999px;background:var(--paper);color:var(--soft);animation:ag 6.4s infinite;animation-delay:calc(var(--k) * 1.6s)}
@@ -1097,10 +1097,12 @@ async function chatPoll(){
 }
 
 
+let SKEW = 0; fetch(location.pathname, {method:'HEAD', cache:'no-store'}).then(r => { const d = Date.parse(r.headers.get('date')); if(d) SKEW = d - Date.now(); }).catch(()=>{});
+const NOW = () => Date.now() + SKEW;
 /* Countdown on the opening screen: room start, or online start once they pick online */
 function drawHelloCd(){
   const el = $('#hcd'); if(!el) return;
-  const t = Date.parse(answers._mode === 'online' ? (O('online_starts') || O('room_starts') || '') : (O('room_starts') || '')), left = t - Date.now();
+  const t = Date.parse(answers._mode === 'online' ? (O('online_starts') || O('room_starts') || '') : (O('room_starts') || '')), left = t - NOW();
   if(!t || left <= 0){ el.classList.add('hide'); return; }
   const z = n => String(n).padStart(2,'0'), S = Math.floor(left/1000), H = Math.floor(S/3600), M = Math.floor(S%3600/60), X = S%60;
   $('#hcdT').textContent = `${H ? z(H) + ':' : ''}${z(M)}:${z(X)}`; el.classList.remove('hide');
@@ -1109,7 +1111,7 @@ setInterval(drawHelloCd, 1000);
 /* Countdown for online people until the session starts */
 function drawCountdown(){
   const el = $('#cdown'); if(!el) return;
-  const st = online() && pass.start ? +pass.start : 0, left = st - Date.now();
+  const st = online() && pass.start ? +pass.start : 0, left = st - NOW();
   if(!st || left <= -60000){ el.classList.add('hide'); return; }
   const d = new Date(st), h = d.getHours() % 12 || 12, m = String(d.getMinutes()).padStart(2,'0'), at = `${h}:${m}${d.getHours() >= 12 ? 'pm' : 'am'}`;
   let txt;
