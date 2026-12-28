@@ -141,7 +141,8 @@ input:focus,textarea:focus{border-color:var(--soft)}
     <section id="run" style="display:flex;flex-direction:column;gap:12px">
       <div class="panel hide" id="deckBox"><div class="tag">Presentation</div><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px"><b id="deckName" style="font-size:19px"></b><button class="btn sm line" id="deckGo">Change</button></div><div id="deckList" class="hide" style="margin-top:12px"></div></div>
       <div class="panel" style="padding:12px"><div class="scr"><span>Big screen</span><div class="seg" id="scrSeg"><button data-scr="slides">Slides</button><button data-scr="brand">Brand</button><button data-scr="join">Join QR</button></div></div>
-        <button class="btn sm line" id="gridGo" style="width:100%;margin-top:10px">See all slides</button></div>
+        <button class="btn sm line" id="gridGo" style="width:100%;margin-top:10px">See all slides</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><a class="btn sm line" id="openScr" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">&#128250; Open big screen</a><a class="btn sm line" id="openLive" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">&#128241; Open live page</a></div></div>
       <div class="chips" id="chips"></div>
       <div class="panel now" id="now"></div>
       <div class="legend"><span><b class="s">SAY</b>out loud</span><span><b class="r">READ</b>quote or verse</span><span><b class="n">NEXT</b>bridge, then tap</span><span><b class="d">DO</b>just for you</span></div>
@@ -267,6 +268,7 @@ let ev = null, st = {}, pin = '', busy = false, timerEnd = null, tick = null, ta
 
 const qs = SLUG === 'live' ? '' : '?e=' + SLUG;
 const aURL = location.origin + '/live' + qs, sURL = location.origin + '/live/screen' + qs;
+document.getElementById('openScr').href = sURL; document.getElementById('openLive').href = aURL;
 $('#aLink').textContent = aURL.replace(/^https?:\/\//,''); $('#sLink').textContent = sURL.replace(/^https?:\/\//,'');
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   try{ await navigator.clipboard.writeText(b.dataset.copy==='a'?aURL:sURL); b.textContent='Copied'; setTimeout(()=>b.textContent='Copy',1200) }catch(e){}
