@@ -1,0 +1,81 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Jakarta";src:url("/fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");font-weight:800}
+@font-face{font-family:"Jakarta";src:url("/fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"DMMono";src:url("/fonts/dm-mono-latin-500-normal.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"Kalam";src:url("/fonts/kalam-latin-400-normal.woff2") format("woff2");font-weight:400}
+html,body{margin:0;background:#000}canvas{display:block}
+</style></head><body><canvas id="c" width="1080" height="1350"></canvas>
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d'),W=1080,H=1350;
+const card=new Image(); let NAME="Friend";
+window.setup=(src,name)=>new Promise(r=>{NAME=name;card.onload=()=>document.fonts.load('800 40px Jakarta').then(()=>Promise.all(['500 20px Jakarta','500 20px DMMono','400 20px Kalam'].map(f=>document.fonts.load(f)))).then(r);card.src=src;});
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), seg=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3), eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, back=x=>{const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2);};
+// envelope geometry
+const EW=880, EH=1060;
+function envelope(cx,cy,flapK,drawCard){
+  const x=cx-EW/2,y=cy-EH/2;
+  // shadow
+  X.save(); X.fillStyle='rgba(0,0,0,.55)'; X.filter='blur(30px)'; X.fillRect(x+20,y+50,EW-40,EH); X.restore();
+  // back panel
+  X.fillStyle='#DCD3C1'; rr(x,y,EW,EH,18); X.fill();
+  // flap, open (behind the card)
+  if(flapK<0) flap(x,y,flapK);
+  drawCard(x,y);
+  // front pocket
+  X.fillStyle='#F1EBDF'; X.beginPath(); X.moveTo(x,y+EH*.40); X.lineTo(cx,y+EH*.64); X.lineTo(x+EW,y+EH*.40); X.lineTo(x+EW,y+EH-18); X.arcTo(x+EW,y+EH,x+EW-18,y+EH,18); X.lineTo(x+18,y+EH); X.arcTo(x,y+EH,x,y+EH-18,18); X.closePath(); X.fill();
+  X.strokeStyle='rgba(0,0,0,.10)'; X.lineWidth=2; X.beginPath(); X.moveTo(x,y+EH*.40); X.lineTo(cx,y+EH*.64); X.lineTo(x+EW,y+EH*.40); X.stroke();
+  // writing on the front
+  X.textAlign='center'; X.fillStyle='#8A8378'; X.font='500 20px DMMono'; ls(5); X.fillText('A PERSONAL INVITE',cx,y+EH-190); ls(0);
+  X.fillStyle='#1A1A1B'; X.font='400 84px Kalam'; X.fillText('for '+NAME,cx,y+EH-92); X.textAlign='left';
+  // flap closed (on top)
+  if(flapK>=0) flap(x,y,flapK);
+}
+let sealK=1;
+function flap(x,y,k){ // k: 1 closed (pointing down), -1 fully open (pointing up)
+  const tipY=y+EH*.50*k;
+  X.fillStyle=k>=0?'#E9E2D4':'#CFC5B1'; X.beginPath(); X.moveTo(x,y); X.lineTo(x+EW/2,tipY); X.lineTo(x+EW,y); X.closePath(); X.fill();
+  if(k>0.2&&sealK>0){ // wax seal on the tip
+    X.save(); X.translate(x+EW/2,tipY-6); X.scale(sealK,sealK); X.globalAlpha=Math.min(1,sealK);
+    X.fillStyle='#B8320F'; X.beginPath(); for(let i=0;i<24;i++){const a=i*Math.PI/12,r=i%2?50:56;X.lineTo(Math.cos(a)*r,Math.sin(a)*r);} X.closePath(); X.fill();
+    X.fillStyle='#D7401C'; X.beginPath(); X.arc(0,0,40,0,7); X.fill();
+    X.fillStyle='#7E1E07'; X.font='800 44px Jakarta'; X.textAlign='center'; X.textBaseline='middle'; X.fillText('G',0,3); X.textAlign='left'; X.textBaseline='alphabetic'; X.restore();
+  }
+}
+function rr(x,y,w,h,r){X.beginPath();X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath();}
+function ls(p){try{X.letterSpacing=p+'px'}catch(_){}}
+// confetti-like sparks
+const SP=[...Array(26)].map((_,i)=>({a:(i/26)*Math.PI*2+ (i%3)*.2, s:280+((i*97)%220), r:6+(i*13)%10, c:['#D7401C','#C8F169','#F2EFE9'][i%3]}));
+window.renderFrame=function(t){
+  X.setTransform(1,0,0,1,0,0); X.globalAlpha=1;
+  // background
+  const g=X.createRadialGradient(W/2,H*.45,80,W/2,H/2,900); g.addColorStop(0,'#2E2B28'); g.addColorStop(1,'#0B0B0C'); X.fillStyle=g; X.fillRect(0,0,W,H);
+  const enter=eo(seg(t,0,.9));            // envelope rises in
+  const seal=seg(t,1.0,1.35);             // seal pops
+  const open=eio(seg(t,1.35,2.0));        // flap opens
+  const rise=eio(seg(t,2.0,3.1));         // card slides up out of the pocket
+  const grow=eio(seg(t,3.1,4.0));         // card comes forward to fill the screen
+  sealK = seal<=0?1: seal<.35? 1+seal*0.6 : Math.max(0,1.2-(seal-.35)*2.4);
+  const cy=H*.55 + (1-enter)*1100 + rise*480;
+  const envA = 1-seg(t,3.2,3.8);
+  // card in the envelope
+  const cw0=EW-100, ch0=cw0*1.25;
+  const cardTop=y=>y+40-rise*(ch0*.72);
+  const drawCard=(x,y)=>{ if(grow>0 || open<.25) return; const cx=x+EW/2;
+    X.drawImage(card,cx-cw0/2,cardTop(y),cw0,ch0); };
+  X.save(); X.globalAlpha=envA; if(envA>0) envelope(W/2,cy,1-2*open,drawCard); X.restore();
+  if(grow>0){ // card flies forward to full frame
+    const x0=W/2-cw0/2, y0=cardTop(H*.55+480-EH/2);
+    const cw=cw0+(W-cw0)*grow, ch=cw*1.25, x=x0+(0-x0)*grow, y=y0+(0-y0)*grow;
+    X.save(); X.shadowColor='rgba(0,0,0,.35)'; X.shadowBlur=60*(1-grow); X.drawImage(card,x,y,cw,ch); X.restore();
+  }
+  // sparks when the card lands
+  const sp=seg(t,3.85,4.9);
+  if(sp>0&&sp<1){ SP.forEach(p=>{ const d=eo(sp)*p.s; X.globalAlpha=1-sp; X.fillStyle=p.c; X.beginPath(); X.arc(W/2+Math.cos(p.a)*d*1.4, H*.42+Math.sin(p.a)*d, p.r*(1-sp*.5),0,7); X.fill(); }); X.globalAlpha=1; }
+  // a light sweep across the card
+  const sw=seg(t,4.3,5.3);
+  if(sw>0&&sw<1){ const sx=-400+sw*(W+800); const lg=X.createLinearGradient(sx-180,0,sx+180,0); lg.addColorStop(0,'rgba(255,255,255,0)'); lg.addColorStop(.5,'rgba(255,255,255,.16)'); lg.addColorStop(1,'rgba(255,255,255,0)');
+    X.save(); X.transform(1,0,-0.25,1,0,0); X.fillStyle=lg; X.fillRect(sx-200,0,400,H); X.restore(); }
+};
+</script></body></html>

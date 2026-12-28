@@ -103,6 +103,9 @@ input:focus,textarea:focus{border-color:var(--soft)}
 .note{font-size:12.5px;color:var(--soft);margin-top:6px}
 .hide{display:none!important}
 #extra.top{display:block}
+.rcm{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;background:rgba(255,255,255,.05);border-radius:12px;padding:8px 10px;font-size:14.5px;line-height:1.4}
+.rcm b{display:block;font-size:12px;opacity:.65}.rcm.off{opacity:.4;text-decoration:line-through}.rcm.host b{color:#E4572E;opacity:1}
+.rcm button{flex:none;border:1px solid rgba(255,255,255,.2);background:none;color:inherit;border-radius:8px;padding:3px 9px;font:inherit;font-size:12.5px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -135,6 +138,9 @@ input:focus,textarea:focus{border-color:var(--soft)}
 
     <section id="online" class="hide" style="display:flex;flex-direction:column;gap:12px">
       <div class="panel"><b id="onCount" style="font-size:20px">Online people</b><p class="note">Online ticket holders who have entered their pass code.</p></div>
+      <div class="panel"><div class="toggle"><div><b id="rcW">Chat</b><span>Only online ticket holders can post. Tap Hide on anything you don't want shown.</span></div><label class="sw"><input type="checkbox" id="rcOn"><i></i></label></div>
+        <div id="rcList" style="max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:14px 0 10px"></div>
+        <form id="rcForm" style="display:flex;gap:8px" autocomplete="off"><input type="text" id="rcIn" maxlength="280" placeholder="Reply as Genie" style="flex:1"><button class="btn sm line" type="submit">Send</button></form></div>
       <div class="panel">
         <label style="margin-top:0">YouTube link</label><input type="text" id="yv" placeholder="Paste the link of your unlisted live video" autocomplete="off">
         <div class="toggle" style="margin-top:16px"><div><b>Show the video</b><span>Turns on at the top of every online phone.</span></div><label class="sw"><input type="checkbox" id="yon"><i></i></label></div>
@@ -293,6 +299,23 @@ async function saveOnline(){
 }
 $('#onSave').onclick = saveOnline; $('#yon').onchange = saveOnline; $('#mon').onchange = saveOnline;
 setInterval(() => { if(tab === 'online' && pin && !document.hidden) loadOnline(false); }, 6000);
+
+/* ---------- chat ---------- */
+let rcMsgs = [];
+async function loadChat(){
+  try{ const r = await rpc('live_chat_admin', {p_slug:SLUG, p_pin:pin, p_after:0}); if(!r) return; rcMsgs = r.msgs || [];
+    $('#rcW').textContent = r.watching ? `Chat · ${r.watching} watching now` : 'Chat'; $('#rcOn').checked = r.on;
+    const l = $('#rcList'), stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
+    l.innerHTML = rcMsgs.length ? rcMsgs.map(m => `<div class="rcm ${m.hidden?'off':''} ${m.kind==='host'?'host':''}"><div><b>${esc(m.name)}</b>${esc(m.body)}</div>${m.kind==='host' && !m.hidden ? '' : `<button data-h="${m.id}" data-v="${m.hidden?0:1}">${m.hidden?'Show':'Hide'}</button>`}</div>`).join('') : '<p class="note" style="margin:0">No messages yet.</p>';
+    if(stick) l.scrollTop = l.scrollHeight;
+    l.querySelectorAll('[data-h]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await rpc('live_chat_hide', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.h, p_hidden:b.dataset.v === '1'}); }catch(e){} loadChat(); });
+  }catch(e){}
+}
+$('#rcOn').onchange = async () => { try{ await rpc('live_chat_switch', {p_slug:SLUG, p_pin:pin, p_on:$('#rcOn').checked}); }catch(e){} loadChat(); };
+$('#rcForm').onsubmit = async ev => { ev.preventDefault(); const t = $('#rcIn').value.trim(); if(!t) return; $('#rcIn').value = '';
+  try{ await rpc('live_chat_host', {p_slug:SLUG, p_pin:pin, p_body:t}); }catch(e){ $('#rcIn').value = t; } loadChat(); };
+setInterval(() => { if(tab === 'online' && pin && !document.hidden) loadChat(); }, 4000);
+
 
 /* ---------- pick a presentation (only shown before you start, so it can't be changed mid-talk by mistake) ---------- */
 let decks = [], deckOpen = false;
@@ -481,7 +504,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   $('#dock').classList.toggle('hide', tab!=='run');
   if(tab==='edit') fillEdit();
   if(tab==='more') loadHost();
-  if(tab==='online') loadOnline(true);
+  if(tab==='online') { loadOnline(true); loadChat(); }
 });
 
 async function unlock(p){
