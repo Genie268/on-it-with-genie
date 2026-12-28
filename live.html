@@ -210,7 +210,7 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 #chatSheet.on{transform:none}
 #chatSheet .hd{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
 #chatSheet .hd b{font-size:16px}#chatSheet .hd small{display:block;color:var(--soft);font-size:13px;font-weight:600}
-#chatSheet .hd button{border:0;background:var(--paper);border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer}
+#csX{border:0;background:var(--paper);border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer}
 #chatList{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .cm{max-width:85%;background:var(--paper);border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:15px;line-height:1.4;word-wrap:break-word}
 .cm b{display:block;font-size:12.5px;color:var(--soft)}
@@ -223,6 +223,16 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 #chatForm button{border:0;background:var(--ink);color:#fff;border-radius:14px;padding:0 18px;font:inherit;font-weight:800;cursor:pointer}
 #chatForm.off{justify-content:center;color:var(--soft);font-size:14px;padding:16px}
 body.chat-pad{padding-bottom:80px}
+#chatPill{padding:9px 15px;font-size:13.5px;font-weight:600;background:rgba(15,15,16,.82)}
+.ctabs{display:flex;gap:4px;background:var(--paper);border-radius:12px;padding:3px}
+.ctabs button{white-space:nowrap;border:0;background:none;font:inherit;font-weight:700;font-size:14px;padding:7px 14px;border-radius:9px;cursor:pointer;color:var(--soft)}
+.ctabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#askList{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.anote{margin:0 0 4px;color:var(--soft);font-size:14px}
+#askForm{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#askForm textarea{flex:1;font-size:16px !important;padding:10px 14px !important}
+#askForm button{border:0;background:var(--red);color:#fff;border-radius:14px;padding:0 18px;font:inherit;font-weight:800;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -1005,44 +1015,57 @@ saveProfile(answers.photo && !answers._photoSent ? answers.photo : undefined);
 if(answers.photo && !answers._photoSent){ answers._photoSent = 1; persist(); }
 setInterval(poll, 3000);
 
-/* Live chat for online people */
-const chat = {last:0, msgs:[], open:false, unread:0, watching:0, on:true, timer:null, built:false};
+/* Live chat + questions for online people. Kept quiet on purpose: no previews, no counters, closes on each new card. */
+const chat = {last:0, msgs:[], open:false, watching:0, on:true, built:false, tab:'chat', step:null, done:[]};
+const CHAT_PH = 'Say something to the room';
 function chatBuild(){
   if(chat.built) return; chat.built = true;
-  document.body.insertAdjacentHTML('beforeend', `<button id="chatPill" class="hide" aria-label="Open chat"><span class="w"><i></i><span id="cpW">You're watching</span></span><span class="last" id="cpL"></span><span class="n hide" id="cpN"></span></button>
-  <div id="chatSheet" role="dialog" aria-label="Chat"><div class="hd"><div><b>Chat</b><small id="csW"></small></div><button id="csX" aria-label="Close">×</button></div>
-  <div id="chatList"></div><form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="280" placeholder="Say something to the room" enterkeyhint="send"><button>Send</button></form></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<button id="chatPill" class="hide" aria-label="Open chat and questions"><span class="w"><i></i><span id="cpW">Chat</span></span></button>
+  <div id="chatSheet" role="dialog" aria-label="Chat and questions"><div class="hd"><div class="ctabs"><button data-ct="chat" class="on">Chat</button><button data-ct="ask">Ask Genie</button></div><button id="csX" aria-label="Close">×</button></div>
+  <div id="chatList"></div><div id="askList" class="hide"></div>
+  <form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="280" placeholder="${CHAT_PH}" enterkeyhint="send"><button>Send</button></form>
+  <form id="askForm" class="hide" autocomplete="off"><textarea id="askIn" maxlength="400" rows="2" placeholder="Your question for Genie"></textarea><button>Send</button></form></div>`);
   $('#chatPill').onclick = () => chatOpen(true); $('#csX').onclick = () => chatOpen(false);
-  $('#chatForm').onsubmit = async ev => { ev.preventDefault(); const i = $('#chatIn'), t = i.value.trim(); if(!t || !chat.on) return;
+  document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { chat.tab = b.dataset.ct; chatDraw(); });
+  $('#chatForm').onsubmit = async ev => { ev.preventDefault(); const i = $('#chatIn'); if(!i || !chat.on) return; const t = i.value.trim(); if(!t) return;
     i.value = ''; let r = null; try{ r = await rpc('live_chat_send', {p_slug:SLUG, p_device:answers._device, p_body:t}); }catch(e){}
-    if(!r || !r.ok){ i.value = t; i.placeholder = r && r.error === 'slow' ? 'One moment, then send again' : "Didn't send. Try again."; setTimeout(() => i.placeholder = 'Say something to the room', 3000); return; }
+    if(!r || !r.ok){ i.value = t; i.placeholder = r && r.error === 'slow' ? 'One moment, then send again' : "Didn't send. Try again."; setTimeout(() => i.placeholder = CHAT_PH, 3000); return; }
+    chatPoll(); };
+  $('#askForm').onsubmit = async ev => { ev.preventDefault(); const i = $('#askIn'), t = i.value.trim(); if(!t) return;
+    i.value = ''; let r = null; try{ r = await rpc('live_ask', {p_slug:SLUG, p_device:answers._device, p_body:t}); }catch(e){}
+    if(!r || !r.ok){ i.value = t; i.placeholder = r && r.error === 'slow' ? 'One moment, then send again' : "Didn't send. Try again."; setTimeout(() => i.placeholder = 'Your question for Genie', 3000); return; }
     chatPoll(); };
 }
-function chatOpen(v){ chat.open = v; $('#chatSheet').classList.toggle('on', v); if(v){ chat.unread = 0; chatDraw(); const l = $('#chatList'); l.scrollTop = l.scrollHeight; } }
+function chatOpen(v){ chat.open = v; $('#chatSheet').classList.toggle('on', v); if(!v && document.activeElement) document.activeElement.blur(); if(v) chatDraw(); }
 function chatDraw(){
-  const w = chat.watching, ppl = w > 1 ? `${w} people watching` : "You're watching";
-  $('#cpW').textContent = ppl; $('#csW').textContent = w > 1 ? `${w} people watching with you` : 'Others will join you here';
-  const lastMsg = [...chat.msgs].reverse().find(m => m.kind !== 'join');
-  $('#cpL').textContent = lastMsg ? `${lastMsg.kind==='host'?'Genie':lastMsg.mine?'You':lastMsg.name}: ${lastMsg.body}` : 'Chat';
-  const n = $('#cpN'); n.textContent = chat.unread; n.classList.toggle('hide', !chat.unread || chat.open);
-  const l = $('#chatList'), stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
-  l.innerHTML = chat.msgs.length ? chat.msgs.map(m => m.kind === 'join' ? `<div class="cj">${esc(m.name)} joined</div>`
+  const w = chat.watching;
+  $('#cpW').textContent = w > 1 ? `${w} watching · Chat` : 'Chat';
+  const ask = chat.tab === 'ask';
+  document.querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === chat.tab));
+  $('#chatList').classList.toggle('hide', ask); $('#chatForm').classList.toggle('hide', ask);
+  $('#askList').classList.toggle('hide', !ask); $('#askForm').classList.toggle('hide', !ask);
+  const l = $('#chatList'), stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60, talk = chat.msgs.filter(m => m.kind !== 'q');
+  l.innerHTML = talk.length ? talk.map(m => m.kind === 'join' ? `<div class="cj">${esc(m.name)} joined</div>`
     : `<div class="cm ${m.kind === 'host' ? 'host' : m.mine ? 'me' : ''}"><b>${m.kind === 'host' ? 'Genie' : m.mine ? 'You' : esc(m.name)}</b>${esc(m.body)}</div>`).join('')
     : '<div class="cempty">Say hi. Everyone watching online sees it.</div>';
   if(stick || chat.open) l.scrollTop = l.scrollHeight;
-  const f = $('#chatForm'); f.classList.toggle('off', !chat.on);
-  if(!chat.on){ f.innerHTML = 'Chat is paused.'; } else if(!$('#chatIn')){ f.innerHTML = '<input id="chatIn" maxlength="280" placeholder="Say something to the room" enterkeyhint="send"><button>Send</button>'; }
+  const qs = chat.msgs.filter(m => m.kind === 'q');
+  $('#askList').innerHTML = `<p class="anote">Only Genie sees your question. He answers as many as he can during the session.</p>` +
+    qs.map(m => `<div class="cm me"><b>${chat.done.includes(m.id) ? 'Answered ✓' : 'Sent to Genie'}</b>${esc(m.body)}</div>`).join('');
+  const f = $('#chatForm');
+  if(!chat.on){ f.classList.add('off'); f.innerHTML = 'Chat is paused. You can still ask Genie a question.'; }
+  else if(!$('#chatIn')){ f.classList.remove('off'); f.innerHTML = `<input id="chatIn" maxlength="280" placeholder="${CHAT_PH}" enterkeyhint="send"><button>Send</button>`; }
 }
 async function chatPoll(){
   if(!online()){ if(chat.built){ $('#chatPill').classList.add('hide'); chatOpen(false); document.body.classList.remove('chat-pad'); } return; }
   chatBuild(); $('#chatPill').classList.remove('hide'); document.body.classList.add('chat-pad');
+  const step = live.current_step; if(chat.step !== null && step !== chat.step && chat.open) chatOpen(false); chat.step = step;
   let r = null; try{ r = await rpc('live_chat_feed', {p_slug:SLUG, p_device:answers._device, p_after:chat.last}); }catch(e){ return; }
   if(!r || !r.ok) return;
-  chat.watching = r.watching || 0; chat.on = r.on !== false;
+  chat.watching = r.watching || 0; chat.on = r.on !== false; chat.done = r.done || [];
   if(r.gone && r.gone.length) chat.msgs = chat.msgs.filter(m => !r.gone.includes(m.id));
   const fresh = (r.msgs || []).filter(m => m.id > chat.last);
-  if(fresh.length){ if(chat.last && !chat.open) chat.unread += fresh.filter(m => m.kind !== 'join' && !m.mine).length;
-    chat.msgs = chat.msgs.concat(fresh).slice(-150); chat.last = fresh[fresh.length-1].id; }
+  if(fresh.length){ chat.msgs = chat.msgs.concat(fresh).slice(-150); chat.last = fresh[fresh.length-1].id; }
   chatDraw();
 }
 setInterval(() => { if(!document.hidden) chatPoll(); }, 4000);

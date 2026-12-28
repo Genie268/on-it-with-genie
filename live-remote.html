@@ -138,6 +138,7 @@ input:focus,textarea:focus{border-color:var(--soft)}
 
     <section id="online" class="hide" style="display:flex;flex-direction:column;gap:12px">
       <div class="panel"><b id="onCount" style="font-size:20px">Online people</b><p class="note">Online ticket holders who have entered their pass code.</p></div>
+      <div class="panel"><b id="rqW" style="font-size:17px">Questions</b><p class="note" style="margin:4px 0 0">Only you see these. Tap Answered once you have covered one.</p><div id="rqList" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:12px"></div></div>
       <div class="panel"><div class="toggle"><div><b id="rcW">Chat</b><span>Only online ticket holders can post. Tap Hide on anything you don't want shown.</span></div><label class="sw"><input type="checkbox" id="rcOn"><i></i></label></div>
         <div id="rcList" style="max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:14px 0 10px"></div>
         <form id="rcForm" style="display:flex;gap:8px" autocomplete="off"><input type="text" id="rcIn" maxlength="280" placeholder="Reply as Genie" style="flex:1"><button class="btn sm line" type="submit">Send</button></form></div>
@@ -304,6 +305,10 @@ setInterval(() => { if(tab === 'online' && pin && !document.hidden) loadOnline(f
 let rcMsgs = [];
 async function loadChat(){
   try{ const r = await rpc('live_chat_admin', {p_slug:SLUG, p_pin:pin, p_after:0}); if(!r) return; rcMsgs = r.msgs || [];
+    const qs = r.qs || [], open = qs.filter(q => !q.answered).length;
+    $('#rqW').textContent = open ? `Questions · ${open} waiting` : 'Questions';
+    $('#rqList').innerHTML = qs.length ? qs.map(q => `<div class="rcm ${q.answered?'off':''}"><div><b>${esc(q.name)}</b>${esc(q.body)}</div><button data-q="${q.id}" data-v="${q.answered?0:1}">${q.answered?'Undo':'Answered'}</button></div>`).join('') : '<p class="note" style="margin:0">No questions yet.</p>';
+    $('#rqList').querySelectorAll('[data-q]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await rpc('live_q_answered', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.q, p_answered:b.dataset.v === '1'}); }catch(e){} loadChat(); });
     $('#rcW').textContent = r.watching ? `Chat · ${r.watching} watching now` : 'Chat'; $('#rcOn').checked = r.on;
     const l = $('#rcList'), stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
     l.innerHTML = rcMsgs.length ? rcMsgs.map(m => `<div class="rcm ${m.hidden?'off':''} ${m.kind==='host'?'host':''}"><div><b>${esc(m.name)}</b>${esc(m.body)}</div>${m.kind==='host' && !m.hidden ? '' : `<button data-h="${m.id}" data-v="${m.hidden?0:1}">${m.hidden?'Show':'Hide'}</button>`}</div>`).join('') : '<p class="note" style="margin:0">No messages yet.</p>';
