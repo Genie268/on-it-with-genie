@@ -110,6 +110,7 @@ input:focus,textarea:focus{border-color:var(--soft)}
 .seg{display:flex;background:var(--bg);border-radius:12px;padding:3px}.seg button{border:0;background:none;color:var(--soft);font:inherit;font-weight:800;font-size:13.5px;padding:9px 11px;border-radius:9px;cursor:pointer}.seg button.on{background:var(--text);color:var(--bg)}
 .gridov{position:fixed;inset:0;z-index:80;background:var(--bg);overflow-y:auto;padding:16px 16px 40px}
 .gtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;position:sticky;top:-16px;background:var(--bg);padding:10px 0}
+.gsec{margin-bottom:18px}.gsec h4{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}.gsec h4 .btn{text-transform:none;letter-spacing:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tile{background:var(--panel);border:1.5px solid var(--edge);border-radius:14px;padding:12px;min-height:110px;text-align:left;color:var(--text);font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px}
 .tile small{font-weight:800;font-size:11.5px;letter-spacing:.06em;color:var(--soft);text-transform:uppercase}.tile span{font-weight:700;font-size:14px;line-height:1.3}
@@ -245,7 +246,7 @@ input:focus,textarea:focus{border-color:var(--soft)}
   </div>
 </div>
 
-<div class="gridov hide" id="gridOv"><div class="gtop"><b>All slides</b><button class="btn sm line" id="gridX">Close</button></div><div class="grid" id="grid"></div>
+<div class="gridov hide" id="gridOv"><div class="gtop"><b>All slides</b><button class="btn sm line" id="gridX">Close</button></div><div id="grid"></div>
 <div class="gprev hide" id="gPrev"><div class="gpk" id="gpK"></div><div class="gph" id="gpH"></div><div class="gpn" id="gpN"></div><div class="gpb"><button class="btn sm line" id="gpBack">Back</button><button class="btn next" id="gpShow" style="padding:14px">Show on screen</button></div></div></div>
 <div class="dock hide" id="dock">
   <div class="ctrl">
@@ -523,9 +524,13 @@ document.querySelectorAll('[data-scr]').forEach(b => b.onclick = async () => { t
 setInterval(drawScr, 1500);
 let gPick = 0;
 function drawGrid(){
-  const tiles = [0, ...ev.steps.map((_,k)=>k+1)].map(i => { const f = stepInfo(i), kind = i===0 ? 'Start · join QR' : f.k.split('  ·  ')[0];
-    return `<button class="tile ${i===ev.current_step?'now':''}" data-g="${i}"><small>${i===0?'':i+' · '}${isX(i)?'Spare · ':''}${esc(kind)}${i===ev.current_step?' · on now':''}</small><span>${esc(i===0?'Scan the code':f.h)}</span></button>`; }).join('');
-  $('#grid').innerHTML = tiles;
+  const tile = i => { const f = stepInfo(i), kind = i===0 ? 'Start · join QR' : f.k.split('  ·  ')[0];
+    return `<button class="tile ${i===ev.current_step?'now':''}" data-g="${i}"><small>${i===0?'':i+' · '}${esc(kind)}${i===ev.current_step?' · on now':''}</small><span>${esc(i===0?'Scan the code':f.h)}</span></button>`; };
+  const groups = []; let g = null;
+  ev.steps.forEach((s,k) => { const p = s.part || 'Slides'; if(!g || g.p !== p){ g = {p, items:[]}; groups.push(g); } g.items.push(k+1); });
+  $('#grid').innerHTML = `<div class="gsec"><h4>Start</h4><div class="grid">${tile(0)}</div></div>` +
+    groups.map(x => `<div class="gsec"><h4>${esc(x.p === 'Spare' ? 'Spare cards · only when you pick them' : x.p)} <button class="btn sm line" data-jump="${x.items[0]}">Start here</button></h4><div class="grid">${x.items.map(tile).join('')}</div></div>`).join('');
+  $('#grid').querySelectorAll('[data-jump]').forEach(b => b.onclick = e => { e.stopPropagation(); gPick = +b.dataset.jump; $('#gpShow').click(); });
   $('#grid').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gPick = +b.dataset.g; const f = stepInfo(gPick), s = f.s;
     $('#gpK').textContent = gPick === 0 ? 'Start · join QR' : f.k; $('#gpH').textContent = gPick === 0 ? 'Scan the code' : f.h;
     $('#gpN').textContent = [s && s.hint, s && s.options ? s.options.join(' · ') : '', f.notes ? 'Notes: ' + f.notes : ''].filter(Boolean).join('\n\n');
