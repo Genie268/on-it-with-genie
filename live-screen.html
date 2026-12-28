@@ -7,24 +7,24 @@
 <title>Forward</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="/card-assets/qrcode.js"></script>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#0F0F10;color:#F4F2EC;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#0F0F10;color:#F4F2EC;font-family:"Plus Jakarta Sans",system-ui,sans-serif;overflow:hidden}
 .s{height:100vh;display:grid;grid-template-columns:1.2fr 1fr;gap:5vw;align-items:center;padding:6vh 6vw}
 .top{position:fixed;top:4vh;left:6vw;right:6vw;display:flex;justify-content:space-between;align-items:center}
 .brand{font-size:1.2vw;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#A8A399;display:flex;align-items:center}
 .brand{gap:1vw}
 .brand img{height:6vh;width:6vh;border-radius:50%}
 .ppl{font-size:1.2vw;font-weight:800;color:#A8A399}
-.ppl b{color:#F4F2EC;font-family:Archivo,system-ui,sans-serif;font-size:1.8vw}
+.ppl b{color:#F4F2EC;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:1.8vw}
 .kick{font-size:1.3vw;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#F0572F}
-h1{font-family:Archivo,system-ui,sans-serif;font-stretch:85%;font-weight:900;font-size:6.6vw;line-height:.95;margin:2vh 0 2.5vh;letter-spacing:-.01em}
+h1{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-stretch:85%;font-weight:800;font-size:6.6vw;line-height:.95;margin:2vh 0 2.5vh;letter-spacing:-.01em}
 p{font-size:1.8vw;color:#A8A399;margin:0;max-width:34ch;line-height:1.35}
 .verse{margin-top:3.5vh;font-size:1.5vw;color:#F4F2EC;max-width:40ch;line-height:1.4}
 .verse b{display:block;font-size:1.1vw;letter-spacing:.14em;color:#F0572F;margin-bottom:.6vh}
-.url{margin-top:3vh;font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:2vw}
+.url{margin-top:3vh;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:2vw}
 .right{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh}
 .qrbox{background:#FFFDF8;border:1px solid #E3DBCC;border-radius:2vw;padding:2.2vw;width:min(34vw,62vh);aspect-ratio:1;display:grid;place-items:center;box-shadow:none}
 #qr,#qr svg{width:100%;height:auto;display:block}
@@ -39,13 +39,13 @@ p{font-size:1.8vw;color:#A8A399;margin:0;max-width:34ch;line-height:1.35}
 .bar.win span:last-child{color:#fff}
 .bar span{position:relative}
 .total{font-size:1.2vw;font-weight:800;color:#A8A399;letter-spacing:.12em;text-transform:uppercase}
-.clock{font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:16vw;line-height:1;color:#F4F2EC}
+.clock{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:16vw;line-height:1;color:#F4F2EC}
 .clock.done{color:#F0572F}
 .mini{display:flex;align-items:center;gap:1.2vw;margin-top:3vh}
 .mini .q{width:8vw;background:#FFFDF8;border-radius:.8vw;padding:.5vw}
 .mini span{font-size:1.2vw;color:#A8A399;font-weight:700}
 .wstrip{display:flex;gap:.8vw;margin:0 0 3vh}
-.wstrip span{min-width:5.2vw;padding:0 .6vw;height:5.2vw;border-radius:1vw;display:grid;place-items:center;font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:2.6vw;background:#1C1B1A;color:#77736B}
+.wstrip span{min-width:5.2vw;padding:0 .6vw;height:5.2vw;border-radius:1vw;display:grid;place-items:center;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:2.6vw;background:#1C1B1A;color:#77736B}
 .wstrip span.done{background:#F4F2EC;color:#0F0F10}
 .wstrip span.now{background:#F0572F;color:#fff}
 .hide{display:none!important}
@@ -55,11 +55,11 @@ p{font-size:1.8vw;color:#A8A399;margin:0;max-width:34ch;line-height:1.35}
 .by{font-size:1.8vw;font-weight:800;color:#F0572F;margin:0 0 3vh}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:2vw;width:100%}.two h3{margin:0 0 1.4vh;font-size:1.35vw;font-weight:800;color:#D8D4CB}.two .bar{font-size:1.35vw;padding:1.5vh 1.1vw}
 .s.wide{grid-template-columns:.8fr 1.5fr;gap:4vw}
-.eg{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;font-weight:800;font-size:2.6vw;line-height:1.15;color:#F4F2EC;border-left:.5vw solid #F0572F;padding:1vh 0 1vh 2vw;width:100%}
-.eg small{display:block;font-family:Manrope,system-ui,sans-serif;font-size:1.2vw;font-weight:800;color:#A8A399;margin-bottom:1vh}
+.eg{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:2.6vw;line-height:1.15;color:#F4F2EC;border-left:.5vw solid #F0572F;padding:1vh 0 1vh 2vw;width:100%}
+.eg small{display:block;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:1.2vw;font-weight:800;color:#A8A399;margin-bottom:1vh}
 #tb{position:fixed;left:0;right:0;bottom:0;height:1.4vh;background:#2A2826}#tb i{display:block;height:100%;background:#F0572F;transform-origin:left;transition:transform .25s linear}
-#tb b{position:absolute;right:3vw;bottom:4vh;font:900 9vw/1 Archivo,system-ui,sans-serif;color:#F4F2EC}
-.trio{display:grid;gap:2.4vh;width:100%}.trio div{border-left:.5vw solid #F0572F;padding:.4vh 0 .4vh 1.8vw;font:800 2.3vw/1.15 Archivo,system-ui,sans-serif;font-stretch:88%}.trio small{display:block;font:600 1.3vw/1.4 Manrope,system-ui,sans-serif;color:#A8A399;margin-top:.5vh}
+#tb b{position:absolute;right:3vw;bottom:4vh;font:900 9vw/1 "Plus Jakarta Sans",system-ui,sans-serif;color:#F4F2EC}
+.trio{display:grid;gap:2.4vh;width:100%}.trio div{border-left:.5vw solid #F0572F;padding:.4vh 0 .4vh 1.8vw;font:800 2.3vw/1.15 "Plus Jakarta Sans",system-ui,sans-serif;font-stretch:88%}.trio small{display:block;font:600 1.3vw/1.4 "Plus Jakarta Sans",system-ui,sans-serif;color:#A8A399;margin-top:.5vh}
 </style>
 </head>
 <body>

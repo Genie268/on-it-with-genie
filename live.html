@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F0F10'/%3E%3Cpath d='M18 34l9 9 19-21' stroke='%23D7401C' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --paper:#E8E3DA; --card:#FFFDF9; --ink:#0F0F10; --soft:#66625A; --line:#D9D3C7; --sand:#E4DDD0;
@@ -18,10 +18,10 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--paper);color:var(--ink)}
-body{font-family:Manrope,system-ui,sans-serif;font-size:16px;line-height:1.5;min-height:100dvh;
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:16px;line-height:1.5;min-height:100dvh;
   background-image:radial-gradient(rgba(23,20,15,.04) 1px,transparent 1px);background-size:18px 18px}
 .wrap{max-width:520px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
-h1,h2{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;letter-spacing:-.01em;margin:0}
+h1,h2{font-family:"Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.01em;margin:0}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 14px;min-height:46px}
 .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
 .brand img{height:34px;width:34px;border-radius:50%;display:block;box-shadow:0 2px 6px rgba(20,32,74,.25)}
@@ -36,9 +36,9 @@ main{flex:1;display:flex;flex-direction:column}
 .art svg{width:min(240px,62%);height:auto;display:block;animation:float .7s .1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes float{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .body{padding:16px 22px 22px}
-.num{font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:12.5px;letter-spacing:.12em;color:var(--red);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.num{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:12.5px;letter-spacing:.12em;color:var(--red);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .num .for{color:var(--soft);font-weight:700;letter-spacing:.1em}
-.q{font-size:clamp(27px,7.6vw,34px);font-weight:850;line-height:1.08;margin:10px 0 8px}
+.q{font-size:clamp(27px,7.6vw,34px);font-weight:800;line-height:1.08;margin:10px 0 8px}
 .hint{color:var(--soft);font-size:15px;margin:0 0 16px}
 textarea,input[type=text],input[type=tel]{width:100%;font:inherit;font-size:18px;font-weight:600;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px 15px;outline:none;transition:border-color .2s, box-shadow .2s;resize:none}
 textarea{min-height:92px}
@@ -63,8 +63,8 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .wait{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--soft);font-size:14px;font-weight:600;padding:16px 4px 0;text-align:center}
 .pulse{width:9px;height:9px;border-radius:50%;background:var(--red);flex:none;animation:p 1.6s infinite}
 @keyframes p{0%{box-shadow:0 0 0 0 rgba(210,64,47,.45)}70%{box-shadow:0 0 0 10px rgba(210,64,47,0)}100%{box-shadow:0 0 0 0 rgba(210,64,47,0)}}
-.hello h1{font-size:clamp(40px,12vw,54px);font-weight:900;line-height:.95;margin:8px 0 10px}
-.hello .kick{font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
+.hello h1{font-size:clamp(40px,12vw,54px);font-weight:800;line-height:.95;margin:8px 0 10px}
+.hello .kick{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
 .hello h1{margin:6px 0 8px;text-transform:uppercase;font-size:clamp(34px,10.5vw,52px);line-height:.92;letter-spacing:-.005em}
 .hello .when{font-weight:700;font-size:15.5px;color:var(--ink);margin:0 0 16px}
 .agenda{display:flex;align-items:center;gap:4px;margin:0 0 18px}
@@ -77,7 +77,7 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .label{display:block;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
 .steps-list{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:9px}
 .steps-list li{display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
-.steps-list i{font-style:normal;font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:12px;width:28px;height:28px;border-radius:8px;background:var(--paper);display:grid;place-items:center;color:var(--soft);flex:none}
+.steps-list i{font-style:normal;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:12px;width:28px;height:28px;border-radius:8px;background:var(--paper);display:grid;place-items:center;color:var(--soft);flex:none}
 .steps-list li.x i{background:var(--red-soft);color:var(--red)}
 /* poll */
 .opts{display:grid;gap:9px}
@@ -86,23 +86,23 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .opt.mine{border-color:var(--ink)}
 .opt.mine .bar{background:var(--red-soft)}
 .opt span{position:relative;z-index:1}
-.opt .pct{font-family:Archivo,system-ui,sans-serif;font-weight:800;color:var(--soft);font-size:15px}
+.opt .pct{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;color:var(--soft);font-size:15px}
 .opt.mine .pct{color:var(--red)}
 .voted-note{font-size:13px;color:var(--soft);font-weight:600;margin-top:12px;text-align:center}
 /* pair */
-.say-goal{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;font-weight:850;font-size:clamp(24px,7vw,30px);line-height:1.12;background:var(--paper);border-radius:16px;padding:18px;margin:4px 0 6px}
-.say-goal.empty{font-family:Manrope,system-ui,sans-serif;font-weight:600;font-size:16px;color:var(--soft)}
+.say-goal{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:clamp(24px,7vw,30px);line-height:1.12;background:var(--paper);border-radius:16px;padding:18px;margin:4px 0 6px}
+.say-goal.empty{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:600;font-size:16px;color:var(--soft)}
 .timer{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px}
 .ring{width:78px;height:78px;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:Archivo,system-ui,sans-serif;font-weight:850;font-size:24px}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:24px}
 .timer p{margin:0;font-weight:700;color:var(--soft);font-size:14px;max-width:180px}
 /* reveal */
-.reveal h1{font-size:clamp(32px,9.5vw,44px);font-weight:900;line-height:1.02;margin:6px 0 16px}
+.reveal h1{font-size:clamp(32px,9.5vw,44px);font-weight:800;line-height:1.02;margin:6px 0 16px}
 .row{padding:14px 0;border-top:1px solid var(--line)}
 .row small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);margin-bottom:4px}
 .row .v{font-size:19px;font-weight:700;line-height:1.3}
-.row .v.big{font-family:Archivo,system-ui,sans-serif;font-stretch:88%;font-weight:850;font-size:clamp(24px,7vw,30px);line-height:1.1}
+.row .v.big{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:clamp(24px,7vw,30px);line-height:1.1}
 .struck{background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-position:0 58%;background-size:0% 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;color:var(--soft);transition:background-size 1.1s cubic-bezier(.6,0,.2,1) .6s, color .6s 1s}
 .struck.go{background-size:100% 3px;color:#9C9385}
 .instead{display:inline-block;margin-top:10px;background:var(--red);color:#fff;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:4px 9px;border-radius:7px;margin-bottom:8px;opacity:0;transform:translateY(6px);transition:all .5s 1.8s}
@@ -121,10 +121,10 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .btn.out{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.3)}
 .foot{text-align:center;font-size:12px;color:#A39A8B;margin-top:18px}
 .write{display:flex;gap:6px;margin:0 0 14px}
-.write span{flex:1;min-width:0;height:44px;border-radius:11px;display:grid;place-items:center;font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:20px;background:var(--paper);color:#B8AE9D;transition:all .3s}
+.write span{flex:1;min-width:0;height:44px;border-radius:11px;display:grid;place-items:center;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:20px;background:var(--paper);color:#B8AE9D;transition:all .3s}
 .write span.done{background:var(--ink);color:#fff}
 .write span.now{background:var(--red);color:#fff;transform:translateY(-2px);box-shadow:0 8px 16px -8px rgba(210,64,47,.6)}
-.lettertag{display:flex;align-items:baseline;gap:10px;font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:13px;letter-spacing:.14em;color:var(--red);text-transform:uppercase}
+.lettertag{display:flex;align-items:baseline;gap:10px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:13px;letter-spacing:.14em;color:var(--red);text-transform:uppercase}
 .lettertag b{font-size:13px}
 .carry{background:var(--paper);border-radius:14px;padding:11px 14px;margin:2px 0 12px}
 .carry + .carry{margin-top:-4px}
@@ -136,11 +136,11 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .hello .write span{background:var(--ink);color:#fff;height:48px;font-size:22px}
 .hello .write span:nth-child(odd){background:var(--red)}
 .wrow{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line);align-items:flex-start}
-.wrow i{font-style:normal;flex:none;width:34px;height:34px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:17px}
+.wrow i{font-style:normal;flex:none;width:34px;height:34px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:17px}
 .wrow small{display:block;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--soft)}
 .wrow div div{font-size:17px;font-weight:700;line-height:1.3}
 .wrow.t i{background:var(--red)}
-.av{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;color:#fff;font-family:Archivo,system-ui,sans-serif;font-weight:800;flex:none;background:var(--sand)}
+.av{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;color:#fff;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;flex:none;background:var(--sand)}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
 .meRow{display:flex;gap:12px;align-items:center;background:var(--paper);border-radius:16px;padding:10px 12px;margin:4px 0 6px}
 .mePic{position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -159,7 +159,7 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .pp.pastor{border-color:#C9A227;background:#FBF6E6}
 .pp.pastor small{color:#9A7A10}
 .pp.on{border-color:var(--red);box-shadow:0 0 0 3px rgba(210,64,47,.18)}
-.pp .tick{display:none;position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:12px;font-weight:900;place-items:center}
+.pp .tick{display:none;position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:12px;font-weight:800;place-items:center}
 .pp.on .tick{display:grid}
 .empty-room{grid-column:1/-1;text-align:center;color:var(--soft);font-size:14px;padding:16px}
 .chosen{margin-top:12px;font-size:15px;min-height:4px}
@@ -201,7 +201,7 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .whereq.ico button svg{color:var(--red)}.whereq.ico button.on svg{color:#fff}
 .hcd{display:flex;align-items:baseline;gap:10px;margin:2px 0 12px}
 .hcd span{font-weight:700;font-size:14px;color:var(--soft)}
-.hcd b{font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:30px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--red)}
+.hcd b{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:30px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--red)}
 body.on-hello #brand{visibility:hidden}
 .whereq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
 .whereq button{font:inherit;font-weight:700;font-size:15px;padding:14px 8px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
@@ -212,7 +212,7 @@ body.on-hello #brand{visibility:hidden}
 .passbox input:focus{border-color:var(--ink)}
 .passbox .er{color:#B32A0B;font-weight:700;font-size:14px;margin:4px 0 8px}
 .passok{margin-top:14px;padding:12px 14px;border-radius:14px;background:#E3F2E8;color:#14532F;font-weight:700;font-size:15px}
-.talk{font-family:Archivo,system-ui,sans-serif;font-stretch:84%;font-weight:900;font-size:clamp(36px,11vw,52px);line-height:1;letter-spacing:-.01em;margin:12px 0 14px;overflow-wrap:break-word}
+.talk{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-stretch:84%;font-weight:800;font-size:clamp(36px,11vw,52px);line-height:1;letter-spacing:-.01em;margin:12px 0 14px;overflow-wrap:break-word}
 .talk.quote{font-size:clamp(30px,9vw,42px);line-height:1.06}
 .talkp{font-size:18px;line-height:1.45;margin:0;color:var(--ink)}
 .talkby{font-weight:800;font-size:14px;color:var(--red);margin:0 0 14px}
@@ -949,7 +949,7 @@ function loadImg(src){ return new Promise(res => { if(!src) return res(null); co
 
 async function makeWallpaper(){
   const btn = $('#wallBtn'); const old = btn.innerHTML; btn.textContent = 'Making it...';
-  try{ await Promise.all([document.fonts.load('900 80px Archivo'), document.fonts.load('800 40px Manrope'), document.fonts.load('700 40px Manrope'), document.fonts.load('500 40px Manrope')]); }catch(e){}
+  try{ await Promise.all([document.fonts.load('800 80px "Plus Jakarta Sans"'), document.fonts.load('800 40px "Plus Jakarta Sans"'), document.fonts.load('700 40px "Plus Jakarta Sans"'), document.fonts.load('500 40px "Plus Jakarta Sans"')]); }catch(e){}
   const logo = await loadImg(cfg.logo_url);
   const W = 1080, H = 2340, X = 96, MW = W - X*2;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -959,7 +959,7 @@ async function makeWallpaper(){
   for(let y=0;y<H;y+=36) for(let x=0;x<W;x+=36){ ctx.beginPath(); ctx.arc(x,y,2,0,7); ctx.fill(); }
 
   const name = firstName(), worry = get('worry'), goal = get('goal'), week = get('week'), person = get('person');
-  const HEAD = 'Archivo, Arial, sans-serif', BODY = 'Manrope, Arial, sans-serif';
+  const HEAD = '"Plus Jakarta Sans", Arial, sans-serif', BODY = '"Plus Jakarta Sans", Arial, sans-serif';
 
   // verse block sits at the bottom; measure it first
   ctx.font = `500 34px ${BODY}`;
