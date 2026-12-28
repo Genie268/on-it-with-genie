@@ -307,6 +307,11 @@ const get = k => (answers[k]||'').trim();
 const firstName = () => { const n = get('name').split(/\s+/)[0] || ''; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; };
 const PH = {goal:'goal', reality:'reality', identity:'identity', week:'week', worry:'worry'};
 /* a card can read differently depending on how this person voted earlier (s.vary = {key, split, low, high}) */
+/* spare cards: only shown while Genie has one up; phones skip them otherwise and can't browse past where he was */
+const isX = k => k>=1 && k<=N() && !!(cfg.steps[k-1] && cfg.steps[k-1].extra);
+const capU = () => { const u = unlocked(); return isX(u) ? Math.min(+O('came_from') || 0, u) : u; };
+function navNext(v){ const u = unlocked(), c = capU(); if(isX(u) && v >= c && v !== u) return u; let j = v+1; while(j<=N() && isX(j) && j!==u) j++; return j; }
+function navPrev(v){ if(isX(v)) return capU(); let j = v-1; while(j>=1 && isX(j)) j--; return j; }
 function vary(s){ const v = s && s.vary, c = v && answers._votes[v.key]; return c == null ? s : {...s, ...(c < (v.split||0) ? v.low : v.high)}; }
 function trimEnd(x){ return String(x||'').trim().replace(/[.!?]+$/,''); }
 function lowerFirst(x){ x = trimEnd(x); return /^[A-Z][a-z]/.test(x) && !/^I\b/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }
@@ -407,7 +412,7 @@ function onUnlock(){
 
 function renderDots(){
   const u = unlocked(), n = N(); let h = '';
-  for(let i=1;i<=n;i++) h += `<div class="dot ${i<=u?'open':''} ${i===view?'here':''}"></div>`;
+  for(let i=1;i<=n;i++){ if(isX(i) && i!==view) continue; h += `<div class="dot ${i<=capU()||i===view?'open':''} ${i===view?'here':''}"></div>`; }
   $('#dots').innerHTML = (view >= 1 && !letters().length) ? h : '';
 }
 
@@ -419,13 +424,13 @@ function waitLine(){
 function navHTML(){
   const u = unlocked();
   return `<div class="nav">
-      <button class="btn ghost" id="back" ${view<=1?'disabled':''}>Back</button>
-      <button class="btn dark" style="flex:1" id="fwd" ${view>=u?'disabled':''}>${view+1>N() ? 'See my card' : 'Next card'}</button>
+      <button class="btn ghost" id="back" ${navPrev(view)<1?'disabled':''}>Back</button>
+      <button class="btn dark" style="flex:1" id="fwd" ${(view>=u || (navNext(view)>capU() && navNext(view)!==u))?'disabled':''}>${navNext(view)>N() ? 'See my card' : 'Next card'}</button>
     </div>${waitLine()}`;
 }
 function bindNav(){
-  $('#back').onclick = () => { view--; render(); };
-  $('#fwd').onclick = () => { view++; render(); };
+  $('#back').onclick = () => { view = navPrev(view); render(); };
+  $('#fwd').onclick = () => { view = navNext(view); render(); };
 }
 function letters(){ return cfg.steps.filter(x=>x.letter); }
 function writeStrip(cur){

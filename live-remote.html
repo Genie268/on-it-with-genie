@@ -283,6 +283,12 @@ async function rpc(fn, body){
 }
 function setLive(ok){ $('#live').classList.toggle('bad', !ok); $('#live span').textContent = ok ? 'Live' : 'Reconnecting'; }
 const N = () => ev.steps.length, REVEAL = () => N() + 1;
+/* spare cards (extra:true) only show when picked from the grid; Next and Back skip them */
+const isX = k => k>=1 && k<=N() && !!(ev.steps[k-1] && ev.steps[k-1].extra);
+const CF = () => +((ev.opts && ev.opts.came_from) || 0);
+function nextOf(i){ let j = isX(i) ? CF()+1 : i+1; while(j<=N() && isX(j)) j++; return Math.min(j, REVEAL()); }
+function prevOf(i){ if(isX(i)) return CF(); let j = i-1; while(j>=1 && isX(j)) j--; return Math.max(0, j); }
+async function goTo(k){ if(isX(k) && !isX(ev.current_step)){ try{ await rpc('live_came_from', {p_slug:SLUG, p_pin:pin, p_step:ev.current_step}); ev.opts = Object.assign({}, ev.opts, {came_from:ev.current_step}); }catch(e){} } return setStep(k); }
 
 async function setStep(step, free){
   if(busy) return; busy = true; seq++;
@@ -393,14 +399,14 @@ function draw(){
   $('#now').innerHTML = `<small>${esc(t.k)}</small><h1>${esc(t.h)}</h1>`;
   renderScript(t.notes);
   // up next
-  const n = i+1;
-  $('#upnext').innerHTML = n<=N() ? `Up next: <b>${esc(stepInfo(n).h)}</b>` : n===REVEAL() ? 'Up next: <b>their full card</b>' : '';
+  const n = nextOf(i);
+  $('#upnext').innerHTML = (isX(i) ? '<b style="color:var(--red)">Spare card.</b> Next takes you back. ' : '') + (n<=N() ? `Up next: <b>${esc(stepInfo(n).h)}</b>` : n===REVEAL() && i<REVEAL() ? 'Up next: <b>their full card</b>' : '');
   // controls
   $('#prev').disabled = i<=0; $('#next').disabled = i>=REVEAL();
-  $('#next').textContent = i>=REVEAL() ? 'All open' : i===N() ? 'Show their card' : i===0 ? 'Open card 1' : `Open card ${i+1}`;
-  const labs = ['S', ...ev.steps.map((s,k)=>s.letter || String(k+1)), '✓'];
-  $('#chips').innerHTML = labs.map((l,k)=>`<button data-n="${k}" class="${k<i?'done':''} ${k===i?'on':''}">${l}</button>`).join('');
-  $('#chips').querySelectorAll('button').forEach(b => b.onclick = () => setStep(+b.dataset.n));
+  $('#next').textContent = i>=REVEAL() ? 'All open' : n===REVEAL() ? 'Show their card' : `Open card ${n}`;
+  const labs = ['S', ...ev.steps.map((s,k)=>s.extra ? '+' : (s.letter || String(k+1))), '✓'];
+  $('#chips').innerHTML = labs.map((l,k)=>`<button data-n="${k}" class="${k<i?'done':''} ${k===i?'on':''}" ${isX(k)?'style="opacity:.55"':''}>${l}</button>`).join('');
+  $('#chips').querySelectorAll('button').forEach(b => b.onclick = () => goTo(+b.dataset.n));
   $('#free').checked = !!ev.free_mode;
   drawDecks(); drawExtra();
 }
@@ -518,7 +524,7 @@ setInterval(drawScr, 1500);
 let gPick = 0;
 function drawGrid(){
   const tiles = [0, ...ev.steps.map((_,k)=>k+1)].map(i => { const f = stepInfo(i), kind = i===0 ? 'Start · join QR' : f.k.split('  ·  ')[0];
-    return `<button class="tile ${i===ev.current_step?'now':''}" data-g="${i}"><small>${i===0?'':i+' · '}${esc(kind)}${i===ev.current_step?' · on now':''}</small><span>${esc(i===0?'Scan the code':f.h)}</span></button>`; }).join('');
+    return `<button class="tile ${i===ev.current_step?'now':''}" data-g="${i}"><small>${i===0?'':i+' · '}${isX(i)?'Spare · ':''}${esc(kind)}${i===ev.current_step?' · on now':''}</small><span>${esc(i===0?'Scan the code':f.h)}</span></button>`; }).join('');
   $('#grid').innerHTML = tiles;
   $('#grid').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gPick = +b.dataset.g; const f = stepInfo(gPick), s = f.s;
     $('#gpK').textContent = gPick === 0 ? 'Start · join QR' : f.k; $('#gpH').textContent = gPick === 0 ? 'Scan the code' : f.h;
@@ -528,10 +534,10 @@ function drawGrid(){
 $('#gridGo').onclick = () => { if(!ev) return; drawGrid(); $('#gPrev').classList.add('hide'); $('#gridOv').classList.remove('hide'); };
 $('#gridX').onclick = () => $('#gridOv').classList.add('hide');
 $('#gpBack').onclick = () => $('#gPrev').classList.add('hide');
-$('#gpShow').onclick = async () => { await setStep(gPick); try{ await rpc('live_screen_mode', {p_slug:SLUG, p_pin:pin, p_mode:'slides'}); ev.opts = Object.assign({}, ev.opts, {screen:'slides'}); }catch(e){} drawScr(); $('#gridOv').classList.add('hide'); };
+$('#gpShow').onclick = async () => { await goTo(gPick); try{ await rpc('live_screen_mode', {p_slug:SLUG, p_pin:pin, p_mode:'slides'}); ev.opts = Object.assign({}, ev.opts, {screen:'slides'}); }catch(e){} drawScr(); $('#gridOv').classList.add('hide'); };
 
-$('#next').onclick = () => setStep(Math.min(REVEAL(), ev.current_step + 1));
-$('#prev').onclick = () => setStep(Math.max(0, ev.current_step - 1));
+$('#next').onclick = () => setStep(nextOf(ev.current_step));
+$('#prev').onclick = () => setStep(prevOf(ev.current_step));
 $('#free').onchange = e => setStep(ev.current_step, e.target.checked);
 $('#reset').onclick = async () => {
   if(!confirm('Close every card and clear the poll and phone count?')) return;
