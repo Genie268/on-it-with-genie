@@ -799,7 +799,7 @@ function renderHello(m){
         ${letters().length ? `<div class="write">${letters().map(x=>`<span>${esc(x.letter)}</span>`).join('')}</div>` : ''}
         <p class="lead">${esc(cfg.intro)}</p>
         <input type="text" id="nm" maxlength="24" autocomplete="given-name" placeholder="Your first name" aria-label="Your first name">
-        <div class="whereq" role="group" aria-label="Where are you?"><button data-m="room" class="${answers._mode==='room'?'on':''}">I'm in the room</button><button data-m="online" class="${answers._mode==='online'?'on':''}">I'm online</button></div>
+        <div class="whereq" role="group" aria-label="Where are you?"><button data-m="room" class="${answers._mode==='room'?'on':''}">I'm here with Genie</button><button data-m="online" class="${answers._mode==='online'?'on':''}">I'm watching online</button></div>
         ${answers._mode==='online' ? (pass.ok ? `<div class="passok">You're in${pass.name ? ', ' + esc(pass.name) : ''}. Keep this page open.</div>` : passHTML('Enter your pass code', "It's in your ticket email. It opens the live video.")) : ''}
       </div>
     </div>
