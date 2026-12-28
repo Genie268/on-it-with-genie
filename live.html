@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F0F10'/%3E%3Cpath d='M18 34l9 9 19-21' stroke='%23D7401C' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anton&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
   --paper:#E8E3DA; --card:#FFFDF9; --ink:#0F0F10; --soft:#66625A; --line:#D9D3C7; --sand:#E4DDD0;
@@ -64,8 +64,8 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .pulse{width:9px;height:9px;border-radius:50%;background:var(--red);flex:none;animation:p 1.6s infinite}
 @keyframes p{0%{box-shadow:0 0 0 0 rgba(210,64,47,.45)}70%{box-shadow:0 0 0 10px rgba(210,64,47,0)}100%{box-shadow:0 0 0 0 rgba(210,64,47,0)}}
 .hello h1{font-size:clamp(40px,12vw,54px);font-weight:800;line-height:.95;margin:8px 0 10px}
-.hello .kick{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
-.hello h1{margin:6px 0 8px;text-transform:uppercase;font-size:clamp(34px,10.5vw,52px);line-height:.92;letter-spacing:-.005em}
+.hello .kick{font-family:"DM Mono",ui-monospace,monospace;font-weight:500;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.hello h1{margin:6px 0 10px;font-family:"Anton","Plus Jakarta Sans",sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(40px,13vw,60px);line-height:.95;letter-spacing:0}
 .hello .when{font-weight:700;font-size:15.5px;color:var(--ink);margin:0 0 16px}
 .agenda{display:flex;align-items:center;gap:4px;margin:0 0 18px}
 .agenda span{white-space:nowrap;font-weight:800;font-size:12px;padding:6px 9px;border-radius:999px;background:var(--paper);color:var(--soft);animation:ag 6.4s infinite;animation-delay:calc(var(--k) * 1.6s)}
@@ -201,7 +201,7 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .whereq.ico button svg{color:var(--red)}.whereq.ico button.on svg{color:#fff}
 .hcd{display:flex;align-items:baseline;gap:10px;margin:2px 0 12px}
 .hcd span{font-weight:700;font-size:14px;color:var(--soft)}
-.hcd b{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:30px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--red)}
+.hcd b{font-family:"Anton","Plus Jakarta Sans",sans-serif;font-weight:400;font-size:30px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--red)}
 body.on-hello #brand{visibility:hidden}
 .whereq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
 .whereq button{font:inherit;font-weight:700;font-size:15px;padding:14px 8px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
