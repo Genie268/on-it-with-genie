@@ -67,8 +67,9 @@ p{font-size:1.8vw;color:#A8A399;margin:0;max-width:34ch;line-height:1.35}
 #brandScr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:8vh 6vw;gap:5vw;
   background:radial-gradient(120% 90% at 85% 110%,rgba(215,64,28,.22),transparent 60%),#0F0F10}
 #brandScr .bk{font-family:"DM Mono",ui-monospace,monospace;font-size:1.5vw;letter-spacing:.3em;color:#8F8A80;text-transform:uppercase}
-#brandScr h2{font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;font-size:11vw;line-height:.92;margin:2vh 0 0;letter-spacing:.005em;color:#F4F2EC}
+#brandScr h2{font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;font-size:12.5vw;line-height:1;margin:2.5vh 0 0;white-space:nowrap;letter-spacing:.005em;color:#F4F2EC}
 #brandScr h2 em{font-style:normal;color:#D7401C}
+#brandScr .wg{font-family:"Plus Jakarta Sans",sans-serif;font-weight:500;font-size:2.6vw;letter-spacing:.04em;color:#8F8A80;margin-top:2vh}
 #brandScr .side{display:grid;gap:2.6vh;border-left:.35vw solid #D7401C;padding-left:2.4vw}
 #brandScr .side span{font-family:"Anton",sans-serif;text-transform:uppercase;font-size:3.6vw;line-height:1;color:#5A5650;transition:color .8s}
 #brandScr .side span.lit{color:#F4F2EC}
@@ -78,7 +79,7 @@ p{font-size:1.8vw;color:#A8A399;margin:0;max-width:34ch;line-height:1.35}
 @keyframes ch{0%,100%{opacity:.2}40%{opacity:1}}
 #joinScr{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:5vw;padding:8vh 7vw}
 #joinScr .bk{font-family:"DM Mono",ui-monospace,monospace;font-size:1.5vw;letter-spacing:.3em;color:#8F8A80;text-transform:uppercase}
-#joinScr h2{font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;font-size:8vw;line-height:.9;margin:2vh 0 3vh;color:#F4F2EC}
+#joinScr h2{font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;font-size:8vw;line-height:1;margin:2vh 0 3vh;color:#F4F2EC}
 #joinScr ol{margin:0;padding:0;list-style:none;display:grid;gap:2vh;font-size:2vw;font-weight:700;color:#D8D4CB}
 #joinScr ol b{color:#D7401C;margin-right:1vw}
 #joinScr .u{margin-top:4vh;font-weight:800;font-size:2.4vw;color:#F4F2EC}
@@ -221,7 +222,7 @@ setInterval(overlays, 1000);
 document.addEventListener('DOMContentLoaded', () => { const u = document.getElementById('jUrl'); if(u) u.textContent = link.replace(/^https?:\/\/(www\.)?/,''); });
 loop(); setInterval(loop, 2000);
 </script>
-<div class="ov" id="brandScr"><div><div class="bk" id="bkTxt">Session 07 · Plan 2027</div><h2>Forward<br>with Genie <em id="bkNum">07</em></h2></div>
+<div class="ov" id="brandScr"><div><div class="bk" id="bkTxt">Session 07 · Plan 2027</div><h2>Forward <em id="bkNum">07</em></h2><div class="wg">with Genie</div></div>
 <div class="side" id="bside"><span>Mindset</span><span>Goals</span><span>Community</span></div><div class="chev"><i>›</i><i>›</i><i>›</i></div></div>
 <div class="ov" id="joinScr"><div><div class="bk">Forward with Genie · Session 07</div><h2>Get on<br>the page</h2>
 <ol><li><b>1</b>Open your phone camera</li><li><b>2</b>Point it at the code</li><li><b>3</b>Type your name, tap “I'm in the room”</li></ol><div class="u" id="jUrl"></div></div><div class="qb" id="qrBig"></div></div>
