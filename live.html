@@ -64,6 +64,14 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 .pulse{width:9px;height:9px;border-radius:50%;background:var(--red);flex:none;animation:p 1.6s infinite}
 @keyframes p{0%{box-shadow:0 0 0 0 rgba(210,64,47,.45)}70%{box-shadow:0 0 0 10px rgba(210,64,47,0)}100%{box-shadow:0 0 0 0 rgba(210,64,47,0)}}
 .hello h1{font-size:clamp(40px,12vw,54px);font-weight:900;line-height:.95;margin:8px 0 10px}
+.hello .kick{font-family:Archivo,system-ui,sans-serif;font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
+.hello h1{margin:6px 0 8px}
+.hello .when{font-weight:700;font-size:15.5px;color:var(--ink);margin:0 0 16px}
+.agenda{display:flex;align-items:center;gap:4px;margin:0 0 18px}
+.agenda span{white-space:nowrap;font-weight:800;font-size:12px;padding:6px 9px;border-radius:999px;background:var(--paper);color:var(--soft);animation:ag 6.4s infinite;animation-delay:calc(var(--k) * 1.6s)}
+.agenda i{flex:1;min-width:4px;max-width:12px;width:8px;height:2px;background:var(--line);border-radius:2px}
+@keyframes ag{0%,22%{background:var(--ink);color:#fff;transform:translateY(-1px)}28%,100%{background:var(--paper);color:var(--soft);transform:none}}
+@media (prefers-reduced-motion:reduce){.agenda span{animation:none}}
 .hello .lead{font-size:17px;color:var(--soft);margin:0 0 18px}
 .hello #nm{font-size:20px;padding:16px}
 .label{display:block;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
@@ -831,8 +839,10 @@ function renderHello(m){
   m.innerHTML = `
     <div class="card hello">
       <div class="body">
+        ${O('session_kick') ? `<div class="kick">${esc(O('session_kick'))}</div>` : ''}
         <h1>${esc(cfg.title)}</h1>
-        ${letters().length ? `<div class="write">${letters().map(x=>`<span>${esc(x.letter)}</span>`).join('')}</div>` : ''}
+        ${O('when') ? `<div class="when">${esc(O('when'))}</div>` : ''}
+        ${Array.isArray(O('agenda')) && O('agenda').length ? `<div class="agenda" id="agenda">${O('agenda').map((a,k)=>`<span style="--k:${k}">${esc(a)}</span>`).join('<i></i>')}</div>` : ''}
         <p class="lead">${esc(cfg.intro)}</p>
         <input type="text" id="nm" maxlength="24" autocomplete="given-name" placeholder="Your first name" aria-label="Your first name">
         <div class="whereq" role="group" aria-label="Where are you?"><button data-m="room" class="${answers._mode==='room'?'on':''}">I'm here with Genie</button><button data-m="online" class="${answers._mode==='online'?'on':''}">I'm watching online</button></div>
