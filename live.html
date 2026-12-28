@@ -365,7 +365,7 @@ function renderDots(){
 function waitLine(){
   const u = unlocked();
   if(u >= REVEAL() || view < u) return '';
-  return `<div class="wait"><span class="pulse"></span>${u===0 ? 'Now look up. Your first card opens soon.' : 'Eyes up. The next card opens soon.'}</div>`;
+  return `<div class="wait"><span class="pulse"></span>${answers._mode==='online' ? (u===0 ? 'Your first card opens here when we start.' : 'The next card opens here soon.') : (u===0 ? 'Now look up. Your first card opens soon.' : 'Eyes up. The next card opens soon.')}</div>`;
 }
 function navHTML(){
   const u = unlocked();
