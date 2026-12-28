@@ -181,6 +181,8 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 /* online: video on top, cards underneath */
 #fix{position:sticky;top:0;z-index:9}
 #stage{background:#0F0F10;color:#F4F2EC}
+#cdown{background:#D7401C;color:#fff;text-align:center;font-weight:800;font-size:14px;padding:9px 14px;letter-spacing:.01em}
+#cdown span{font-weight:600;opacity:.9}
 #stage .in{max-width:520px;margin:0 auto}
 #stage .vid{position:relative;aspect-ratio:16/9}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
@@ -236,7 +238,7 @@ body.chat-pad{padding-bottom:80px}
 </style>
 </head>
 <body>
-<div id="fix"><div id="stage" class="hide"></div><div id="tb" class="hide" role="timer"><i></i><b></b></div></div>
+<div id="fix"><div id="stage" class="hide"></div><div id="cdown" class="hide"></div><div id="tb" class="hide" role="timer"><i></i><b></b></div></div>
 <div class="wrap">
   <div class="top">
     <div class="brand" id="brand"></div>
@@ -515,6 +517,7 @@ async function loadPass(){
   try{ const r = await rpc('live_me', {p_slug:SLUG, p_device:answers._device}); if(r){ const was = pass.ok; pass = r; drawStage(); if(was !== pass.ok && (view === 0 || view >= REVEAL())) render(); } }catch(e){}
 }
 function drawStage(){
+  try{ drawCountdown(); }catch(e){}
   const st = $('#stage'); if(!online()){ st.classList.add('hide'); if(shown){ st.innerHTML = ''; shown = ''; } return; }
   const key = [pass.video, pass.meet].join('|') || 'soon'; st.classList.remove('hide');
   if(shown === key) return; shown = key;
@@ -1073,6 +1076,20 @@ async function chatPoll(){
   if(fresh.length){ chat.msgs = chat.msgs.concat(fresh).slice(-150); chat.last = fresh[fresh.length-1].id; }
   chatDraw();
 }
+
+/* Countdown for online people until the session starts */
+function drawCountdown(){
+  const el = $('#cdown'); if(!el) return;
+  const st = online() && pass.start ? +pass.start : 0, left = st - Date.now();
+  if(!st || left <= -60000){ el.classList.add('hide'); return; }
+  const d = new Date(st), h = d.getHours() % 12 || 12, m = String(d.getMinutes()).padStart(2,'0'), at = `${h}:${m}${d.getHours() >= 12 ? 'pm' : 'am'}`;
+  let txt;
+  if(left <= 60000) txt = 'Starting now. Keep this page open.';
+  else { const mins = Math.ceil(left / 60000), H = Math.floor(mins / 60), M = mins % 60;
+    txt = `We start at ${at} <span>· in ${H ? H + 'h ' : ''}${M}m</span>`; }
+  el.innerHTML = txt; el.classList.remove('hide');
+}
+setInterval(drawCountdown, 15000); setTimeout(drawCountdown, 1200);
 setInterval(() => { if(!document.hidden) chatPoll(); }, 4000);
 setTimeout(chatPoll, 1500);
 </script>
