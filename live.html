@@ -197,6 +197,12 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 #stage .sb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;font-size:13px;font-weight:700}
 #stage .sb button,#stage .sb a{background:none;border:1px solid rgba(255,255,255,.28);border-radius:9px;color:#fff;font:inherit;font-size:12.5px;padding:7px 11px;text-decoration:none;cursor:pointer}
 #stage .soon{padding:22px 18px;font-weight:700;font-size:15px}
+.whereq.ico button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px 13px}
+.whereq.ico button svg{color:var(--red)}.whereq.ico button.on svg{color:#fff}
+.hcd{display:flex;align-items:baseline;gap:10px;margin:2px 0 12px}
+.hcd span{font-weight:700;font-size:14px;color:var(--soft)}
+.hcd b{font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:30px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--red)}
+body.on-hello #brand{visibility:hidden}
 .whereq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
 .whereq button{font:inherit;font-weight:700;font-size:15px;padding:14px 8px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .whereq button.on{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -408,7 +414,7 @@ function renderDots(){
 function waitLine(){
   const u = unlocked();
   if(u >= REVEAL() || view < u) return '';
-  return `<div class="wait"><span class="pulse"></span>${answers._mode==='online' ? (u===0 ? 'Your first card opens here when we start.' : 'The next card opens here soon.') : (u===0 ? 'Now look up. Your first card opens soon.' : 'Eyes up. The next card opens soon.')}</div>`;
+  return `<div class="wait"><span class="pulse"></span>${answers._mode!=='room' ? (u===0 ? 'Your first card opens here when we start.' : 'The next card opens here soon.') : (u===0 ? 'Now look up. Your first card opens soon.' : 'Eyes up. The next card opens soon.')}</div>`;
 }
 function navHTML(){
   const u = unlocked();
@@ -471,6 +477,7 @@ function render(){
   clearInterval(timerTick); timerTick = null; clearInterval(roomTick);
   const m = $('#main');
   window.scrollTo({top:0});
+  document.body.classList.toggle('on-hello', view === 0);
   if(view === 0) return renderHello(m);
   if(view >= REVEAL()) return renderReveal(m);
   const s = vary(cfg.steps[view-1]);
@@ -840,16 +847,18 @@ function renderHello(m){
     <div class="card hello">
       <div class="body">
         ${O('session_kick') ? `<div class="kick">${esc(O('session_kick'))}</div>` : ''}
-        <h1>${esc(cfg.title)}</h1>
+        <h1>${esc(O('hello_title') || cfg.title)}</h1>
+        <div class="hcd hide" id="hcd"><span>Starts in</span><b id="hcdT"></b></div>
         ${O('when') ? `<div class="when">${esc(O('when'))}</div>` : ''}
         ${Array.isArray(O('agenda')) && O('agenda').length ? `<div class="agenda" id="agenda">${O('agenda').map((a,k)=>`<span style="--k:${k}">${esc(a)}</span>`).join('<i></i>')}</div>` : ''}
         <p class="lead">${esc(cfg.intro)}</p>
         <input type="text" id="nm" maxlength="24" autocomplete="given-name" placeholder="Your first name" aria-label="Your first name">
-        <div class="whereq" role="group" aria-label="Where are you?"><button data-m="room" class="${answers._mode==='room'?'on':''}">I'm here with Genie</button><button data-m="online" class="${answers._mode==='online'?'on':''}">I'm watching online</button></div>
+        <div class="whereq ico" role="group" aria-label="Where are you?"><button data-m="room" class="${answers._mode==='room'?'on':''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>I'm in the room</span></button><button data-m="online" class="${answers._mode==='online'?'on':''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>I'm watching online</span></button></div>
         ${answers._mode==='online' ? (pass.ok ? `<div class="passok">You're in${pass.name ? ', ' + esc(pass.name) : ''}. Keep this page open.</div>` : passHTML('Enter your pass code', "It's in your ticket email. It opens the live video.")) : ''}
       </div>
     </div>
     ${answers._mode==='online' && !pass.ok ? '' : u>0 ? `<div class="nav"><button class="btn dark full" id="go">Open card ${u>=REVEAL()?1:u}</button></div>` : waitLine()}`;
+  drawHelloCd();
   const nm = $('#nm'); nm.value = answers.name || '';
   nm.addEventListener('input', () => { answers.name = nm.value.trim(); persist(); saveProfile(); });
   m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { answers._mode = b.dataset.m; persist(); drawStage(); if(ready() && unlocked() > 0 && unlocked() < REVEAL()) view = unlocked(); render(); });
@@ -1087,6 +1096,16 @@ async function chatPoll(){
   chatDraw();
 }
 
+
+/* Countdown on the opening screen: room start, or online start once they pick online */
+function drawHelloCd(){
+  const el = $('#hcd'); if(!el) return;
+  const t = Date.parse(answers._mode === 'online' ? (O('online_starts') || O('room_starts') || '') : (O('room_starts') || '')), left = t - Date.now();
+  if(!t || left <= 0){ el.classList.add('hide'); return; }
+  const z = n => String(n).padStart(2,'0'), S = Math.floor(left/1000), H = Math.floor(S/3600), M = Math.floor(S%3600/60), X = S%60;
+  $('#hcdT').textContent = `${H ? z(H) + ':' : ''}${z(M)}:${z(X)}`; el.classList.remove('hide');
+}
+setInterval(drawHelloCd, 1000);
 /* Countdown for online people until the session starts */
 function drawCountdown(){
   const el = $('#cdown'); if(!el) return;
