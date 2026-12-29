@@ -262,6 +262,12 @@ body.chat-pad{padding-bottom:80px}
 .ctabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 #askList{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .anote{margin:0 0 4px;color:var(--soft);font-size:14px}
+.pq{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pq.mine{border-color:#E9B8A8}.pq.done{opacity:.55}
+.pq p{margin:0;font-weight:600;font-size:14.5px;line-height:1.4;flex:1}.pq small{display:block;color:var(--soft);font-weight:700;font-size:12px;margin-top:3px}
+.pv{flex:none;width:46px;border:1.5px solid var(--line);background:var(--paper);border-radius:11px;padding:5px 0;display:flex;flex-direction:column;align-items:center;font:inherit;cursor:pointer;color:var(--ink)}
+.pv span{font-size:12px;line-height:1}.pv b{font-size:15px}
+.pv.on{background:#D7401C;border-color:#D7401C;color:#fff}
 #voiceBox{padding:8px 12px 0;border-top:1px solid var(--line)}
 .vbtn{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:#D7401C;color:#fff;border-radius:14px;padding:12px 14px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .vbtn i{display:block;font-style:normal;font-weight:600;font-size:12.5px;opacity:.85;margin-top:2px}
@@ -1118,7 +1124,7 @@ function chatBuild(){
   <form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="280" placeholder="${CHAT_PH}" enterkeyhint="send"><button>Send</button></form>
   <form id="askForm" class="hide" autocomplete="off"><textarea id="askIn" maxlength="400" rows="2" placeholder="Your question for Genie"></textarea><button>Send</button></form></div>`);
   $('#chatPill').onclick = () => chatOpen(true); $('#csX').onclick = () => chatOpen(false);
-  document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { chat.tab = b.dataset.ct; chatDraw(); });
+  document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { chat.tab = b.dataset.ct; chatDraw(); if(chat.tab === 'ask') loadPub(); });
   $('#chatForm').onsubmit = async ev => { ev.preventDefault(); const i = $('#chatIn'); if(!i || !chat.on) return; const t = i.value.trim(); if(!t) return;
     i.value = ''; let r = null; try{ r = await rpc('live_chat_send', {p_slug:SLUG, p_device:answers._device, p_body:t}); }catch(e){}
     if(!r || !r.ok){ i.value = t; i.placeholder = r && r.error === 'slow' ? 'One moment, then send again' : "Didn't send. Try again."; setTimeout(() => i.placeholder = CHAT_PH, 3000); return; }
@@ -1127,7 +1133,7 @@ function chatBuild(){
   $('#askForm').onsubmit = async ev => { ev.preventDefault(); const i = $('#askIn'), t = i.value.trim(); if(!t) return;
     i.value = ''; let r = null; try{ r = await rpc('live_ask', {p_slug:SLUG, p_device:answers._device, p_body:t}); }catch(e){}
     if(!r || !r.ok){ i.value = t; i.placeholder = r && r.error === 'slow' ? 'One moment, then send again' : "Didn't send. Try again."; setTimeout(() => i.placeholder = 'Your question for Genie', 3000); return; }
-    chatPoll(); };
+    chatPoll(); loadPub(); };
 }
 /* Voice questions: up to 1 minute, recorded on the phone, heard by Genie and the team */
 const VMAX = 60; const voice = {rec:null, chunks:[], blob:null, url:null, t0:0, tick:null, stream:null, mime:'', secs:0, sent:0};
@@ -1168,6 +1174,18 @@ async function voiceSend(){
   const why = r && r.error === 'slow' ? 'Wait 30 seconds, then send again.' : r && r.error === 'many' ? "You've sent 3 voice questions. Type any more below." : r && r.error === 'big' ? 'That one is too long. Keep it under a minute.' : "Didn't send. Check your data and try again.";
   voiceDraw('review'); const p = document.createElement('p'); p.className = 'vmsg'; p.textContent = why; $('#voiceBox').appendChild(p);
 }
+/* everyone's questions (no names): tap to vote for the ones you want answered */
+chat.pub = chat.pub || [];
+async function loadPub(){ try{ chat.pub = await rpc('live_q_public', {p_slug:SLUG, p_device:answers._device}) || []; }catch(e){} drawPub(); }
+function drawPub(){
+  const box = $('#askList'); if(!box) return;
+  const L = chat.pub || [];
+  box.innerHTML = `<p class="anote">Questions from everyone online, without names. Tap <b>▲</b> on the ones you want Genie to answer. The most wanted go to the top.</p>` +
+    (L.length ? L.map(q => `<div class="pq ${q.answered?'done':''} ${q.mine?'mine':''}"><button class="pv ${q.voted?'on':''}" data-pv="${q.id}" ${q.answered?'disabled':''} aria-label="Vote"><span>▲</span><b>${q.votes||0}</b></button><p>${esc(q.body)}${q.mine ? '<small>Yours</small>' : ''}${q.answered ? '<small>Answered ✓</small>' : ''}</p></div>`).join('') : '<div class="cempty">No questions yet. Ask the first one below.</div>');
+  box.querySelectorAll('[data-pv]').forEach(b => b.onclick = async () => { const id = +b.dataset.pv, q = chat.pub.find(x => x.id === id); if(!q) return;
+    const up = !q.voted; q.voted = up; q.votes = Math.max(0, (q.votes||0) + (up ? 1 : -1)); drawPub();
+    try{ const r = await rpc('live_q_vote', {p_slug:SLUG, p_device:answers._device, p_id:id, p_up:up}); if(r && r.ok) q.votes = r.votes; }catch(e){} drawPub(); });
+}
 function chatOpen(v){ chat.open = v; $('#chatSheet').classList.toggle('on', v); if(!v && document.activeElement) document.activeElement.blur(); if(v) chatDraw(); }
 function chatDraw(){
   const w = chat.watching;
@@ -1181,9 +1199,7 @@ function chatDraw(){
     : `<div class="cm ${m.kind === 'host' ? 'host' : m.mine ? 'me' : ''}"><b>${m.kind === 'host' ? esc(m.name || 'Genie') : m.mine ? 'You' : esc(m.name)}</b>${esc(m.body)}</div>`).join('')
     : '<div class="cempty">Say hi. Everyone watching online sees it.</div>';
   if(stick || chat.open) l.scrollTop = l.scrollHeight;
-  const qs = chat.msgs.filter(m => m.kind === 'q');
-  $('#askList').innerHTML = `<p class="anote">Genie may show your question on screen when he answers it. He answers as many as he can.</p>` +
-    qs.map(m => `<div class="cm me"><b>${chat.done.includes(m.id) ? 'Answered ✓' : 'Sent to Genie'}</b>${esc(m.body)}</div>`).join('');
+  drawPub();
   const f = $('#chatForm');
   if(!chat.on){ f.classList.add('off'); f.innerHTML = 'Chat is paused. You can still ask Genie a question.'; }
   else if(!$('#chatIn')){ f.classList.remove('off'); f.innerHTML = `<input id="chatIn" maxlength="280" placeholder="${CHAT_PH}" enterkeyhint="send"><button>Send</button>`; }
@@ -1228,6 +1244,7 @@ function drawCountdown(){
 }
 setInterval(drawCountdown, 15000); setTimeout(drawCountdown, 1200);
 setInterval(() => { if(!document.hidden) chatPoll(); }, 4000);
+setInterval(() => { if(!document.hidden && chat.open && chat.tab === 'ask') loadPub(); }, 5000);
 setTimeout(chatPoll, 1500);
 </script>
 </body>

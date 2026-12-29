@@ -429,7 +429,7 @@ async function team(){
 $('#teamGo').onclick = team;
 
 /* ---------- questions: voice notes and typed ---------- */
-let Q = {voice:[], typed:[]}, qOpen = false, playing = null;
+let Q = {voice:[], typed:[]}, qOpen = false, playing = null, qSort = 'priority';
 async function loadQ(){
   try{ const [v, a] = await Promise.all([rpc('live_voice_list', {p_slug:SLUG, p_pin:pin}), rpc('live_chat_admin', {p_slug:SLUG, p_pin:pin, p_after:0})]);
     Q.voice = v || []; Q.typed = (a && a.qs) || []; }catch(e){ return; }
@@ -453,15 +453,24 @@ function showQ(item){
       $('#qGo').click(); saveBoard({on:true, items, cur:id, done:b.done.filter(x => x !== id)}); };
   });
 }
+function sortQ(list, voice){
+  const L = list.slice(), t = x => +new Date(x.at || 0), done = x => voice ? x.played : x.answered;
+  const by = {priority:(a,b) => done(a)-done(b) || (b.starred?1:0)-(a.starred?1:0) || (b.votes||0)-(a.votes||0) || t(a)-t(b),
+    votes:(a,b) => done(a)-done(b) || (b.votes||0)-(a.votes||0) || t(a)-t(b), newest:(a,b) => t(b)-t(a), oldest:(a,b) => t(a)-t(b)};
+  return L.sort(by[qSort] || by.priority);
+}
 function drawQ(){
   const box = $('#qList'); if(!box) return;
   const B = board();
-  const v = Q.voice.map(x => `<div class="qi ${x.played?'done':''}"><div class="who">${icon('question','#E2513F')}${esc(x.name || 'Someone')}<small>voice · ${x.secs||'?'}s</small></div><div class="acts"><button class="btn red" data-play="${x.id}">${playing===x.id?'■ Stop':'▶ Play'}</button><button class="btn white" data-showv="${x.id}">Show on screens</button><button class="btn" data-vdone="${x.id}" data-v="${x.played?0:1}">${x.played?'Undo':'Answered'}</button><button class="btn" data-vhide="${x.id}">Hide</button></div></div>`).join('');
-  const t = Q.typed.map(x => `<div class="qi ${x.answered?'done':''}"><div class="who">${esc(x.name || 'Someone')}<small>typed · ${esc(whenOf(x.at))}</small></div><p>${esc(x.body)}</p><div class="acts"><button class="btn white" data-showt="${x.id}">Show on screens</button><button class="btn" data-qdone="${x.id}" data-v="${x.answered?0:1}">${x.answered?'Undo':'Answered'}</button></div></div>`).join('');
+  const v = sortQ(Q.voice, true).map(x => `<div class="qi ${x.played?'done':''}"><div class="who">${x.starred?'<span style="color:var(--amber)">★</span>':icon('question','#E2513F')}${esc(x.name || 'Someone')}<small>voice · ${x.secs||'?'}s${x.starred?' · team pick':''}</small></div><div class="acts"><button class="btn red" data-play="${x.id}">${playing===x.id?'■ Stop':'▶ Play'}</button><button class="btn white" data-showv="${x.id}">Show on screens</button><button class="btn" data-vdone="${x.id}" data-v="${x.played?0:1}">${x.played?'Undo':'Answered'}</button><button class="btn" data-vhide="${x.id}">Hide</button><button class="btn" data-star="v${x.id}" data-v="${x.starred?0:1}">${x.starred?'★ Unpick':'☆ Pick'}</button></div></div>`).join('');
+  const t = sortQ(Q.typed, false).map(x => `<div class="qi ${x.answered?'done':''}"><div class="who">${x.starred?'<span style="color:var(--amber)">★</span>':''}${esc(x.name || 'Someone')}<small>▲ ${x.votes||0} · ${esc(whenOf(x.at))}${x.starred?' · team pick':''}</small></div><p>${esc(x.body)}</p><div class="acts"><button class="btn white" data-showt="${x.id}">Show on screens</button><button class="btn" data-star="q${x.id}" data-v="${x.starred?0:1}">${x.starred?'★ Unpick':'☆ Pick'}</button><button class="btn" data-qdone="${x.id}" data-v="${x.answered?0:1}">${x.answered?'Undo':'Answered'}</button></div></div>`).join('');
   const bd = B.items.length ? `<div class="mono" style="margin:4px 0 8px">On their screens now</div>${B.items.map(x => { const now = x.id === B.cur, dn = B.done.includes(x.id);
       return `<div class="qi" style="${now?'border-color:var(--red);background:#2a1714':''}${dn?';opacity:.55':''}"><div class="who">${now?'<span class="badge now" style="font-family:DM Mono,monospace;font-size:10px;padding:3px 7px;border-radius:6px">NOW</span>':''}${esc(x.name||'')}<small>${x.voice?'voice':''}</small></div><p>${esc(x.text)}</p><div class="acts">${now?'':`<button class="btn red" data-bcur="${esc(x.id)}">Highlight</button>`}<button class="btn" data-bdone="${esc(x.id)}">${dn?'Not done':'Done ✓'}</button><button class="btn" data-brm="${esc(x.id)}">Remove</button></div></div>`; }).join('')}<button class="btn" id="bClear" style="width:100%;margin-bottom:14px">Clear all from their screens</button>` : '';
-  box.innerHTML = bd + (v ? `<div class="mono" style="margin:4px 0 8px">Voice questions</div>${v}` : '') + (t ? `<div class="mono" style="margin:14px 0 8px">Typed questions</div>${t}` : '') || '<div class="empty">No questions yet. They show here the moment someone sends one.</div>';
+  const sortBar = `<div class="seg3" style="grid-template-columns:repeat(4,1fr);margin:0 0 12px">${[['priority','Priority'],['votes','Most votes'],['newest','Newest'],['oldest','Oldest']].map(([k,l]) => `<button data-sort="${k}" class="${qSort===k?'on':''}">${l}</button>`).join('')}</div>`;
+  box.innerHTML = bd + sortBar + (v ? `<div class="mono" style="margin:4px 0 8px">Voice questions</div>${v}` : '') + (t ? `<div class="mono" style="margin:14px 0 8px">Typed questions</div>${t}` : '') || '<div class="empty">No questions yet. They show here the moment someone sends one.</div>';
   box.querySelectorAll('[data-play]').forEach(b => b.onclick = () => playVoice(+b.dataset.play));
+  box.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { qSort = b.dataset.sort; drawQ(); });
+  box.querySelectorAll('[data-star]').forEach(b => b.onclick = async () => { const k = b.dataset.star; try{ await rpc('live_q_star', {p_slug:SLUG, p_pin:pin, p_kind:k[0]==='v'?'v':'q', p_id:+k.slice(1), p_starred:b.dataset.v==='1'}); }catch(e){} loadQ(); });
   box.querySelectorAll('[data-showv]').forEach(b => b.onclick = () => { const x = Q.voice.find(y => y.id === +b.dataset.showv); if(x) showQ({key:'v'+x.id, name:x.name, voice:true, when:whenOf(x.at)}); });
   box.querySelectorAll('[data-showt]').forEach(b => b.onclick = () => { const x = Q.typed.find(y => y.id === +b.dataset.showt); if(x) showQ({key:'t'+x.id, name:x.name, text:x.body, when:whenOf(x.at)}); });
   box.querySelectorAll('[data-bcur]').forEach(b => b.onclick = () => { const B2 = board(); saveBoard({...B2, on:true, cur:b.dataset.bcur}); });
@@ -483,7 +492,7 @@ async function playVoice(id){
     await audioEl.play();
   }catch(e){ playing = null; audioEl = null; drawQ(); toast("Couldn't play that one."); }
 }
-$('#qGo').onclick = () => { qOpen = true; openSheet(`<div class="mono">Questions</div><h4>Questions</h4><p>Tap <b>Show on screens</b> to put a question under the card on everyone's phone. The one you highlight shows as <b>Now</b>.</p><div id="qList" class="empty">Loading…</div><button class="btn" id="qX" style="width:100%;margin-top:10px">Close</button>`, () => { $('#qX').onclick = () => { qOpen = false; closeSheet(); if(audioEl){ audioEl.pause(); audioEl = null; playing = null; } }; drawQ(); loadQ(); }); };
+$('#qGo').onclick = () => { qOpen = true; openSheet(`<div class="mono">Questions</div><h4>Questions</h4><p>Team picks (★) come first, then the most voted (▲). Tap <b>Show on screens</b> to put one under the card on everyone's phone.</p><div id="qList" class="empty">Loading…</div><button class="btn" id="qX" style="width:100%;margin-top:10px">Close</button>`, () => { $('#qX').onclick = () => { qOpen = false; closeSheet(); if(audioEl){ audioEl.pause(); audioEl = null; playing = null; } }; drawQ(); loadQ(); }); };
 setInterval(() => { if(!document.hidden && pin && ev) loadQ(); }, 5000);
 
 function help(){

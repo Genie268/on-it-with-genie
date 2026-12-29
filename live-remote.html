@@ -155,7 +155,7 @@ body.modmode #online > .panel:has(#yv), body.modmode #online > .panel:has(#yv) ~
 
     <section id="online" class="hide" style="display:flex;flex-direction:column;gap:12px">
       <div class="panel"><b id="onCount" style="font-size:20px">Online people</b><p class="note">Online ticket holders who have entered their pass code.</p></div>
-      <div class="panel"><b id="rqW" style="font-size:17px">Questions</b><p class="note" style="margin:4px 0 0">Only you see these. Tap Answered once you have covered one.</p><div id="rqList" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:12px"></div></div>
+      <div class="panel"><b id="rqW" style="font-size:17px">Questions</b><p class="note" style="margin:4px 0 0">Tap Pick on the best ones. Genie sees picked questions first, then the most voted.</p><div id="rqList" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:12px"></div></div>
       <div class="panel"><b id="rvW" style="font-size:17px">Voice questions</b><p class="note" style="margin:4px 0 0">Up to 1 minute each. Play one, then tap Answered.</p><div id="rvList" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:12px"></div></div>
       <div class="panel"><div class="toggle"><div><b id="rcW">Chat</b><span>Only online ticket holders can post. Tap Hide on anything you don't want shown.</span></div><label class="sw"><input type="checkbox" id="rcOn"><i></i></label></div>
         <div id="rcList" style="max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:14px 0 10px"></div>
@@ -334,7 +334,8 @@ async function loadChat(){
   try{ const r = await rpc('live_chat_admin', {p_slug:SLUG, p_pin:pin, p_after:0}); if(!r) return; rcMsgs = r.msgs || [];
     const qs = r.qs || [], open = qs.filter(q => !q.answered).length;
     $('#rqW').textContent = open ? `Questions · ${open} waiting` : 'Questions';
-    $('#rqList').innerHTML = qs.length ? qs.map(q => `<div class="rcm ${q.answered?'off':''}"><div><b>${esc(q.name)}</b>${esc(q.body)}</div><button data-q="${q.id}" data-v="${q.answered?0:1}">${q.answered?'Undo':'Answered'}</button></div>`).join('') : '<p class="note" style="margin:0">No questions yet.</p>';
+    $('#rqList').innerHTML = qs.length ? qs.map(q => `<div class="rcm ${q.answered?'off':''}" style="${q.starred?'border-color:#E8A23A':''}"><div><b>${q.starred?'★ ':''}${esc(q.name)} <span style="font-weight:600;color:var(--soft)">· ▲ ${q.votes||0}</span></b>${esc(q.body)}</div><div style="display:flex;flex-direction:column;gap:6px"><button data-star="${q.id}" data-v="${q.starred?0:1}" style="${q.starred?'background:#E8A23A;color:#1a1206;border-color:#E8A23A':''}">${q.starred?'★ Picked':'☆ Pick'}</button><button data-q="${q.id}" data-v="${q.answered?0:1}">${q.answered?'Undo':'Answered'}</button></div></div>`).join('') : '<p class="note" style="margin:0">No questions yet.</p>';
+    $('#rqList').querySelectorAll('[data-star]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await rpc('live_q_star', {p_slug:SLUG, p_pin:pin, p_kind:'q', p_id:+b.dataset.star, p_starred:b.dataset.v === '1'}); }catch(e){} loadChat(); });
     $('#rqList').querySelectorAll('[data-q]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await rpc('live_q_answered', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.q, p_answered:b.dataset.v === '1'}); }catch(e){} loadChat(); });
     $('#rcW').textContent = r.watching ? `Chat · ${r.watching} watching now` : 'Chat'; $('#rcOn').checked = r.on;
     const l = $('#rcList'), stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
@@ -351,8 +352,9 @@ let rvPlaying = null, rvAudio = null, rvItems = [];
 async function loadVoice(){
   try{ rvItems = await rpc('live_voice_list', {p_slug:SLUG, p_pin:pin}) || []; }catch(e){ return; }
   const n = rvItems.filter(x => !x.played).length; $('#rvW').textContent = n ? `Voice questions · ${n} waiting` : 'Voice questions';
-  $('#rvList').innerHTML = rvItems.length ? rvItems.map(x => `<div style="background:#1B1813;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;${x.played?'opacity:.55':''}"><b>${esc(x.name||'Someone')}</b> <span class="note">· ${x.secs||'?'}s</span><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm go" data-rvp="${x.id}">${rvPlaying===x.id?'■ Stop':'▶ Play'}</button><button class="btn sm line" data-rvd="${x.id}" data-v="${x.played?0:1}">${x.played?'Undo':'Answered'}</button><button class="btn sm line" data-rvh="${x.id}">Hide</button></div></div>`).join('') : '<p class="note">None yet.</p>';
+  $('#rvList').innerHTML = rvItems.length ? rvItems.map(x => `<div style="background:#1B1813;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;${x.played?'opacity:.55':''}"><b>${x.starred?'★ ':''}${esc(x.name||'Someone')}</b> <span class="note">· ${x.secs||'?'}s</span><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm line" data-rvs="${x.id}" data-v="${x.starred?0:1}" style="${x.starred?'background:#E8A23A;color:#1a1206;border-color:#E8A23A':''}">${x.starred?'★ Picked':'☆ Pick'}</button><button class="btn sm go" data-rvp="${x.id}">${rvPlaying===x.id?'■ Stop':'▶ Play'}</button><button class="btn sm line" data-rvd="${x.id}" data-v="${x.played?0:1}">${x.played?'Undo':'Answered'}</button><button class="btn sm line" data-rvh="${x.id}">Hide</button></div></div>`).join('') : '<p class="note">None yet.</p>';
   $('#rvList').querySelectorAll('[data-rvp]').forEach(b => b.onclick = () => rvPlay(+b.dataset.rvp));
+  $('#rvList').querySelectorAll('[data-rvs]').forEach(b => b.onclick = async () => { try{ await rpc('live_q_star', {p_slug:SLUG, p_pin:pin, p_kind:'v', p_id:+b.dataset.rvs, p_starred:b.dataset.v === '1'}); }catch(e){} loadVoice(); });
   $('#rvList').querySelectorAll('[data-rvd]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.rvd, p_played:b.dataset.v==='1', p_hidden:null}); }catch(e){} loadVoice(); });
   $('#rvList').querySelectorAll('[data-rvh]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.rvh, p_played:null, p_hidden:true}); }catch(e){} loadVoice(); });
 }
@@ -649,7 +651,7 @@ async function modStart(){
   document.querySelector('.tabs').classList.add('hide');
   ['run','edit','more'].forEach(id => $('#'+id).classList.add('hide')); $('#online').classList.remove('hide');
   $('#rcIn').placeholder = 'Reply as ' + me.name + ' (team)';
-  const rqNote = $('#rqW') && $('#rqW').nextElementSibling; if(rqNote) rqNote.textContent = 'Questions from online people. Tick Answered once Genie covers one.';
+  const rqNote = $('#rqW') && $('#rqW').nextElementSibling; if(rqNote) rqNote.textContent = 'Tap Pick on the best ones. Genie sees picks first, then the most voted. Tick Answered once he covers one.';
   loadOnline(true); loadChat(); loadVoice();
 }
 if(MOD){ modStart(); }
