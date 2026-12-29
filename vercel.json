@@ -231,6 +231,10 @@
       "destination": "/join.html"
     },
     {
+      "source": "/live/rsvp",
+      "destination": "/rsvp.html"
+    },
+    {
       "source": "/events/invite/",
       "destination": "/invite.html"
     },
