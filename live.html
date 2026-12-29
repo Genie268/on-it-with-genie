@@ -189,7 +189,25 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 /* online: video on top, cards underneath */
 #fix{position:sticky;top:0;z-index:9}
 #stage{background:#0F0F10;color:#F4F2EC}
-html.peek #fix,html.peek .nav,html.peek .wait,html.peek #chatPill{display:none!important}
+html.peek .nav,html.peek .wait,html.peek #chatPill,html.peek #cdown,html.peek #tb{display:none!important}
+.fakevid{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 40%,#2a2622,#0F0F10);color:#A39C90;font-weight:700;font-size:13px}
+.fakevid i{width:46px;height:46px;border-radius:50%;background:#D7401C;display:grid;place-items:center}
+/* with the video pinned on top, everything below gets tighter so the page stays one clean column */
+body.vid-on .cill{padding:10px 16px 6px}
+body.vid-on .cill.talk svg,body.vid-on .cill.anchors svg{height:104px}
+body.vid-on .cill.poll svg{height:70px}
+body.vid-on .cill.question svg{height:58px}
+body.vid-on .talk{font-size:clamp(30px,9vw,42px)}
+body.vid-on .talk.long{font-size:clamp(26px,7.4vw,36px)}
+#qnow{display:none}
+body.vid-on #qnow.on{display:block;background:#0F0F10;color:#fff;border-top:1px solid #2a2622;padding:10px 14px 12px;border-left:5px solid #D7401C}
+#qnow .qt{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:#B9B3A8;margin-bottom:4px}
+#qnow .qt b{background:#D7401C;color:#fff;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:5px}
+#qnow p{margin:0;font-size:15px;line-height:1.35;font-weight:700;max-width:520px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.vid-on #stage .sb{padding:5px 12px;font-size:12px}
+body.vid-on #stage .sb button,body.vid-on #stage .sb a{padding:5px 9px;font-size:12px}
+#qnow.pop{animation:qbpop .5s cubic-bezier(.2,.8,.2,1.2)}
+body.vid-on #qboard .qbnow{display:none}
 html.peek body{pointer-events:none}
 .cill{background:linear-gradient(180deg,#F6F1E8,#FFFDF9);border-bottom:1px solid var(--line);display:flex;justify-content:center;align-items:center;padding:14px 18px 8px}
 .cill svg{display:block;width:auto;max-width:100%}
@@ -296,7 +314,7 @@ body.chat-pad{padding-bottom:80px}
 </style>
 </head>
 <body>
-<div id="fix"><div id="stage" class="hide"></div><div id="cdown" class="hide"></div><div id="tb" class="hide" role="timer"><i></i><b></b></div></div>
+<div id="fix"><div id="stage" class="hide"></div><div id="cdown" class="hide"></div><div id="qnow"></div><div id="tb" class="hide" role="timer"><i></i><b></b></div></div>
 <div class="wrap">
   <div class="top">
     <div class="brand" id="brand"></div>
@@ -580,21 +598,23 @@ function render(){
 }
 
 /* ---------- questions board: the ones Genie is answering, shown under the card ---------- */
-let boardSig = '', boardCur = null;
+let boardSig = '', boardCur = undefined;
 function drawBoard(){
   const el = $('#qboard'); if(!el) return;
   const b = cfg.opts && cfg.opts.qboard;
   const items = b && b.on && Array.isArray(b.items) ? b.items : [];
   const sig = JSON.stringify(b && b.on ? b : null); if(sig === boardSig) return; boardSig = sig;
-  if(!items.length){ el.innerHTML = ''; el.classList.remove('on'); return; }
+  if(!items.length){ el.innerHTML = ''; el.classList.remove('on'); const q0 = $('#qnow'); if(q0){ q0.className = ''; q0.innerHTML = ''; } return; }
   const done = b.done || [], cur = items.find(x => x.id === b.cur);
   const tag = x => (x.voice ? 'Voice question' : 'Question') + (x.when ? ' · ' + x.when : '');
-  const fresh = cur && cur.id !== boardCur; boardCur = cur ? cur.id : null;
+  const first = boardCur === undefined, fresh = cur && cur.id !== boardCur; boardCur = cur ? cur.id : null;
   el.classList.add('on');
+  const pin = $('#qnow');
+  if(pin){ if(cur){ pin.className = 'on' + (fresh ? ' pop' : ''); pin.innerHTML = `<div class="qt"><b>Now</b>Genie is answering${cur.name ? ' · ' + esc(cur.name) : ''}</div><p>${esc(cur.text)}</p>`; } else { pin.className = ''; pin.innerHTML = ''; } }
   el.innerHTML = `<div class="qbh"><span class="qbdot"></span>Questions Genie is answering</div>` +
     (cur ? `<div class="qbnow ${fresh?'pop':''}"><div class="qbtag"><b>Now</b>${esc(tag(cur))}</div><p>${esc(cur.text)}</p>${cur.name ? `<small>${esc(cur.name)}</small>` : ''}</div>` : '') +
     items.filter(x => !cur || x.id !== cur.id).map(x => `<div class="qbi ${done.includes(x.id)?'done':''}"><span>${done.includes(x.id) ? '✓' : '•'}</span><p>${esc(x.text)}${x.name ? ` <small>· ${esc(x.name)}</small>` : ''}</p></div>`).join('');
-  if(fresh && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) setTimeout(() => { try{ el.scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){} }, 60);
+  if(fresh && !first && !document.body.classList.contains('vid-on') && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) setTimeout(() => { try{ el.scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){} }, 60);
 }
 
 /* ---------- talk slide: nothing to fill in ---------- */
@@ -615,7 +635,8 @@ async function loadPass(){
 }
 function drawStage(){
   try{ drawCountdown(); }catch(e){}
-  const st = $('#stage'); if(!online()){ st.classList.add('hide'); if(shown){ st.innerHTML = ''; shown = ''; } return; }
+  if(IS_PEEK){ const sp = $('#stage'); sp.classList.remove('hide'); sp.innerHTML = '<div class="in"><div class="fakevid"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></i>Your live video sits here for online people</div></div>'; document.body.classList.add('vid-on'); return; }
+  const st = $('#stage'); document.body.classList.toggle('vid-on', !!(online() && pass.video)); if(!online()){ st.classList.add('hide'); if(shown){ st.innerHTML = ''; shown = ''; } return; }
   const key = [pass.video, pass.meet].join('|') || 'soon'; st.classList.remove('hide');
   if(shown === key) return; shown = key;
   const meet = pass.meet ? `<a href="${esc(pass.meet)}" target="_blank" rel="noopener">Open Google Meet</a>` : '';
@@ -1117,7 +1138,7 @@ setBrand();
 const LINK_PASS = (new URLSearchParams(location.search).get('pass') || '').trim();
 if(LINK_PASS){ const u = new URL(location.href); u.searchParams.delete('pass'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
 if(IS_PEEK){
-  loadAll();
+  loadAll().then(() => drawStage());
   window.addEventListener('message', e => { const d = e.data || {}; if(d.peek == null) return;
     if(d.reload){ refreshCfg().then(() => { view = Math.max(0, Math.min(REVEAL(), +d.peek)); render(); }); return; }
     view = Math.max(0, Math.min(REVEAL(), +d.peek)); render(); });
