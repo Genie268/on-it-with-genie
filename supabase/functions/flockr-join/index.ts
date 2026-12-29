@@ -1,0 +1,84 @@
+/**
+ * flockr-join: sign up for Flockr.
+ * POST { action:"join", name, email, phone, code? }
+ *   code valid  -> profile made now, January free -> { ok, url }
+ *   code used by this same email -> { ok, url } (opens their profile)
+ *   no code     -> { ok, pay:{ reference, amount_kobo, email } } (FLK_ reference, pending row)
+ * POST { action:"confirm", reference } -> checks Paystack, makes the profile -> { ok, url }
+ * paystack-webhook also calls confirm for FLK_ references.
+ * Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PAYSTACK_SECRET_KEY
+ */
+import { createClient } from "npm:@supabase/supabase-js@2";
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const PAYSTACK = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
+const SITE = "https://www.eugeneobo.com";
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const clean = (v: unknown, n = 120) => String(v ?? "").trim().slice(0, n);
+const url = (t: string) => `${SITE}/flockr?me=${t}`;
+
+async function group() {
+  const { data } = await sb.from("flockr_groups").select("id,starts_on,days").neq("code", "PRACTICE").order("starts_on", { ascending: false }).limit(1).maybeSingle();
+  return data;
+}
+async function price() {
+  const { data } = await sb.rpc("flockr_plan");
+  return Number(data?.price) || 15000;
+}
+async function member(gid: string, name: string, email: string, phone: string | null) {
+  const { data: had } = await sb.from("flockr_members").select("id,token").eq("group_id", gid).ilike("email", email).is("left_at", null).maybeSingle();
+  if (had) return had;
+  const { data, error } = await sb.from("flockr_members").insert({ group_id: gid, name, email, phone }).select("id,token").single();
+  if (error) throw error;
+  return data;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  let p: any = {};
+  try { p = await req.json(); } catch { return json({ ok: false, error: "bad" }, 400); }
+  try {
+    if (p.action === "join") {
+      const name = clean(p.name, 80), email = clean(p.email, 120).toLowerCase(), phone = clean(p.phone, 30) || null, code = clean(p.code, 40).toUpperCase().replace(/\s+/g, "");
+      if (!name) return json({ ok: false, error: "name" });
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: "email" });
+      if (!phone || phone.replace(/\D/g, "").length < 7) return json({ ok: false, error: "phone" });
+      const g = await group(); if (!g) return json({ ok: false, error: "closed" });
+      if (code) {
+        const { data: c } = await sb.from("flockr_codes").select("*").eq("code", code).maybeSingle();
+        if (!c) return json({ ok: false, error: "code" });
+        if (c.used_by) {
+          const { data: m } = await sb.from("flockr_members").select("email,token").eq("id", c.used_by).maybeSingle();
+          if (m && m.email.toLowerCase() === email) return json({ ok: true, url: url(m.token) });
+          return json({ ok: false, error: "code_used" });
+        }
+        const m = await member(c.group_id, name, email, phone);
+        const { data: took } = await sb.from("flockr_codes").update({ used_by: m.id, used_at: new Date().toISOString() }).eq("code", code).is("used_by", null).select("code");
+        if (!took?.length) return json({ ok: false, error: "code_used" });
+        return json({ ok: true, url: url(m.token) });
+      }
+      const { data: had } = await sb.from("flockr_members").select("id").eq("group_id", g.id).ilike("email", email).is("left_at", null).maybeSingle();
+      if (had) return json({ ok: false, error: "have" });
+      const amount = await price(), reference = `FLK_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 6)}`;
+      await sb.from("flockr_joins").insert({ ref: reference, group_id: g.id, name, email, phone, amount });
+      return json({ ok: true, pay: { reference, amount_kobo: amount * 100, email } });
+    }
+    if (p.action === "confirm") {
+      const reference = clean(p.reference, 80);
+      if (!reference.startsWith("FLK_")) return json({ ok: false, error: "bad_reference" }, 400);
+      const { data: j } = await sb.from("flockr_joins").select("*").eq("ref", reference).maybeSingle();
+      if (!j) return json({ ok: false, error: "not_found" }, 404);
+      if (j.member_id) { const { data: m } = await sb.from("flockr_members").select("token").eq("id", j.member_id).single(); return json({ ok: true, url: url(m!.token) }); }
+      const r = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${PAYSTACK}` } });
+      const v = await r.json().catch(() => ({}));
+      if (!v?.status || v?.data?.status !== "success" || Number(v.data.amount) < j.amount * 100) return json({ ok: false, error: "unpaid" });
+      const m = await member(j.group_id, j.name, j.email, j.phone);
+      await sb.from("flockr_joins").update({ member_id: m.id, paid_at: new Date().toISOString() }).eq("ref", reference);
+      return json({ ok: true, url: url(m.token) });
+    }
+    return json({ ok: false, error: "action" }, 400);
+  } catch (e) {
+    console.error(e);
+    return json({ ok: false, error: "server" }, 500);
+  }
+});

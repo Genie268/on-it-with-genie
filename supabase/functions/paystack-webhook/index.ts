@@ -48,6 +48,8 @@ Deno.serve(async (req) => {
     console.log("coaching paid", ref, await call("booking-api", { action: "confirm", reference: ref }));
   } else if (ref.startsWith("FWG_")) {
     console.log("event ticket paid", ref, await call("events-api", { action: "confirm", reference: ref }));
+  } else if (ref.startsWith("FLK_")) {
+    console.log("flockr paid", ref, await call("flockr-join", { action: "confirm", reference: ref }));
   } else if (ref.startsWith("OIWG_")) {
     const cid = meta?.challenger_id;
     if (cid) console.log("challenge paid", ref, await call("verify-payment", { method: "paystack", challenger_id: cid, reference: ref, ...(meta?.access_code ? { access_code: String(meta.access_code) } : {}) }));

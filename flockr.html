@@ -134,6 +134,8 @@ video{width:100%;max-height:62vh;border-radius:18px;background:#000;display:bloc
 .q .in{width:100%;max-width:520px;margin:0 auto;flex:1;display:flex;flex-direction:column}.q .pips{margin:14px 0 0}.q .pips i{background:rgba(255,255,255,.25)}.q .pips i.on{background:#fff}
 .q h1{font-weight:800;font-size:clamp(32px,9vw,42px);line-height:1.06;letter-spacing:-.035em;margin-top:34px;text-wrap:balance}.q .sub{margin-top:10px}
 .q textarea,.q input{margin-top:24px;border:0;border-radius:20px;font-size:20px;padding:18px;font-weight:600}.q .er{color:#FFD3C6}.q .ft{margin-top:auto;padding-top:24px;display:flex;gap:10px}.q label.f{margin-top:22px}.q label.f input{margin-top:8px;font-size:18px}.q .lk{color:#fff}
+.jq{position:relative;overflow:hidden}.jq .in{position:relative;z-index:1}.jbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.jold{margin-top:38px;padding-top:24px;border-top:1px solid rgba(255,255,255,.3)}.jold h2{font-size:20px;font-weight:800}
 .ov{position:fixed;inset:0;background:#081C23;color:#fff;z-index:50;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
 .ov video{flex:1;min-height:0;max-height:none;object-fit:cover;margin:0}.ov .b{margin-top:10px}.ov p{text-align:center;font-weight:700;font-size:18px;margin:12px 0 2px}
 .ts{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-16px);background:var(--ink);color:#fff;font-weight:650;padding:13px 20px;border-radius:16px;box-shadow:0 0 0 1.5px rgba(255,255,255,.35);opacity:0;transition:.2s;pointer-events:none;z-index:60;width:max-content;max-width:90vw;text-align:center}.ts.on{opacity:1;transform:translate(-50%,0)}
@@ -306,16 +308,43 @@ const calOf = m => Object.fromEntries(Object.entries(m.days).map(([k, v]) => [k,
 const on = (s, e, f) => $$(s).forEach(x => x.addEventListener(e, ev => f(x, ev)));
 function dead(t, s, retry){ app.className = ''; $('#tabs').hidden = true; app.innerHTML = `<div class="q"><div class="in"><div class="bar">${LG}</div><h1>${esc(t)}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}${retry ? '<div class="ft"><button class="b w" onclick="location.reload()">Try again</button></div>' : ''}</div></div>`; }
 
-/* ---------- lost link ---------- */
+/* ---------- sign up / open profile ---------- */
+const JOIN = 'https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/flockr-join', PSK = 'pk_live_e68832aeb38271278b021a3bcfbf5aa2e4c579a9';
+const jpost = async b => { try{ const r = await fetch(JOIN, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}); return await r.json(); }catch(e){ return {ok:false, error:'network'}; } };
+const JSAY = {name:'Add your name.', email:'Check your email address.', phone:'Add your phone number.', code:"That code isn't right. Check it, or leave it empty to pay.", code_used:'That code has already been used.', have:'You already have a profile. Open it below with your email and phone.', network:"Couldn't connect. Check your data and try again.", closed:"Sign-up isn't open right now."};
+const BG = `<svg class="jbg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+  <g stroke-width="2.2" opacity=".22"><path d="M300 80q10-9 20 0q10-9 20 0"/><path d="M250 170q8-7 16 0q8-7 16 0"/><path d="M330 520q12-10 24 0q12-10 24 0"/><path d="M30 610q9-8 18 0q9-8 18 0"/><path d="M90 700q7-6 14 0q7-6 14 0"/></g>
+  <g stroke-width="1.6" opacity=".12"><circle cx="360" cy="300" r="90"/><circle cx="360" cy="300" r="60"/><path d="M0 760q100-40 200 0t200 0"/></g>
+  <g fill="#D7401C" stroke="none" opacity=".55"><circle cx="318" cy="210" r="5"/><circle cx="62" cy="540" r="4"/><circle cx="352" cy="660" r="6"/></g></svg>`;
+function loadPay(){ return window.PaystackPop ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'https://js.paystack.co/v2/inline.js'; x.onload = ok; x.onerror = no; document.head.append(x); }); }
 function find(msg){
   app.className = ''; $('#tabs').hidden = true;
-  app.innerHTML = `<div class="q"><form class="in" id="ff"><div class="bar">${LG}</div><h1>Open your profile</h1><p class="sub">Use the email and phone number on your ticket.</p>
+  app.innerHTML = `<div class="q jq">${BG}<form class="in" id="jf"><div class="bar">${LG}</div><h1>Join Flockr</h1><p class="sub">28 days at a time, everyone moving together. ${naira(PLAN.price)} a month. January starts on the 1st.</p>
+    <label class="f">Your name<input type="text" id="jn" autocomplete="name"></label>
+    <label class="f">Email<input type="email" id="je" autocomplete="email" inputmode="email"></label>
+    <label class="f">Phone number<input type="tel" id="jp" autocomplete="tel" inputmode="tel"></label>
+    <label class="f">Code <span style="font-weight:500;opacity:.8">(if you have one, January is free)</span><input type="text" id="jc" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+    <p class="er" id="jr" hidden></p><button class="b red" id="jb" style="margin-top:22px">Join for ${naira(PLAN.price)}</button>
+    <div class="jold"><h2>Came to Forward 07?</h2><p class="sub">Your profile is already made. Open it with the email and phone on your ticket.</p>
     <label class="f">Email<input type="email" id="fe" autocomplete="email" inputmode="email"></label><label class="f">Phone number<input type="tel" id="fp" autocomplete="tel" inputmode="tel"></label><p class="er" id="fr" ${msg ? '' : 'hidden'}>${esc(msg || '')}</p>
-    <button class="b red" style="margin-top:22px">Open my profile</button><div class="ft" style="justify-content:center"><a class="lk" href="/squad/FWG06">I was at Session 06</a></div>
-    <div style="margin-top:34px;padding-top:22px;border-top:1px solid var(--line)"><h2 style="font-size:20px">Not in Flockr yet?</h2><p class="sub">Flockr runs one month at a time, everyone together. ${naira(PLAN.price)} a month. Join the waitlist and you'll hear when the next month opens.</p>
-    <div id="wlf"><label class="f">Your name<input id="wn" autocomplete="name"></label><label class="f">Email<input type="email" id="we" autocomplete="email" inputmode="email"></label><p class="er" id="wr" hidden></p><button type="button" class="b" id="wb" style="margin-top:16px">Join the waitlist</button></div></div></form></div>`;
-  $('#wb').onclick = () => busy($('#wb'), async () => { const r = await RPC('flockr_waitlist', {p_name:$('#wn').value, p_email:$('#we').value}); if(r && r.ok){ $('#wlf').innerHTML = '<p style="font-size:17px;font-weight:700">You\'re on the list. We\'ll email you before the next month opens.</p>'; return; } $('#wr').textContent = r && r.error === 'name' ? 'Add your name.' : r && r.error === 'email' ? 'Check your email address.' : "Couldn't save that. Try again."; $('#wr').hidden = false; });
-  $('#ff').onsubmit = e => { e.preventDefault(); busy($('#ff .b'), async () => { const r = await api('find', {email:$('#fe').value, phone:$('#fp').value}); if(r.ok){ location.href = r.url; return; } $('#fr').textContent = say(r); $('#fr').hidden = false; }); };
+    <button type="button" class="b" id="fb" style="margin-top:16px">Open my profile</button></div></form></div>`;
+  const label = () => $('#jb').textContent = $('#jc').value.trim() ? 'Join free for January' : `Join for ${naira(PLAN.price)}`;
+  $('#jc').oninput = label;
+  const err = t => { $('#jr').textContent = t; $('#jr').hidden = false; };
+  $('#jf').onsubmit = e => { e.preventDefault(); $('#jr').hidden = true; busy($('#jb'), async () => {
+    const r = await jpost({action:'join', name:$('#jn').value, email:$('#je').value, phone:$('#jp').value, code:$('#jc').value});
+    if(r.ok && r.url){ location.href = r.url; return; }
+    if(!(r.ok && r.pay)) return err(JSAY[r.error] || 'Something went wrong. Try again.');
+    try{ await loadPay(); }catch(e){ return err("Payment couldn't load. Check your data and try again."); }
+    await new Promise(done => PaystackPop.setup({ key:PSK, email:r.pay.email, amount:r.pay.amount_kobo, currency:'NGN', ref:r.pay.reference,
+      onClose: () => done(),
+      callback: async res => { $('#jb').textContent = 'Confirming payment...'; let c = {ok:false};
+        for(let i = 0; i < 5 && !c.ok; i++){ c = await jpost({action:'confirm', reference:res.reference || r.pay.reference}); if(!c.ok) await new Promise(z => setTimeout(z, 2500)); }
+        if(c.ok && c.url){ location.href = c.url; return; }
+        err('Your payment is being confirmed. Try again in a minute with the same email. Reference: ' + (res.reference || r.pay.reference)); done(); } }).openIframe());
+    label();
+  }); };
+  $('#fb').onclick = () => busy($('#fb'), async () => { const r = await api('find', {email:$('#fe').value, phone:$('#fp').value}); if(r.ok){ location.href = r.url; return; } $('#fr').textContent = say(r); $('#fr').hidden = false; });
 }
 
 /* ---------- member ---------- */
