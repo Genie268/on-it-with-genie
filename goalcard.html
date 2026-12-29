@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Goal Card</title><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link rel="icon" href="/flockr-192.png">
+<style>
+@font-face{font-family:Anton;src:url(/card-assets/fonts/Anton-Regular.ttf)}
+@font-face{font-family:"DM Mono";src:url(/card-assets/fonts/DMMono-Regular.ttf)}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(/card-assets/fonts/plus-jakarta-sans-latin-500-normal.woff2)}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(/card-assets/fonts/plus-jakarta-sans-latin-700-normal.woff2)}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:800;src:url(/card-assets/fonts/plus-jakarta-sans-latin-800-normal.woff2)}
+*{box-sizing:border-box;margin:0}body{background:#0F0F10;color:#F4F2EC;font-family:'Plus Jakarta Sans',system-ui,sans-serif;min-height:100dvh}
+.w{max-width:520px;margin:0 auto;padding:22px 18px 40px}
+.top{font-family:'DM Mono',monospace;font-size:13px;color:#D7401C;letter-spacing:.06em}
+h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:40px;line-height:1.05;margin:10px 0 6px;letter-spacing:.01em}
+p{color:#bdb6ad;font-size:15.5px;line-height:1.5}
+#img{display:block;width:100%;border-radius:18px;margin:18px 0;border:1px solid #2E2B28;background:#191817;min-height:300px}
+.b{display:block;width:100%;text-align:center;padding:16px;border-radius:16px;font-weight:800;font-size:17px;border:0;cursor:pointer;text-decoration:none;font-family:inherit}
+.red{background:#D7401C;color:#fff}.dk{background:#1E1C1A;color:#F4F2EC;margin-top:10px;border:1px solid #2E2B28}
+.ld{padding:80px 0;text-align:center;color:#8a847c}
+</style></head><body><div class="w" id="w"><div class="ld">Making your Goal Card...</div></div>
+<script>
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiYWZxdWxoYnNrYXN3a3lqamRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwODE3NDcsImV4cCI6MjA4MTY1Nzc0N30.cg7zCIJN9cPd1XUO29BVDjxDlOxcTzY1p6ndDThWr4Q';
+const T=new URLSearchParams(location.search).get('me')||'';
+const w=document.getElementById('w');
+const first=n=>{let x=(n||'').replace(/_/g,' ').trim().split(/\s+/);if(x.length>1&&['ms','mr','mrs','miss','dr'].includes(x[0].toLowerCase().replace('.','')))x.shift();return x[0]?x[0][0].toUpperCase()+x[0].slice(1).toLowerCase():'';};
+const tidy=s=>String(s||'').replace(/[\s-]+$/,'').trim();
+async function draw(m){
+  const BG='#0F0F10',RED='#D7401C',CR='#F4F2EC',DIM='#A09A92',LINE='#2E2B28',W=1080,PAD=80;
+  try{await Promise.all(['40px Anton','22px "DM Mono"','500 30px "Plus Jakarta Sans"','700 40px "Plus Jakarta Sans"','800 38px "Plus Jakarta Sans"'].map(f=>document.fonts.load(f)));}catch(e){}
+  const c=document.createElement('canvas'),x=c.getContext('2d');c.width=W;
+  const FB='500 30px "Plus Jakarta Sans"',FBIG='700 40px "Plus Jakarta Sans"',FL='22px "DM Mono"';
+  const wrap=(t,f,mw)=>{x.font=f;const o=[];for(const para of tidy(t).split('\n')){const p=para.trim();if(!p)continue;let cur='';for(const wd of p.split(/\s+/)){const q=cur?cur+' '+wd:wd;if(x.measureText(q).width<=mw)cur=q;else{if(cur)o.push(cur);cur=wd;}}if(cur)o.push(cur);}return o;};
+  const rows=[['S','MY FIRST 28 DAYS',m.goal],['M',"HOW I'LL KNOW I DID IT",m.proof],['A',"WHAT I'LL DO DAILY",m.daily],['R','WHY IT MATTERS NOW',m.why],['T','BY WHEN',m.big_when]].filter(r=>tidy(r[2]));
+  const big=wrap(m.big_goal,FBIG,W-2*PAD-60);
+  const blocks=rows.map(([L,lab,t])=>[L,lab,wrap(t,FB,W-2*PAD-110)]);
+  let h=PAD+46+170+60;h+=big.length?60+big.length*54+40+50:0;blocks.forEach(b=>h+=40+b[2].length*42+44);if(tidy(m.person))h+=110;h+=170;
+  c.height=h;x.fillStyle=BG;x.fillRect(0,0,W,h);x.textBaseline='top';
+  x.strokeStyle=LINE;x.lineWidth=3;x.beginPath();x.arc(W-145,125,65,0,7);x.stroke();x.beginPath();x.arc(W-145,125,30,0,7);x.stroke();x.fillStyle=RED;x.beginPath();x.arc(W-145,125,8,0,7);x.fill();
+  x.strokeStyle=CR;x.lineWidth=4;x.beginPath();x.moveTo(W-300,250);x.lineTo(W-155,132);x.stroke();x.fillStyle=CR;x.beginPath();x.moveTo(W-150,128);x.lineTo(W-180,134);x.lineTo(W-162,156);x.fill();
+  let y=PAD;x.font=FL;x.fillStyle=RED;x.fillText('FORWARD 07  ·  GOAL CARD',PAD,y);y+=46;
+  x.font='130px Anton';x.fillStyle=CR;x.fillText(first(m.name).toUpperCase(),PAD,y);y+=170;
+  x.font=FL;x.fillStyle=DIM;x.fillText('SMART + 3  ·  28 DAYS AT A TIME',PAD,y);y+=60;
+  if(big.length){const bh=60+big.length*54+40;x.fillStyle=RED;x.beginPath();x.roundRect(PAD,y,W-2*PAD,bh,28);x.fill();x.font=FL;x.fillStyle='#FFE1D6';x.fillText('MY 2027 GOAL',PAD+30,y+26);let yy=y+66;x.font=FBIG;x.fillStyle='#fff';big.forEach(l=>{x.fillText(l,PAD+30,yy);yy+=54;});y+=bh+50;}
+  for(const [L,lab,ls] of blocks){x.font='64px Anton';x.fillStyle=RED;x.fillText(L,PAD,y-6);x.font=FL;x.fillStyle=DIM;x.fillText(lab,PAD+110,y);let yy=y+40;x.font=FB;x.fillStyle=CR;ls.forEach(l=>{x.fillText(l,PAD+110,yy);yy+=42;});y=yy+22;x.strokeStyle=LINE;x.lineWidth=2;x.beginPath();x.moveTo(PAD+110,y);x.lineTo(W-PAD,y);x.stroke();y+=22;}
+  if(tidy(m.person)){y+=10;x.font=FL;x.fillStyle=DIM;x.fillText("+3  ·  I'M SENDING THIS TO",PAD,y);x.font='800 38px "Plus Jakarta Sans"';x.fillStyle=CR;x.fillText(tidy(m.person),PAD,y+34);}
+  y=h-130;x.strokeStyle=LINE;x.lineWidth=2;x.beginPath();x.moveTo(PAD,y);x.lineTo(W-PAD,y);x.stroke();
+  const im=new Image();im.src='/flockr-192.png';try{await im.decode();x.drawImage(im,PAD,y+34,64,64);}catch(e){}
+  x.font='800 30px "Plus Jakarta Sans"';x.fillStyle=CR;x.fillText('Flockr starts 1 January',PAD+84,y+36);x.font=FL;x.fillStyle=DIM;x.fillText('eugeneobo.com/flockr',PAD+84,y+76);
+  x.font='700 28px "Plus Jakarta Sans"';x.textAlign='right';x.fillText('with Genie',W-PAD,y+50);
+  return await new Promise(r=>c.toBlob(r,'image/png'));
+}
+(async()=>{
+  if(!T){w.innerHTML='<div class="ld">This link is missing its code. Open it from your email.</div>';return;}
+  let m=null;try{const r=await fetch('https://vbafqulhbskaswkyjjdn.supabase.co/rest/v1/rpc/flockr_card',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:T})});m=await r.json();}catch(e){}
+  if(!m||!m.name){w.innerHTML='<div class="ld">We couldn\'t find your Goal Card. Check your data and try again.</div>';return;}
+  const blob=await draw(m),url=URL.createObjectURL(blob),fname=(first(m.name)||'My')+'-Goal-Card.png';
+  w.innerHTML='<div class="top">FORWARD 07 · SMART + 3</div><h1>'+(first(m.name)?first(m.name)+', here\'s':'Here\'s')+' your Goal Card</h1><p>Save it to your phone. Put it where you\'ll see it every morning. Then send it to the person who\'ll ask how it\'s going.</p><img id="img" alt="Your Goal Card"><button class="b red" id="sv">Save to my phone</button><a class="b dk" href="/flockr?me='+encodeURIComponent(T)+'">Open my Flockr profile</a>';
+  document.getElementById('img').src=url;
+  document.getElementById('sv').onclick=async()=>{const f=new File([blob],fname,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My Goal Card'});return;}}catch(e){if(e.name==='AbortError')return;}const a=document.createElement('a');a.href=url;a.download=fname;document.body.append(a);a.click();a.remove();};
+})();
+</script></body></html>

@@ -227,6 +227,10 @@
   ],
   "rewrites": [
     {
+      "source": "/card",
+      "destination": "/goalcard.html"
+    },
+    {
       "source": "/live/join",
       "destination": "/join.html"
     },
