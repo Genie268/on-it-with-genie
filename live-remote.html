@@ -156,6 +156,7 @@ body.modmode #online > .panel:has(#yv), body.modmode #online > .panel:has(#yv) ~
     <section id="online" class="hide" style="display:flex;flex-direction:column;gap:12px">
       <div class="panel"><b id="onCount" style="font-size:20px">Online people</b><p class="note">Online ticket holders who have entered their pass code.</p></div>
       <div class="panel"><b id="rqW" style="font-size:17px">Questions</b><p class="note" style="margin:4px 0 0">Only you see these. Tap Answered once you have covered one.</p><div id="rqList" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:12px"></div></div>
+      <div class="panel"><b id="rvW" style="font-size:17px">Voice questions</b><p class="note" style="margin:4px 0 0">Up to 1 minute each. Play one, then tap Answered.</p><div id="rvList" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:12px"></div></div>
       <div class="panel"><div class="toggle"><div><b id="rcW">Chat</b><span>Only online ticket holders can post. Tap Hide on anything you don't want shown.</span></div><label class="sw"><input type="checkbox" id="rcOn"><i></i></label></div>
         <div id="rcList" style="max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:14px 0 10px"></div>
         <form id="rcForm" style="display:flex;gap:8px" autocomplete="off"><input type="text" id="rcIn" maxlength="280" placeholder="Reply as Genie" style="flex:1"><button class="btn sm line" type="submit">Send</button></form></div>
@@ -346,6 +347,23 @@ $('#rcOn').onchange = async () => { try{ await rpc('live_chat_switch', {p_slug:S
 $('#rcForm').onsubmit = async ev => { ev.preventDefault(); const t = $('#rcIn').value.trim(); if(!t) return; $('#rcIn').value = '';
   try{ await rpc('live_chat_host', {p_slug:SLUG, p_pin:pin, p_body:t}); }catch(e){ $('#rcIn').value = t; } loadChat(); };
 setInterval(() => { if(tab === 'online' && pin && !document.hidden) loadChat(); }, 4000);
+let rvPlaying = null, rvAudio = null, rvItems = [];
+async function loadVoice(){
+  try{ rvItems = await rpc('live_voice_list', {p_slug:SLUG, p_pin:pin}) || []; }catch(e){ return; }
+  const n = rvItems.filter(x => !x.played).length; $('#rvW').textContent = n ? `Voice questions · ${n} waiting` : 'Voice questions';
+  $('#rvList').innerHTML = rvItems.length ? rvItems.map(x => `<div style="background:#1B1813;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;${x.played?'opacity:.55':''}"><b>${esc(x.name||'Someone')}</b> <span class="note">· ${x.secs||'?'}s</span><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm go" data-rvp="${x.id}">${rvPlaying===x.id?'■ Stop':'▶ Play'}</button><button class="btn sm line" data-rvd="${x.id}" data-v="${x.played?0:1}">${x.played?'Undo':'Answered'}</button><button class="btn sm line" data-rvh="${x.id}">Hide</button></div></div>`).join('') : '<p class="note">None yet.</p>';
+  $('#rvList').querySelectorAll('[data-rvp]').forEach(b => b.onclick = () => rvPlay(+b.dataset.rvp));
+  $('#rvList').querySelectorAll('[data-rvd]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.rvd, p_played:b.dataset.v==='1', p_hidden:null}); }catch(e){} loadVoice(); });
+  $('#rvList').querySelectorAll('[data-rvh]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.rvh, p_played:null, p_hidden:true}); }catch(e){} loadVoice(); });
+}
+async function rvPlay(id){
+  if(rvAudio){ rvAudio.pause(); rvAudio = null; if(rvPlaying === id){ rvPlaying = null; return loadVoice(); } }
+  rvPlaying = id; loadVoice();
+  try{ const r = await rpc('live_voice_get', {p_slug:SLUG, p_pin:pin, p_id:id}); const bin = atob(r.b64), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    rvAudio = new Audio(URL.createObjectURL(new Blob([u8], {type:r.mime || 'audio/webm'}))); rvAudio.onended = () => { rvPlaying = null; rvAudio = null; loadVoice(); }; await rvAudio.play(); }
+  catch(e){ rvPlaying = null; rvAudio = null; loadVoice(); }
+}
+setInterval(() => { if(tab === 'online' && pin && !document.hidden) loadVoice(); }, 5000);
 
 
 /* ---------- pick a presentation (only shown before you start, so it can't be changed mid-talk by mistake) ---------- */
@@ -568,7 +586,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   $('#dock').classList.toggle('hide', tab!=='run');
   if(tab==='edit') fillEdit();
   if(tab==='more') loadHost();
-  if(tab==='online') { loadOnline(true); loadChat(); }
+  if(tab==='online') { loadOnline(true); loadChat(); loadVoice(); }
 });
 
 async function unlock(p){
@@ -632,7 +650,7 @@ async function modStart(){
   ['run','edit','more'].forEach(id => $('#'+id).classList.add('hide')); $('#online').classList.remove('hide');
   $('#rcIn').placeholder = 'Reply as ' + me.name + ' (team)';
   const rqNote = $('#rqW') && $('#rqW').nextElementSibling; if(rqNote) rqNote.textContent = 'Questions from online people. Tick Answered once Genie covers one.';
-  loadOnline(true); loadChat();
+  loadOnline(true); loadChat(); loadVoice();
 }
 if(MOD){ modStart(); }
 else { let saved = ''; try{ saved = localStorage.getItem(PK) || '' }catch(e){}

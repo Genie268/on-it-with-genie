@@ -109,6 +109,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--edge);color:var(--text);font:inherit;font-weight:600;font-size:15px}
 .mod{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--edge);margin-bottom:8px}
 .mod b{flex:1}
+.qbadge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+.qi{padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--edge);margin-bottom:8px}
+.qi.done{opacity:.55}
+.qi .who{display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:6px}.qi .who small{color:var(--soft);font-weight:600}
+.qi p{margin:0 0 8px;font-weight:600;line-height:1.45}
+.qi .acts{display:flex;gap:8px;flex-wrap:wrap}
+.qi .btn{padding:9px 12px;font-size:13px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:800;z-index:60}
 
 /* pin */
@@ -179,6 +186,7 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
     <span class="pill" id="live"><i></i><span>Live</span></span>
     <span class="pill hide-sm"><b id="ppl">0</b>&nbsp;phones</span>
     <span class="sp"></span>
+    <button class="tbtn" id="qGo" style="position:relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="hide-sm">Questions</span><b class="qbadge hide" id="qBadge">0</b></button>
     <button class="tbtn" id="teamGo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 13.7c2.1.8 3.5 2.9 3.5 5.3"/></svg>Team</button>
     <button class="tbtn" id="helpGo" title="How this works"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5v.01"/></svg><span class="hide-sm">How it works</span></button>
   </div>
@@ -384,7 +392,7 @@ document.addEventListener('keydown', e => {
 /* ---------- sheets ---------- */
 function openSheet(html, bind){ $('#sheet').innerHTML = html; $('#veil').classList.remove('hide'); bind && bind(); }
 function closeSheet(){ $('#veil').classList.add('hide'); }
-$('#veil').addEventListener('click', e => { if(e.target.id === 'veil') closeSheet(); });
+$('#veil').addEventListener('click', e => { if(e.target.id === 'veil'){ qOpen = false; closeSheet(); } });
 
 function holdMenu(k){
   const f = info(k), m = (ev.opts && ev.opts.screen) || 'slides';
@@ -419,6 +427,39 @@ async function team(){
   });
 }
 $('#teamGo').onclick = team;
+
+/* ---------- questions: voice notes and typed ---------- */
+let Q = {voice:[], typed:[]}, qOpen = false, playing = null;
+async function loadQ(){
+  try{ const [v, a] = await Promise.all([rpc('live_voice_list', {p_slug:SLUG, p_pin:pin}), rpc('live_chat_admin', {p_slug:SLUG, p_pin:pin, p_after:0})]);
+    Q.voice = v || []; Q.typed = (a && a.qs) || []; }catch(e){ return; }
+  const n = Q.voice.filter(x => !x.played).length + Q.typed.filter(x => !x.answered).length;
+  $('#qBadge').textContent = n; $('#qBadge').classList.toggle('hide', !n);
+  if(qOpen) drawQ();
+}
+function drawQ(){
+  const box = $('#qList'); if(!box) return;
+  const v = Q.voice.map(x => `<div class="qi ${x.played?'done':''}"><div class="who">${icon('question','#E2513F')}${esc(x.name || 'Someone')}<small>voice · ${x.secs||'?'}s</small></div><div class="acts"><button class="btn red" data-play="${x.id}">${playing===x.id?'■ Stop':'▶ Play'}</button><button class="btn" data-vdone="${x.id}" data-v="${x.played?0:1}">${x.played?'Undo':'Answered'}</button><button class="btn" data-vhide="${x.id}">Hide</button></div></div>`).join('');
+  const t = Q.typed.map(x => `<div class="qi ${x.answered?'done':''}"><div class="who">${esc(x.name || 'Someone')}<small>typed</small></div><p>${esc(x.body)}</p><div class="acts"><button class="btn" data-qdone="${x.id}" data-v="${x.answered?0:1}">${x.answered?'Undo':'Answered'}</button></div></div>`).join('');
+  box.innerHTML = (v ? `<div class="mono" style="margin:4px 0 8px">Voice questions</div>${v}` : '') + (t ? `<div class="mono" style="margin:14px 0 8px">Typed questions</div>${t}` : '') || '<div class="empty">No questions yet. They show here the moment someone sends one.</div>';
+  box.querySelectorAll('[data-play]').forEach(b => b.onclick = () => playVoice(+b.dataset.play));
+  box.querySelectorAll('[data-vdone]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.vdone, p_played:b.dataset.v==='1', p_hidden:null}); }catch(e){} loadQ(); });
+  box.querySelectorAll('[data-vhide]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.vhide, p_played:null, p_hidden:true}); }catch(e){} loadQ(); });
+  box.querySelectorAll('[data-qdone]').forEach(b => b.onclick = async () => { try{ await rpc('live_q_answered', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.qdone, p_answered:b.dataset.v==='1'}); }catch(e){} loadQ(); });
+}
+let audioEl = null;
+async function playVoice(id){
+  if(audioEl){ audioEl.pause(); audioEl = null; if(playing === id){ playing = null; drawQ(); return; } }
+  playing = id; drawQ();
+  try{ const r = await rpc('live_voice_get', {p_slug:SLUG, p_pin:pin, p_id:id}); if(!r) throw 0;
+    const bin = atob(r.b64), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    audioEl = new Audio(URL.createObjectURL(new Blob([u8], {type:r.mime || 'audio/webm'})));
+    audioEl.onended = () => { playing = null; audioEl = null; drawQ(); };
+    await audioEl.play();
+  }catch(e){ playing = null; audioEl = null; drawQ(); toast("Couldn't play that one."); }
+}
+$('#qGo').onclick = () => { qOpen = true; openSheet(`<div class="mono">Questions</div><h4>From online people</h4><p>Play a voice question out loud, answer it, then tap Answered.</p><div id="qList" class="empty">Loading…</div><button class="btn" id="qX" style="width:100%;margin-top:10px">Close</button>`, () => { $('#qX').onclick = () => { qOpen = false; closeSheet(); if(audioEl){ audioEl.pause(); audioEl = null; playing = null; } }; drawQ(); loadQ(); }); };
+setInterval(() => { if(!document.hidden && pin && ev) loadQ(); }, 5000);
 
 function help(){
   openSheet(`<div class="mono">How it works</div><h4>Present from here</h4>

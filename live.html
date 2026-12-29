@@ -247,6 +247,17 @@ body.chat-pad{padding-bottom:80px}
 .ctabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 #askList{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .anote{margin:0 0 4px;color:var(--soft);font-size:14px}
+#voiceBox{padding:8px 12px 0;border-top:1px solid var(--line)}
+.vbtn{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:#D7401C;color:#fff;border-radius:14px;padding:12px 14px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.vbtn i{display:block;font-style:normal;font-weight:600;font-size:12.5px;opacity:.85;margin-top:2px}
+.vrec{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:14px;padding:12px 14px}
+.vrec b{font-size:18px;font-variant-numeric:tabular-nums}.vleft{flex:1;color:var(--soft);font-weight:600;font-size:13px}
+.vdot{width:12px;height:12px;border-radius:50%;background:#D7401C;animation:vp 1s infinite}.vdot.off{background:var(--soft);animation:none}
+@keyframes vp{50%{opacity:.3}}
+.vstop{border:0;background:#111;color:#fff;font:inherit;font-weight:800;padding:9px 16px;border-radius:10px;cursor:pointer}
+.vrev audio{width:100%;height:40px}.vrow{display:flex;gap:8px;margin-top:8px}
+.vgh,.vsend{flex:1;border:0;font:inherit;font-weight:800;padding:11px;border-radius:11px;cursor:pointer}.vgh{background:var(--paper);color:var(--ink)}.vsend{background:#D7401C;color:#fff}
+.vmsg{margin:6px 2px 0;color:var(--soft);font-weight:600;font-size:13px}
 #askForm{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 #askForm textarea{flex:1;font-size:16px !important;padding:10px 14px !important}
 #askForm button{border:0;background:var(--red);color:#fff;border-radius:14px;padding:0 18px;font:inherit;font-weight:800;cursor:pointer}
@@ -1068,7 +1079,7 @@ function chatBuild(){
   if(chat.built) return; chat.built = true;
   document.body.insertAdjacentHTML('beforeend', `<button id="chatPill" class="hide" aria-label="Open chat and questions"><span class="w"><i></i><span id="cpW">Chat</span></span></button>
   <div id="chatSheet" role="dialog" aria-label="Chat and questions"><div class="hd"><div class="ctabs"><button data-ct="chat" class="on">Chat</button><button data-ct="ask">Ask Genie</button></div><button id="csX" aria-label="Close">×</button></div>
-  <div id="chatList"></div><div id="askList" class="hide"></div>
+  <div id="chatList"></div><div id="askList" class="hide"></div><div id="voiceBox" class="hide"></div>
   <form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="280" placeholder="${CHAT_PH}" enterkeyhint="send"><button>Send</button></form>
   <form id="askForm" class="hide" autocomplete="off"><textarea id="askIn" maxlength="400" rows="2" placeholder="Your question for Genie"></textarea><button>Send</button></form></div>`);
   $('#chatPill').onclick = () => chatOpen(true); $('#csX').onclick = () => chatOpen(false);
@@ -1077,10 +1088,50 @@ function chatBuild(){
     i.value = ''; let r = null; try{ r = await rpc('live_chat_send', {p_slug:SLUG, p_device:answers._device, p_body:t}); }catch(e){}
     if(!r || !r.ok){ i.value = t; i.placeholder = r && r.error === 'slow' ? 'One moment, then send again' : "Didn't send. Try again."; setTimeout(() => i.placeholder = CHAT_PH, 3000); return; }
     chatPoll(); };
+  voiceDraw('idle');
   $('#askForm').onsubmit = async ev => { ev.preventDefault(); const i = $('#askIn'), t = i.value.trim(); if(!t) return;
     i.value = ''; let r = null; try{ r = await rpc('live_ask', {p_slug:SLUG, p_device:answers._device, p_body:t}); }catch(e){}
     if(!r || !r.ok){ i.value = t; i.placeholder = r && r.error === 'slow' ? 'One moment, then send again' : "Didn't send. Try again."; setTimeout(() => i.placeholder = 'Your question for Genie', 3000); return; }
     chatPoll(); };
+}
+/* Voice questions: up to 1 minute, recorded on the phone, heard by Genie and the team */
+const VMAX = 60; const voice = {rec:null, chunks:[], blob:null, url:null, t0:0, tick:null, stream:null, mime:'', secs:0, sent:0};
+const MIC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+function vmmss(n){ return Math.floor(n/60) + ':' + String(n%60).padStart(2,'0'); }
+function voiceDraw(state, msg){
+  const b = $('#voiceBox'); if(!b) return;
+  if(!window.MediaRecorder || !navigator.mediaDevices){ b.innerHTML = ''; return; }
+  if(state === 'idle') b.innerHTML = `<button type="button" class="vbtn" id="vGo">${MIC}<span>Record a voice question<i>Up to 1 minute. Only Genie and his team hear it.</i></span></button>${msg ? `<p class="vmsg">${esc(msg)}</p>` : ''}`;
+  else if(state === 'rec') b.innerHTML = `<div class="vrec"><span class="vdot"></span><b id="vT">0:00</b><span class="vleft" id="vL">1:00 left</span><button type="button" class="vstop" id="vStop">Stop</button></div>`;
+  else if(state === 'review') b.innerHTML = `<div class="vrev"><audio controls src="${voice.url}"></audio><div class="vrow"><button type="button" class="vgh" id="vRe">Record again</button><button type="button" class="vsend" id="vSend">Send to Genie</button></div></div>`;
+  else if(state === 'sending') b.innerHTML = `<div class="vrec"><span class="vdot off"></span><b>Sending…</b></div>`;
+  const go = $('#vGo'), st = $('#vStop'), re = $('#vRe'), se = $('#vSend');
+  if(go) go.onclick = voiceStart; if(st) st.onclick = voiceStop; if(re) re.onclick = voiceStart; if(se) se.onclick = voiceSend;
+}
+async function voiceStart(){
+  try{ voice.stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ return voiceDraw('idle', 'Allow the microphone to record. You can also type your question below.'); }
+  const pick = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/aac','audio/ogg;codecs=opus'].find(t => { try{ return MediaRecorder.isTypeSupported(t); }catch(e){ return false; } }) || '';
+  try{ voice.rec = new MediaRecorder(voice.stream, pick ? {mimeType:pick, audioBitsPerSecond:32000} : {audioBitsPerSecond:32000}); }
+  catch(e){ voice.rec = new MediaRecorder(voice.stream); }
+  voice.mime = (voice.rec.mimeType || pick || 'audio/webm').split(';')[0]; voice.chunks = [];
+  voice.rec.ondataavailable = e => { if(e.data && e.data.size) voice.chunks.push(e.data); };
+  voice.rec.onstop = () => { clearInterval(voice.tick); try{ voice.stream.getTracks().forEach(t => t.stop()); }catch(e){}
+    voice.secs = Math.min(VMAX, Math.round((Date.now() - voice.t0)/1000)); voice.blob = new Blob(voice.chunks, {type:voice.mime});
+    if(voice.url) URL.revokeObjectURL(voice.url); voice.url = URL.createObjectURL(voice.blob);
+    voiceDraw(voice.secs < 1 ? 'idle' : 'review', voice.secs < 1 ? 'That was too short. Try again.' : ''); };
+  voice.rec.start(1000); voice.t0 = Date.now(); voiceDraw('rec');
+  voice.tick = setInterval(() => { const n = Math.floor((Date.now() - voice.t0)/1000); const t = $('#vT'), l = $('#vL'); if(t) t.textContent = vmmss(n); if(l) l.textContent = vmmss(Math.max(0, VMAX - n)) + ' left'; if(n >= VMAX) voiceStop(); }, 250);
+  try{ navigator.vibrate && navigator.vibrate(20); }catch(e){}
+}
+function voiceStop(){ try{ if(voice.rec && voice.rec.state !== 'inactive') voice.rec.stop(); }catch(e){} }
+async function voiceSend(){
+  if(!voice.blob) return; voiceDraw('sending');
+  const b64 = await new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => res(''); r.readAsDataURL(voice.blob); });
+  let r = null; try{ r = await rpc('live_voice_send', {p_slug:SLUG, p_device:answers._device, p_mime:voice.mime, p_b64:b64, p_secs:voice.secs}); }catch(e){}
+  if(r && r.ok){ voice.sent++; voiceDraw('idle', 'Sent. Genie will hear it.'); return; }
+  const why = r && r.error === 'slow' ? 'Wait 30 seconds, then send again.' : r && r.error === 'many' ? "You've sent 3 voice questions. Type any more below." : r && r.error === 'big' ? 'That one is too long. Keep it under a minute.' : "Didn't send. Check your data and try again.";
+  voiceDraw('review'); const p = document.createElement('p'); p.className = 'vmsg'; p.textContent = why; $('#voiceBox').appendChild(p);
 }
 function chatOpen(v){ chat.open = v; $('#chatSheet').classList.toggle('on', v); if(!v && document.activeElement) document.activeElement.blur(); if(v) chatDraw(); }
 function chatDraw(){
@@ -1089,10 +1140,10 @@ function chatDraw(){
   const ask = chat.tab === 'ask';
   document.querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === chat.tab));
   $('#chatList').classList.toggle('hide', ask); $('#chatForm').classList.toggle('hide', ask);
-  $('#askList').classList.toggle('hide', !ask); $('#askForm').classList.toggle('hide', !ask);
+  $('#askList').classList.toggle('hide', !ask); $('#askForm').classList.toggle('hide', !ask); $('#voiceBox').classList.toggle('hide', !ask);
   const l = $('#chatList'), stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60, talk = chat.msgs.filter(m => m.kind !== 'q');
   l.innerHTML = talk.length ? talk.map(m => m.kind === 'join' ? `<div class="cj">${esc(m.name)} joined</div>`
-    : `<div class="cm ${m.kind === 'host' ? 'host' : m.mine ? 'me' : ''}"><b>${m.kind === 'host' ? 'Genie' : m.mine ? 'You' : esc(m.name)}</b>${esc(m.body)}</div>`).join('')
+    : `<div class="cm ${m.kind === 'host' ? 'host' : m.mine ? 'me' : ''}"><b>${m.kind === 'host' ? esc(m.name || 'Genie') : m.mine ? 'You' : esc(m.name)}</b>${esc(m.body)}</div>`).join('')
     : '<div class="cempty">Say hi. Everyone watching online sees it.</div>';
   if(stick || chat.open) l.scrollTop = l.scrollHeight;
   const qs = chat.msgs.filter(m => m.kind === 'q');
