@@ -499,7 +499,7 @@ function renderDots(){
 function waitLine(){
   const u = unlocked();
   if(u >= REVEAL() || view < u) return '';
-  return `<div class="wait"><span class="pulse"></span>${answers._mode!=='room' ? (u===0 ? 'Your first card opens here when we start.' : 'The next card opens here soon.') : (u===0 ? 'Now look up. Your first card opens soon.' : 'Eyes up. The next card opens soon.')}</div>`;
+  return `<div class="wait"><span class="pulse"></span>${u===0 ? 'Your first card opens here when we start.' : 'The next card opens here soon.'}</div>`;
 }
 function navHTML(){
   const u = unlocked();
@@ -704,7 +704,7 @@ function drawBar(){
   const left = Math.max(0, timerEnd - Date.now()); box.classList.remove('hide');
   if(!tbEnd || timerEnd - tbEnd > 1500){ if(left > 0){ tbTot = Math.max((s.seconds||0) * 1000, left); tbBuzz = false; } } tbEnd = timerEnd;
   box.firstElementChild.style.transform = `scaleX(${left / tbTot})`;
-  const txt = left <= 0 ? (s.type === 'poll' ? 'Look at the screen.' : 'Finish your line and look up.') : left <= 10000 ? String(Math.ceil(left / 1000)) : '';
+  const txt = left <= 0 ? (s.type === 'poll' ? 'Time. Votes are in.' : 'Time. Finish your line.') : left <= 10000 ? String(Math.ceil(left / 1000)) : '';
   const b = box.lastElementChild; if(b.textContent !== txt) b.textContent = txt;
   if(left <= 0 && !tbBuzz){ tbBuzz = true; try{ navigator.vibrate && navigator.vibrate([60,60,60]); }catch(e){} }
 }
@@ -722,14 +722,14 @@ function renderPoll(m, s){
         <div class="opts" id="opts">
           ${(s.options||[]).map((o,i)=>`<button class="opt ${mine===i?'mine':''}" data-i="${i}"><i class="bar"></i><span>${esc(o)}</span><span class="pct"></span></button>`).join('')}
         </div>
-        <div class="voted-note" id="vnote">${mine!=null ? 'Done. Look at the screen.' : 'Nobody sees who picked what.'}</div>
+        <div class="voted-note" id="vnote">${mine!=null ? 'Done. Your vote is in.' : 'Nobody sees who picked what.'}</div>
       </div>
     </div>${navHTML()}`;
   m.querySelectorAll('.opt').forEach(b => b.onclick = async () => {
     const i = +b.dataset.i; const prev = answers._votes[s.key];
     answers._votes[s.key] = i; persist();
     m.querySelectorAll('.opt').forEach(x => x.classList.toggle('mine', +x.dataset.i===i));
-    $('#vnote').textContent = 'Done. Look at the screen.';
+    $('#vnote').textContent = 'Done. Your vote is in.';
     if(prev !== i){ counts = {...counts}; if(prev!=null) counts[prev] = Math.max(0,(counts[prev]||1)-1); counts[i] = (counts[i]||0)+1; }
     updatePollBars(true);
     try{ navigator.vibrate && navigator.vibrate(20) }catch(e){}
@@ -958,6 +958,7 @@ function shortLabel(s){
 }
 function renderHello(m){
   const u = unlocked();
+  if(O('online_only') && answers._mode !== 'online' && !IS_PEEK){ answers._mode = 'online'; persist(); setTimeout(drawStage, 0); }
   m.innerHTML = `
     <div class="card hello">
       <div class="body">
@@ -968,7 +969,7 @@ function renderHello(m){
         ${Array.isArray(O('agenda')) && O('agenda').length ? `<div class="agenda" id="agenda">${O('agenda').map((a,k)=>`<span style="--k:${k}">${esc(a)}</span>`).join('<i></i>')}</div>` : ''}
         <p class="lead">${esc(cfg.intro)}</p>
         <input type="text" id="nm" maxlength="24" autocomplete="given-name" placeholder="Your first name" aria-label="Your first name">
-        <div class="whereq ico" role="group" aria-label="Where are you?"><button data-m="room" class="${answers._mode==='room'?'on':''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>I'm in the room</span></button><button data-m="online" class="${answers._mode==='online'?'on':''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>I'm watching online</span></button></div>
+        ${O('online_only') ? '' : `<div class="whereq ico" role="group" aria-label="Where are you?"><button data-m="room" class="${answers._mode==='room'?'on':''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>I'm in the room</span></button><button data-m="online" class="${answers._mode==='online'?'on':''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>I'm watching online</span></button></div>`}
         ${answers._mode==='online' ? (pass.ok ? `<div class="passok">You're in${pass.name ? ', ' + esc(pass.name) : ''}. Keep this page open.</div>` : passHTML('Enter your pass code', "It's in your ticket email. It opens the live video.")) : ''}
       </div>
     </div>
@@ -1165,7 +1166,7 @@ if(!IS_PEEK) setInterval(poll, 3000);
 
 /* Live chat + questions for online people. Kept quiet on purpose: no previews, no counters, closes on each new card. */
 const chat = {last:0, msgs:[], open:false, watching:0, on:true, built:false, tab:'chat', step:null, done:[]};
-const CHAT_PH = 'Say something to the room';
+const CHAT_PH = 'Say something to everyone';
 function chatBuild(){
   if(chat.built) return; chat.built = true;
   document.body.insertAdjacentHTML('beforeend', `<button id="chatPill" class="hide" aria-label="Open chat and questions"><span class="w"><i></i><span id="cpW">Chat</span></span></button>
