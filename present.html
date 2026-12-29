@@ -261,7 +261,10 @@ const SB_URL = 'https://vbafqulhbskaswkyjjdn.supabase.co', SB_KEY = 'sb_publisha
 /* Demo mode (default) drives a private copy of the deck. Live mode drives what your audience sees. */
 const QS = new URLSearchParams(location.search);
 const LIVE_SLUG = (QS.get('e') || 'live').toLowerCase();
+const LMK = 'present-live-day:' + LIVE_SLUG;
+try{ if(!QS.has('live') && !QS.has('demo') && LIVE_SLUG === 'live' && localStorage.getItem(LMK) === new Date().toDateString()) location.replace('/live/present?live=1'); }catch(e){}
 const DEMO = !QS.has('live') && LIVE_SLUG === 'live';
+try{ if(!DEMO) localStorage.setItem(LMK, new Date().toDateString()); }catch(e){}
 const SLUG = DEMO ? 'practice' : LIVE_SLUG;
 const PK = 'goalcard-pin:' + LIVE_SLUG;
 const $ = s => document.querySelector(s);
@@ -576,7 +579,9 @@ setInterval(sDraw, 1000); sDraw();
 $('#sTimer').onclick = () => openSheet(`<div class="mono">Session timer</div><h4>${sess.mins} minutes</h4><p>${!sess.start ? 'Start it when you go live.' : 'Time used: ' + Math.floor(sUsed()/60000) + ' min.'} It turns amber with 5 minutes left and red when you run over.</p>
   ${!sess.start ? '<button class="opt red" id="stGo"><span>Start the timer</span></button>' : sess.pausedAt ? '<button class="opt red" id="stRes"><span>Resume</span></button>' : '<button class="opt" id="stPause"><span>Pause</span></button>'}
   <button class="opt" id="stAdd"><span>Add 15 minutes<i>When they say yes to more time</i></span></button>
-  <button class="opt" id="stReset"><span>Reset to 45 minutes</span></button><button class="btn" id="stX" style="width:100%">Close</button>`, () => {
+  <button class="opt" id="stReset"><span>Reset to 45 minutes</span></button>
+  <button class="opt" id="stEnd"><span>End the live<i>Video goes off. Phones show "This session has ended" and point to Flockr for the replay.</i></span></button>
+  <button class="opt" id="stOpen"><span>Reopen the live<i>If you ended it by mistake</i></span></button><button class="btn" id="stX" style="width:100%">Close</button>`, () => {
   const done = () => { sSave(); sDraw(); closeSheet(); };
   const g = $('#stGo'), r = $('#stRes'), pz = $('#stPause');
   if(g) g.onclick = () => { sess.start = Date.now(); sess.paused = 0; sess.pausedAt = null; done(); };
@@ -585,13 +590,15 @@ $('#sTimer').onclick = () => openSheet(`<div class="mono">Session timer</div><h4
   $('#stAdd').onclick = () => { sess.mins += 15; done(); toast('15 minutes added'); };
   $('#stReset').onclick = () => { if(!confirm('Reset the timer to 45 minutes?')) return; sess = {mins:45, start:null, paused:0, pausedAt:null}; done(); };
   $('#stX').onclick = closeSheet;
+  const end = async on => { if(on && !confirm('End the live for everyone?')) return; try{ await rpc('live_set_ended', {p_slug:LIVE_SLUG, p_pin:pin, p_on:on}); if(on){ sess.pausedAt = sess.pausedAt || Date.now(); } done(); toast(on ? 'Live ended' : 'Live reopened'); }catch(e){ toast("Couldn't do that. Try again."); } };
+  $('#stEnd').onclick = () => end(true); $('#stOpen').onclick = () => end(false);
 });
 
 /* ---------- mode ---------- */
 document.body.classList.add(DEMO ? 'demo' : 'livemode');
 $('#modebar').innerHTML = DEMO ? '<span>●</span> DEMO · Only you see this. Your audience stays on the welcome screen.' : '<span>●</span> LIVE · Everyone sees every card you show.';
-$('#mDemo').onclick = () => { if(DEMO) return; location.href = '/live/present' + (LIVE_SLUG==='live' ? '' : '?e=' + LIVE_SLUG); };
-$('#mLive').onclick = () => { if(!DEMO) return; if(!confirm('Go live? From now on, your audience sees every card you show.')) return; location.href = '/live/present?live=1'; };
+$('#mDemo').onclick = () => { if(DEMO) return; try{ localStorage.removeItem(LMK); }catch(e){} location.href = '/live/present?demo=1' + (LIVE_SLUG==='live' ? '' : '&e=' + LIVE_SLUG); };
+$('#mLive').onclick = () => { if(!DEMO) return; if(!confirm('Go live? From now on, your audience sees every card you show.')) return; rpc('live_set_ended', {p_slug:LIVE_SLUG, p_pin:pin, p_on:false}).catch(()=>{}); location.href = '/live/present?live=1'; };
 
 /* ---------- unlock ---------- */
 async function unlock(p){
