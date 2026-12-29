@@ -120,13 +120,46 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
 .help{position:fixed;right:18px;bottom:18px;z-index:30}
 .keys{color:var(--soft);font-size:12px;font-weight:600;text-align:center;margin-top:10px}
 
-@media(max-width:900px){
-  .phone{height:min(60vh,520px)}
-  .stage{grid-template-columns:1fr}
+@media(max-width:1179px){
+  .main{display:flex;flex-direction:column}
+  .stage{order:1}
+  .strip{order:2;padding-bottom:120px}
+  .secs{position:sticky;top:57px;background:var(--bg);z-index:19}
+  .ctrl{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(18,17,16,.96);border-top:1px solid var(--edge);z-index:25;backdrop-filter:blur(8px)}
+  .keys{display:none}
   .they{position:static}
-  .phone{width:min(70vw,280px)}
-  .top .hide-sm{display:none}
+  .stage{padding-bottom:20px}
 }
+@media(min-width:700px) and (max-width:1179px){
+  .stage{grid-template-columns:minmax(0,1fr) minmax(240px,.8fr)}
+  .phone{height:min(58vh,560px)}
+}
+@media(max-width:699px){
+  .stage{grid-template-columns:1fr;gap:12px;padding:12px}
+  .panel{padding:16px;border-radius:16px}
+  .you h2{font-size:30px}
+  .beat p{font-size:16px}.beat.say p{font-size:17px}
+  .phone{height:min(52vh,440px);border-width:6px;border-radius:26px}
+  .they .cap{display:none}
+  .top{padding:10px 12px;gap:8px}.top h1{font-size:19px}
+  .top .hide-sm{display:none}
+  .tbtn{padding:7px 10px}
+  .secs{padding:10px 12px}
+  .strip{padding:0 12px 120px}
+  .tiles{grid-template-columns:1fr 1fr}
+  .tile{min-height:86px}
+  /* their screen stays in view as a small phone; tap it to make it big */
+  .they{position:fixed;right:10px;bottom:86px;top:auto;width:118px;z-index:24}
+  .they > .panel{padding:0;background:none;border:0}
+  .they .ph{display:none}
+  .they .phone{width:118px;height:auto;border-width:4px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  .they .tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-family:"DM Mono",monospace;font-size:9.5px;letter-spacing:.12em;padding:3px 7px;border-radius:6px;z-index:2;white-space:nowrap}
+  .they.big{left:12px;right:12px;top:64px;bottom:86px;width:auto;display:flex;align-items:center;justify-content:center;background:rgba(18,17,16,.92);border-radius:16px}
+  .they.big .phone{width:auto;height:calc(100% - 30px)}
+  .you{padding-bottom:90px}
+}
+.they .tag{display:none}
+@media(max-width:699px){ .they .tag{display:block} }
 </style>
 </head>
 <body>
@@ -177,7 +210,7 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
     <div class="they">
       <div class="panel" style="padding:16px">
         <div class="ph" style="justify-content:space-between"><span class="mono">What they see</span><span class="mono" id="theyPos"></span></div>
-        <div class="phone" id="phone"><iframe id="peek" title="Audience preview" tabindex="-1"></iframe></div>
+        <span class="tag" id="theyTag">THEY SEE</span><div class="phone" id="phone"><iframe id="peek" title="Audience preview" tabindex="-1"></iframe></div>
         <div class="cap">This is the phone screen. It updates the moment you show a card.</div>
       </div>
     </div>
@@ -262,7 +295,7 @@ function draw(){
   $('#ctrlLive').classList.toggle('hide', !live); $('#ctrlPrev').classList.toggle('hide', live);
   $('#back').disabled = ev.current_step <= 0; $('#next').disabled = ev.current_step >= REVEAL();
   $('#next').textContent = ev.current_step >= REVEAL() ? 'All open' : n===REVEAL() ? 'Next: their Goal Card →' : 'Next →';
-  $('#theyPos').textContent = live ? 'Live now' : 'Preview';
+  $('#theyPos').textContent = live ? 'Live now' : 'Preview'; $('#theyTag').textContent = live ? 'THEY SEE' : 'PREVIEW';
   drawExtra(live); drawSecs(); drawStrip(); peek(i);
 }
 function drawExtra(live){
@@ -322,8 +355,9 @@ function peek(i){
   if(peekReady) post(i);
 }
 function post(i){ const fr = $('#peek'); const reload = peekStamp !== ev.updated_at; peekStamp = ev.updated_at; try{ fr.contentWindow.postMessage({peek:i, reload}, location.origin); }catch(e){} peekAt = i; }
-function fitPhone(){ const p = $('#phone'), fr = $('#peek'); if(!p) return; const w = p.clientWidth; fr.style.transform = `scale(${w/390})`; fr.style.height = (p.clientHeight / (w/390)) + 'px'; }
+function fitPhone(){ const p = $('#phone'), fr = $('#peek'); if(!p || !p.clientWidth) return; const w = p.clientWidth; fr.style.transform = `scale(${w/390})`; fr.style.height = (p.clientHeight / (w/390)) + 'px'; }
 window.addEventListener('resize', fitPhone);
+document.querySelector('.they').addEventListener('click', () => { if(innerWidth >= 700) return; const t = document.querySelector('.they'); t.classList.toggle('big'); setTimeout(fitPhone, 30); });
 
 /* ---------- actions ---------- */
 async function setStep(step){
