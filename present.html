@@ -116,6 +116,16 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
 .qi p{margin:0 0 8px;font-weight:600;line-height:1.45}
 .qi .acts{display:flex;gap:8px;flex-wrap:wrap}
 .qi .btn{padding:9px 12px;font-size:13px}
+.mode{display:flex;background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:3px}
+.mode button{border:0;background:none;color:var(--soft);font-weight:800;font-size:13px;padding:7px 13px;border-radius:9px;display:flex;align-items:center;gap:6px}
+.mode button i{width:7px;height:7px;border-radius:50%;background:currentColor}
+body.demo #mDemo{background:var(--amber);color:#1a1206}
+body.livemode #mLive{background:var(--red);color:#fff}
+.modebar{padding:8px 18px;font-weight:800;font-size:13px;display:flex;align-items:center;gap:8px}
+body.demo .modebar{background:rgba(232,162,58,.14);color:var(--amber);border-bottom:1px solid rgba(232,162,58,.3)}
+body.livemode .modebar{background:rgba(226,81,63,.14);color:#ff8a78;border-bottom:1px solid rgba(226,81,63,.3)}
+body.demo .badge.now{background:var(--amber);color:#1a1206}
+body.demo .tile.now{border-color:var(--amber)}body.demo .tile.now small{color:var(--amber)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:800;z-index:60}
 
 /* pin */
@@ -142,6 +152,8 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
   .phone{height:min(58vh,560px)}
 }
 @media(max-width:699px){
+  .modebar{padding:7px 12px;font-size:12px}
+  .top h1{display:none}
   .stage{grid-template-columns:1fr;gap:12px;padding:12px}
   .panel{padding:16px;border-radius:16px}
   .you h2{font-size:30px}
@@ -192,14 +204,15 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
 <div id="app" class="hide">
   <div class="top">
     <h1>Forward <em>·</em> Present</h1>
-    <span class="pill" id="live"><i></i><span>Live</span></span>
-    <span class="pill hide-sm"><b id="ppl">0</b>&nbsp;phones</span>
+    <div class="mode" role="group" aria-label="Mode"><button id="mDemo">Demo</button><button id="mLive"><i></i>Live</button></div>
+    <span class="pill hide-sm" id="live"><i></i><span><b id="ppl">0</b> phones</span></span>
     <span class="sp"></span>
     <button class="tbtn" id="qGo" style="position:relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="hide-sm">Questions</span><b class="qbadge hide" id="qBadge">0</b></button>
     <button class="tbtn" id="teamGo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 13.7c2.1.8 3.5 2.9 3.5 5.3"/></svg>Team</button>
-    <button class="tbtn" id="helpGo" title="How this works"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5v.01"/></svg><span class="hide-sm">How it works</span></button>
+    <button class="tbtn" id="helpGo" title="How this works"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5v.01"/></svg></button>
   </div>
 
+  <div class="modebar" id="modebar"></div>
   <div class="secs" id="secs"></div>
 
   <div class="main">
@@ -240,8 +253,12 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
 
 <script>
 const SB_URL = 'https://vbafqulhbskaswkyjjdn.supabase.co', SB_KEY = 'sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
-const SLUG = (new URLSearchParams(location.search).get('e') || 'live').toLowerCase();
-const PK = 'goalcard-pin:' + SLUG;
+/* Demo mode (default) drives a private copy of the deck. Live mode drives what your audience sees. */
+const QS = new URLSearchParams(location.search);
+const LIVE_SLUG = (QS.get('e') || 'live').toLowerCase();
+const DEMO = !QS.has('live') && LIVE_SLUG === 'live';
+const SLUG = DEMO ? 'practice' : LIVE_SLUG;
+const PK = 'goalcard-pin:' + LIVE_SLUG;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ev = null, st = {}, pin = '', busy = false, seq = 0, timerEnd = null, tick = null;
@@ -255,7 +272,7 @@ async function rpc(fn, body){
   if(!r.ok) throw new Error((j && j.message) || 'Failed'); return j;
 }
 const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); };
-const setLive = ok => { $('#live').classList.toggle('bad', !ok); $('#live span').textContent = ok ? 'Live' : 'Reconnecting'; };
+const setLive = ok => { $('#live').classList.toggle('bad', !ok); $('#live').title = ok ? 'Connected' : 'Reconnecting'; };
 
 /* ---------- deck helpers (same rules as the remote) ---------- */
 const N = () => ev.steps.length, REVEAL = () => N() + 1;
@@ -427,14 +444,14 @@ async function team(){
     <div class="row" style="margin-top:12px"><input type="text" id="modName" maxlength="40" placeholder="Their name, e.g. Mercy"><button class="btn red" id="modAdd" style="flex:none">Add</button></div>
     <button class="btn" id="tX" style="width:100%;margin-top:14px">Done</button>`, async () => {
     $('#tX').onclick = closeSheet;
-    const link = t => `${location.origin}/live/remote?mod=${t}${SLUG==='live'?'':'&e='+SLUG}`;
+    const link = t => `${location.origin}/live/remote?mod=${t}${LIVE_SLUG==='live'?'':'&e='+LIVE_SLUG}`;
     const drawMods = async () => {
-      let list = []; try{ list = await rpc('live_mod_list', {p_slug:SLUG, p_pin:pin}) || []; }catch(e){ $('#mods').textContent = 'Could not load the team.'; return; }
+      let list = []; try{ list = await rpc('live_mod_list', {p_slug:LIVE_SLUG, p_pin:pin}) || []; }catch(e){ $('#mods').textContent = 'Could not load the team.'; return; }
       $('#mods').className = ''; $('#mods').innerHTML = list.length ? list.map(m => `<div class="mod"><b>${esc(m.name)}</b><button class="btn" data-copy="${esc(link(m.token))}">Copy link</button><a class="btn" style="text-decoration:none;color:inherit" target="_blank" href="https://wa.me/?text=${encodeURIComponent('Hi ' + m.name + ', here is your moderator link for Forward with Genie. Open it on your phone and keep it private: ' + link(m.token))}">WhatsApp</a><button class="btn" data-rm="${m.id}" title="Remove">✕</button></div>`).join('') : '<div class="empty">No moderators yet.</div>';
       $('#mods').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy link', 1400); }catch(e){ prompt('Copy this link', b.dataset.copy); } });
-      $('#mods').querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if(!confirm('Remove this moderator? Their link stops working.')) return; try{ await rpc('live_mod_remove', {p_slug:SLUG, p_pin:pin, p_id:b.dataset.rm}); drawMods(); }catch(e){ toast('Could not remove.'); } });
+      $('#mods').querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if(!confirm('Remove this moderator? Their link stops working.')) return; try{ await rpc('live_mod_remove', {p_slug:LIVE_SLUG, p_pin:pin, p_id:b.dataset.rm}); drawMods(); }catch(e){ toast('Could not remove.'); } });
     };
-    $('#modAdd').onclick = async () => { const n = $('#modName').value.trim(); if(!n) return; try{ await rpc('live_mod_add', {p_slug:SLUG, p_pin:pin, p_name:n}); $('#modName').value = ''; drawMods(); }catch(e){ toast('Could not add.'); } };
+    $('#modAdd').onclick = async () => { const n = $('#modName').value.trim(); if(!n) return; try{ await rpc('live_mod_add', {p_slug:LIVE_SLUG, p_pin:pin, p_name:n}); $('#modName').value = ''; drawMods(); }catch(e){ toast('Could not add.'); } };
     drawMods();
   });
 }
@@ -443,7 +460,7 @@ $('#teamGo').onclick = team;
 /* ---------- questions: voice notes and typed ---------- */
 let Q = {voice:[], typed:[]}, qOpen = false, playing = null, qSort = 'priority';
 async function loadQ(){
-  try{ const [v, a] = await Promise.all([rpc('live_voice_list', {p_slug:SLUG, p_pin:pin}), rpc('live_chat_admin', {p_slug:SLUG, p_pin:pin, p_after:0})]);
+  try{ const [v, a] = await Promise.all([rpc('live_voice_list', {p_slug:LIVE_SLUG, p_pin:pin}), rpc('live_chat_admin', {p_slug:LIVE_SLUG, p_pin:pin, p_after:0})]);
     Q.voice = v || []; Q.typed = (a && a.qs) || []; }catch(e){ return; }
   const n = Q.voice.filter(x => !x.played).length + Q.typed.filter(x => !x.answered).length;
   $('#qBadge').textContent = n; $('#qBadge').classList.toggle('hide', !n);
@@ -482,26 +499,26 @@ function drawQ(){
   box.innerHTML = bd + sortBar + (v ? `<div class="mono" style="margin:4px 0 8px">Voice questions</div>${v}` : '') + (t ? `<div class="mono" style="margin:14px 0 8px">Typed questions</div>${t}` : '') || '<div class="empty">No questions yet. They show here the moment someone sends one.</div>';
   box.querySelectorAll('[data-play]').forEach(b => b.onclick = () => playVoice(+b.dataset.play));
   box.querySelectorAll('[data-sum]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Summarising…';
-    try{ const r = await fetch(`${SB_URL}/functions/v1/q-summary`, {method:'POST', headers:{'Content-Type':'application/json', apikey:SB_KEY}, body:JSON.stringify({slug:SLUG, pin, id:+b.dataset.sum})}); const j = await r.json();
+    try{ const r = await fetch(`${SB_URL}/functions/v1/q-summary`, {method:'POST', headers:{'Content-Type':'application/json', apikey:SB_KEY}, body:JSON.stringify({slug:LIVE_SLUG, pin, id:+b.dataset.sum})}); const j = await r.json();
       if(j.summary){ const q = Q.typed.find(y => y.id === +b.dataset.sum); if(q) q.summary = j.summary; drawQ(); } else throw 0; }
     catch(e){ b.disabled = false; b.textContent = 'Try again'; } });
   box.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { qSort = b.dataset.sort; drawQ(); });
-  box.querySelectorAll('[data-star]').forEach(b => b.onclick = async () => { const k = b.dataset.star; try{ await rpc('live_q_star', {p_slug:SLUG, p_pin:pin, p_kind:k[0]==='v'?'v':'q', p_id:+k.slice(1), p_starred:b.dataset.v==='1'}); }catch(e){} loadQ(); });
+  box.querySelectorAll('[data-star]').forEach(b => b.onclick = async () => { const k = b.dataset.star; try{ await rpc('live_q_star', {p_slug:LIVE_SLUG, p_pin:pin, p_kind:k[0]==='v'?'v':'q', p_id:+k.slice(1), p_starred:b.dataset.v==='1'}); }catch(e){} loadQ(); });
   box.querySelectorAll('[data-showv]').forEach(b => b.onclick = () => { const x = Q.voice.find(y => y.id === +b.dataset.showv); if(x) showQ({key:'v'+x.id, name:x.name, voice:true, when:whenOf(x.at)}); });
   box.querySelectorAll('[data-showt]').forEach(b => b.onclick = () => { const x = Q.typed.find(y => y.id === +b.dataset.showt); if(x) showQ({key:'t'+x.id, name:x.name, text:x.summary || x.body, when:whenOf(x.at)}); });
   box.querySelectorAll('[data-bcur]').forEach(b => b.onclick = () => { const B2 = board(); saveBoard({...B2, on:true, cur:b.dataset.bcur}); });
   box.querySelectorAll('[data-bdone]').forEach(b => b.onclick = () => { const B2 = board(), id = b.dataset.bdone, dn = B2.done.includes(id); saveBoard({...B2, on:true, done: dn ? B2.done.filter(x => x !== id) : B2.done.concat([id]), cur: !dn && B2.cur === id ? null : B2.cur}); });
   box.querySelectorAll('[data-brm]').forEach(b => b.onclick = () => { const B2 = board(), id = b.dataset.brm; saveBoard({...B2, items:B2.items.filter(x => x.id !== id), done:B2.done.filter(x => x !== id), cur: B2.cur === id ? null : B2.cur}); });
   const bc = $('#bClear'); if(bc) bc.onclick = () => { if(confirm('Take every question off their screens?')) saveBoard({on:false, items:[], cur:null, done:[]}); };
-  box.querySelectorAll('[data-vdone]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.vdone, p_played:b.dataset.v==='1', p_hidden:null}); }catch(e){} loadQ(); });
-  box.querySelectorAll('[data-vhide]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.vhide, p_played:null, p_hidden:true}); }catch(e){} loadQ(); });
-  box.querySelectorAll('[data-qdone]').forEach(b => b.onclick = async () => { try{ await rpc('live_q_answered', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.qdone, p_answered:b.dataset.v==='1'}); }catch(e){} loadQ(); });
+  box.querySelectorAll('[data-vdone]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:LIVE_SLUG, p_pin:pin, p_id:+b.dataset.vdone, p_played:b.dataset.v==='1', p_hidden:null}); }catch(e){} loadQ(); });
+  box.querySelectorAll('[data-vhide]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:LIVE_SLUG, p_pin:pin, p_id:+b.dataset.vhide, p_played:null, p_hidden:true}); }catch(e){} loadQ(); });
+  box.querySelectorAll('[data-qdone]').forEach(b => b.onclick = async () => { try{ await rpc('live_q_answered', {p_slug:LIVE_SLUG, p_pin:pin, p_id:+b.dataset.qdone, p_answered:b.dataset.v==='1'}); }catch(e){} loadQ(); });
 }
 let audioEl = null;
 async function playVoice(id){
   if(audioEl){ audioEl.pause(); audioEl = null; if(playing === id){ playing = null; drawQ(); return; } }
   playing = id; drawQ();
-  try{ const r = await rpc('live_voice_get', {p_slug:SLUG, p_pin:pin, p_id:id}); if(!r) throw 0;
+  try{ const r = await rpc('live_voice_get', {p_slug:LIVE_SLUG, p_pin:pin, p_id:id}); if(!r) throw 0;
     const bin = atob(r.b64), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     audioEl = new Audio(URL.createObjectURL(new Blob([u8], {type:r.mime || 'audio/webm'})));
     audioEl.onended = () => { playing = null; audioEl = null; drawQ(); };
@@ -540,13 +557,20 @@ async function refresh(){
 }
 setInterval(() => { if(!document.hidden && ev && !busy) refresh(); }, 2000);
 
+/* ---------- mode ---------- */
+document.body.classList.add(DEMO ? 'demo' : 'livemode');
+$('#modebar').innerHTML = DEMO ? '<span>●</span> DEMO · Only you see this. Your audience stays on the welcome screen.' : '<span>●</span> LIVE · Everyone sees every card you show.';
+$('#mDemo').onclick = () => { if(DEMO) return; location.href = '/live/present' + (LIVE_SLUG==='live' ? '' : '?e=' + LIVE_SLUG); };
+$('#mLive').onclick = () => { if(!DEMO) return; if(!confirm('Go live? From now on, your audience sees every card you show.')) return; location.href = '/live/present?live=1'; };
+
 /* ---------- unlock ---------- */
 async function unlock(p){
   pin = p; $('#pinErr').textContent = '';
   try{
+    if(DEMO){ await rpc('live_demo_sync', {p_pin:pin}); }
     ev = await getEv(); if(!ev){ $('#pinErr').textContent = 'Event not found.'; return; }
     ev = await rpc('goalcard_set_step', {p_slug:SLUG, p_pin:pin, p_step:ev.current_step, p_free:null});
-    await rpc('live_mod_list', {p_slug:SLUG, p_pin:pin}); /* owner only: moderator links can't open this page */
+    await rpc('live_mod_list', {p_slug:LIVE_SLUG, p_pin:pin}); /* owner only: moderator links can't open this page */
     try{ localStorage.setItem(PK, pin); }catch(e){}
     $('#pinView').classList.add('hide'); $('#app').classList.remove('hide');
     sec = 'all'; draw(); fitPhone(); setTimeout(fitPhone, 300); refresh();
