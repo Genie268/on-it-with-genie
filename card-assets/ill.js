@@ -1,5 +1,5 @@
 /* Shared card illustrations. makeIll(lineColour, accentColour): dark lines for phones, light lines for the big screen. */
-window.makeIll = function(W, R){ const g=(b)=>`<svg viewBox="0 0 200 160" fill="none" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+window.makeIll = function(W, R){ const I = (function(){ const g=(b)=>`<svg viewBox="0 0 200 160" fill="none" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
   return {
   S: g(`<circle cx="84" cy="88" r="62" stroke="${W}" stroke-width="5" opacity=".3"/><circle cx="84" cy="88" r="41" stroke="${W}" stroke-width="5" opacity=".55"/><circle cx="84" cy="88" r="20" fill="${R}"/><path d="M90 82 L176 18" stroke="${W}" stroke-width="6"/><path d="M84 88 l16 -3 -9 -9 z" fill="${W}" stroke="${W}" stroke-width="3"/><path d="M176 18 l-4 -14 M176 18 l14 -2 M166 25 l-4 -14 M166 25 l14 -2" stroke="${R}" stroke-width="5"/>`),
   M: g(`<path d="M24 136 H184" stroke="${W}" stroke-width="5" opacity=".5"/><rect x="36" y="100" width="24" height="36" rx="4" fill="${W}" opacity=".35"/><rect x="74" y="78" width="24" height="58" rx="4" fill="${W}" opacity=".55"/><rect x="112" y="52" width="24" height="84" rx="4" fill="${W}" opacity=".8"/><rect x="150" y="22" width="24" height="114" rx="4" fill="${R}"/>`),
@@ -30,5 +30,7 @@ window.makeIll = function(W, R){ const g=(b)=>`<svg viewBox="0 0 200 160" fill="
   , _talk: g(`<path d="M40 36 h120 a14 14 0 0 1 14 14 v48 a14 14 0 0 1-14 14 H90 l-28 22 v-22 H40 a14 14 0 0 1-14-14 V50 a14 14 0 0 1 14-14z" stroke="${W}" stroke-width="5" opacity=".6"/><circle cx="74" cy="74" r="7" fill="${R}"/><circle cx="100" cy="74" r="7" fill="${W}" opacity=".5"/><circle cx="126" cy="74" r="7" fill="${W}" opacity=".5"/>`)
   , _question: g(`<path d="M44 134 l10-34 70-70 24 24-70 70z" stroke="${W}" stroke-width="5"/><path d="M114 40 l24 24" stroke="${W}" stroke-width="5"/><path d="M44 134 l34-10" stroke="${R}" stroke-width="6"/><path d="M120 134 h50" stroke="${W}" stroke-width="5" opacity=".4"/>`)
   , _poll: g(`<path d="M24 136 H184" stroke="${W}" stroke-width="5" opacity=".5"/><rect x="40" y="70" width="26" height="66" rx="5" fill="${W}" opacity=".35"/><rect x="84" y="36" width="26" height="100" rx="5" fill="${R}"/><rect x="128" y="88" width="26" height="48" rx="5" fill="${W}" opacity=".55"/>`)
-  };
+  }; })();
+  I.when_3days = I.spare_3days;
+  return I;
 };
