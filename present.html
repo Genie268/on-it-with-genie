@@ -60,7 +60,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 .they{position:sticky;top:76px}
 .phone{height:min(64vh,600px);max-width:100%;margin:0 auto;aspect-ratio:9/18.5;border-radius:34px;border:8px solid #2A2722;background:#0F0F10;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-.phone iframe{position:absolute;top:0;left:0;border:0;width:390px;height:802px;transform-origin:0 0;background:#0F0F10}
+.phone iframe{pointer-events:none;position:absolute;top:0;left:0;border:0;width:390px;height:802px;transform-origin:0 0;background:#0F0F10}
 .they .cap{text-align:center;margin-top:10px;color:var(--soft);font-size:12.5px;font-weight:600}
 
 /* controls */
@@ -166,6 +166,15 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
   .you{padding-bottom:90px}
 }
 .they .tag{display:none}
+.they .phone{cursor:zoom-in}
+.they.full{position:fixed!important;inset:0!important;width:auto!important;z-index:60;background:rgba(10,9,8,.94);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.they.full > .panel{background:none;border:0;padding:0;width:auto;display:flex;flex-direction:column;align-items:center;position:relative}
+.they.full{background:rgba(10,9,8,.98)}
+.they.full .ph{display:none}
+.they.full .phone{height:calc(100dvh - 70px)!important;width:auto!important;border-width:8px;border-radius:36px;cursor:zoom-out}
+.they.full .cap{display:block!important;color:#bbb}
+.they.full .tag{display:block;top:-10px;position:absolute;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;padding:3px 8px;border-radius:6px;z-index:2}
+
 @media(max-width:699px){ .they .tag{display:block} }
 </style>
 </head>
@@ -219,7 +228,7 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
       <div class="panel" style="padding:16px">
         <div class="ph" style="justify-content:space-between"><span class="mono">What they see</span><span class="mono" id="theyPos"></span></div>
         <span class="tag" id="theyTag">THEY SEE</span><div class="phone" id="phone"><iframe id="peek" title="Audience preview" tabindex="-1"></iframe></div>
-        <div class="cap">This is the phone screen. It updates the moment you show a card.</div>
+        <div class="cap">This is the phone screen. Tap it to see it full size.</div>
       </div>
     </div>
   </div>
@@ -365,7 +374,10 @@ function peek(i){
 function post(i){ const fr = $('#peek'); const reload = peekStamp !== ev.updated_at; peekStamp = ev.updated_at; try{ fr.contentWindow.postMessage({peek:i, reload}, location.origin); }catch(e){} peekAt = i; }
 function fitPhone(){ const p = $('#phone'), fr = $('#peek'); if(!p || !p.clientWidth) return; const w = p.clientWidth; fr.style.transform = `scale(${w/390})`; fr.style.height = (p.clientHeight / (w/390)) + 'px'; }
 window.addEventListener('resize', fitPhone);
-document.querySelector('.they').addEventListener('click', () => { if(innerWidth >= 700) return; const t = document.querySelector('.they'); t.classList.toggle('big'); setTimeout(fitPhone, 30); });
+/* tap their screen to see it full size; tap again (or Esc) to close */
+function theyFull(on){ const t = document.querySelector('.they'); const c = t.querySelector('.cap'); if(c) c.textContent = on ? 'Tap anywhere to close.' : 'This is the phone screen. Tap it to see it full size.'; t.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; setTimeout(fitPhone, 30); setTimeout(fitPhone, 300); }
+document.querySelector('.they').addEventListener('click', () => theyFull(!document.querySelector('.they').classList.contains('full')));
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && document.querySelector('.they.full')) theyFull(false); });
 
 /* ---------- actions ---------- */
 async function setStep(step){
