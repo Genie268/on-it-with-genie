@@ -32,5 +32,8 @@ window.makeIll = function(W, R){ const I = (function(){ const g=(b)=>`<svg viewB
   , _poll: g(`<path d="M24 136 H184" stroke="${W}" stroke-width="5" opacity=".5"/><rect x="40" y="70" width="26" height="66" rx="5" fill="${W}" opacity=".35"/><rect x="84" y="36" width="26" height="100" rx="5" fill="${R}"/><rect x="128" y="88" width="26" height="48" rx="5" fill="${W}" opacity=".55"/>`)
   }; })();
   I.when_3days = I.spare_3days; I.outlook_p2 = I.outlook;
+  I.procras = (function(){ const g=(b)=>`<svg viewBox="0 0 200 160" fill="none" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+    return g(`<circle cx="88" cy="84" r="56" stroke="${W}" stroke-width="6"/><path d="M88 52 V84 L112 98" stroke="${W}" stroke-width="6"/><circle cx="88" cy="84" r="6" fill="${R}"/><path d="M150 34 h20 l-20 22 h20" stroke="${R}" stroke-width="5"/><path d="M164 70 h12 l-12 14 h12" stroke="${W}" stroke-width="4" opacity=".5"/>`); })();
+  I.fix_procras = I.pressure; I.stat = I.fact; I.why_procras = I.worry; I.notenough = I.goal; I.days28 = I.first30; I.close = I.outlook;
   return I;
 };

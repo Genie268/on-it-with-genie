@@ -116,6 +116,10 @@ input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius
 .qi p{margin:0 0 8px;font-weight:600;line-height:1.45}
 .qi .acts{display:flex;gap:8px;flex-wrap:wrap}
 .qi .btn{padding:9px 12px;font-size:13px}
+.pill{white-space:nowrap}
+@media(max-width:1000px){.top h1{display:none}}
+.stimer{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:11px;background:var(--panel);border:1px solid var(--edge);font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.stimer.run{border-color:var(--green);color:#bff0d3}.stimer.warn{border-color:var(--amber);color:var(--amber)}.stimer.over{border-color:var(--red);background:var(--red);color:#fff}
 .mode{display:flex;background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:3px}
 .mode button{border:0;background:none;color:var(--soft);font-weight:800;font-size:13px;padding:7px 13px;border-radius:9px;display:flex;align-items:center;gap:6px}
 .mode button i{width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -205,6 +209,7 @@ body.demo .tile.now{border-color:var(--amber)}body.demo .tile.now small{color:va
   <div class="top">
     <h1>Forward <em>·</em> Present</h1>
     <div class="mode" role="group" aria-label="Mode"><button id="mDemo">Demo</button><button id="mLive"><i></i>Live</button></div>
+    <button class="stimer" id="sTimer" title="Session timer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b id="sT">45:00</b></button>
     <span class="pill hide-sm" id="live"><i></i><span><b id="ppl">0</b> phones</span></span>
     <span class="sp"></span>
     <button class="tbtn" id="qGo" style="position:relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="hide-sm">Questions</span><b class="qbadge hide" id="qBadge">0</b></button>
@@ -556,6 +561,31 @@ async function refresh(){
   }catch(e){ setLive(false); }
 }
 setInterval(() => { if(!document.hidden && ev && !busy) refresh(); }, 2000);
+
+/* ---------- session timer: 45 minutes, add 15 if you ask for more time ---------- */
+const STK = 'present-session:' + new Date().toDateString();
+let sess = (() => { try{ return JSON.parse(localStorage.getItem(STK)) || {mins:45, start:null, paused:0, pausedAt:null}; }catch(e){ return {mins:45, start:null, paused:0, pausedAt:null}; } })();
+const sSave = () => { try{ localStorage.setItem(STK, JSON.stringify(sess)); }catch(e){} };
+const sUsed = () => !sess.start ? 0 : ((sess.pausedAt || Date.now()) - sess.start - sess.paused);
+function sDraw(){
+  const left = sess.mins*60000 - sUsed(), over = left < 0, a = Math.abs(left), m = Math.floor(a/60000), sec = Math.floor(a%60000/1000);
+  $('#sT').textContent = (over ? '+' : '') + m + ':' + String(sec).padStart(2,'0');
+  const b = $('#sTimer'); b.className = 'stimer' + (!sess.start ? '' : over ? ' over' : left < 5*60000 ? ' warn' : sess.pausedAt ? '' : ' run');
+}
+setInterval(sDraw, 1000); sDraw();
+$('#sTimer').onclick = () => openSheet(`<div class="mono">Session timer</div><h4>${sess.mins} minutes</h4><p>${!sess.start ? 'Start it when you go live.' : 'Time used: ' + Math.floor(sUsed()/60000) + ' min.'} It turns amber with 5 minutes left and red when you run over.</p>
+  ${!sess.start ? '<button class="opt red" id="stGo"><span>Start the timer</span></button>' : sess.pausedAt ? '<button class="opt red" id="stRes"><span>Resume</span></button>' : '<button class="opt" id="stPause"><span>Pause</span></button>'}
+  <button class="opt" id="stAdd"><span>Add 15 minutes<i>When they say yes to more time</i></span></button>
+  <button class="opt" id="stReset"><span>Reset to 45 minutes</span></button><button class="btn" id="stX" style="width:100%">Close</button>`, () => {
+  const done = () => { sSave(); sDraw(); closeSheet(); };
+  const g = $('#stGo'), r = $('#stRes'), pz = $('#stPause');
+  if(g) g.onclick = () => { sess.start = Date.now(); sess.paused = 0; sess.pausedAt = null; done(); };
+  if(r) r.onclick = () => { sess.paused += Date.now() - sess.pausedAt; sess.pausedAt = null; done(); };
+  if(pz) pz.onclick = () => { sess.pausedAt = Date.now(); done(); };
+  $('#stAdd').onclick = () => { sess.mins += 15; done(); toast('15 minutes added'); };
+  $('#stReset').onclick = () => { if(!confirm('Reset the timer to 45 minutes?')) return; sess = {mins:45, start:null, paused:0, pausedAt:null}; done(); };
+  $('#stX').onclick = closeSheet;
+});
 
 /* ---------- mode ---------- */
 document.body.classList.add(DEMO ? 'demo' : 'livemode');
