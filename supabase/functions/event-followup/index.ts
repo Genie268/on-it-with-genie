@@ -2,7 +2,8 @@
    Button goes to /live/rsvp?pass=CODE, which records interest. Time shown in each person's own time zone
    (guessed from location/phone; the RSVP page shows the exact local time).
    Each person once (followup_sent_at). Requires x-cron-key.
-   ?event=fwg-07  &preview=online|onsite  (returns HTML, sends nothing)  &test=email (sends one copy to that address) */
+   ?event=fwg-07  &preview=online|onsite  (returns HTML, sends nothing)  &test=email (sends one copy to that address)
+   &stage=2h|30m  reminders to everyone who got the invite (followup_2h_at / followup_30m_at), only within 3h before start */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
@@ -49,7 +50,7 @@ function build(r: any, start: Date) {
   const items = [`Answer 5 short questions that turn your 2027 goal into something you can measure`, `Leave with your Goal Card`,
     `Meet Flockr${online ? "" : " properly"}, the group of 3 people who keep you going after today. Your first month is covered by your ticket.`];
 
-  const text = `Hi ${name},\n\n${open.join("\n\n")}\n\nForward 07, Part 2\n${when}, online, 45 minutes\n\n${lead}\n${items.map(i => "- " + i).join("\n")}\n\nTap to say you'll be there: ${rsvp}\n\nAt start time, join here: ${live}\nSame pass as yesterday (${r.pass_code}). Nothing to pay.\n\nCan't make it? I'll send you the replay.\n\nGenie`;
+  const text = `Hi ${name},\n\n${open.join("\n\n")}\n\nForward 07, Part 2\n${when}, online, 45 minutes\n\n${lead}\n${items.map(i => "- " + i).join("\n")}\n\nAt start time, join here: ${live}\nSame pass as yesterday (${r.pass_code}). Nothing to pay.\n\nWill you be there? Tap here so I know to expect you: ${rsvp}\n\nCan't make it? I'll send you the replay.\n\nGenie`;
 
   const P = (s: string) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#2B2A28">${esc(s)}</p>`;
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#F4F2EC">
@@ -64,12 +65,42 @@ ${P(`Hi ${name},`)}${open.map(P).join("")}
 </td></tr></table>
 ${P(lead)}
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px">${items.map(i => `<tr><td valign="top" style="padding:0 10px 10px 0;color:#D7401C;font-size:16px;font-weight:bold">&#10003;</td><td style="padding:0 0 10px;font-size:15px;line-height:1.5;color:#2B2A28;font-family:Helvetica,Arial,sans-serif">${esc(i)}</td></tr>`).join("")}</table>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px"><tr><td style="border-radius:12px;background:#D7401C">
-<a href="${rsvp}" style="display:inline-block;padding:16px 28px;font-family:Helvetica,Arial,sans-serif;font-size:17px;font-weight:bold;color:#FFFFFF;text-decoration:none;border-radius:12px">I'll be there &rarr;</a>
-</td></tr></table>
-<p style="margin:0 0 22px;font-size:13px;line-height:1.5;color:#7A766F">Tap it to save your seat and add it to your calendar.</p>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#2B2A28">At start time, join here: <a href="${live}" style="color:#D7401C;font-weight:bold">eugeneobo.com/live</a><br>Same pass as yesterday (<b>${esc(r.pass_code)}</b>). Nothing to pay.</p>
+<p style="margin:8px 0 14px;font-size:16px;line-height:1.6;color:#2B2A28;font-weight:bold">Will you be there? Tap below so I know to expect you.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px"><tr><td align="center" style="border-radius:12px;background:#D7401C">
+<a href="${rsvp}" style="display:block;padding:17px 20px;font-family:Helvetica,Arial,sans-serif;font-size:17px;font-weight:bold;color:#FFFFFF;text-decoration:none;border-radius:12px;text-align:center">Yes, I'll be there</a>
+</td></tr></table>
+<p style="margin:0 0 22px;font-size:13px;line-height:1.5;color:#7A766F;text-align:center">You'll see the time where you are, and you can add it to your calendar.</p>
 ${P(`Can't make it? I'll send you the replay.`)}
+<p style="margin:0 0 26px;font-size:16px;color:#2B2A28;font-weight:bold">Genie</p>
+</td></tr></table></td></tr></table></body></html>`;
+  return { subject, text, html };
+}
+
+
+function reminder(r: any, start: Date, stage: string) {
+  const tz = zoneFor(r.location, r.phone);
+  const ng = clock(start, "Africa/Lagos"), mine = clock(start, tz);
+  const at = tz === "Africa/Lagos" || mine === ng ? ng : `${mine} your time (${ng} in Nigeria)`;
+  const live = `https://eugeneobo.com/live?pass=${encodeURIComponent(r.pass_code)}`;
+  const name = first(r.name);
+  const two = stage === "2h";
+  const subject = two ? `Today at ${mine}: Forward 07, Part 2` : `Starting in 30 minutes: Forward 07, Part 2`;
+  const lines = two
+    ? [`Hi ${name},`, `Two hours to go. We start at ${at}.`, `Bring your phone, charged, and 45 quiet minutes. You'll set your 2027 goal with me, step by step.`]
+    : [`Hi ${name},`, `We start in 30 minutes, at ${at}.`, `Open the page a few minutes early. If the video doesn't show, refresh the page.`];
+  const btn = two ? `Join at ${mine}` : `Join now`;
+  const text = `${lines.join("\n\n")}\n\nJoin here: ${live}\nYour pass: ${r.pass_code}\n\nGenie`;
+  const P = (x: string) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#2B2A28">${esc(x)}</p>`;
+  const html = `<!doctype html><html><body style="margin:0;padding:0;background:#F4F2EC">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F2EC"><tr><td align="center" style="padding:24px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#FFFFFF;border-radius:16px">
+<tr><td style="padding:28px 26px 8px;font-family:Helvetica,Arial,sans-serif">
+${lines.map(P).join("")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 10px"><tr><td align="center" style="border-radius:12px;background:#D7401C">
+<a href="${live}" style="display:block;padding:17px 20px;font-family:Helvetica,Arial,sans-serif;font-size:17px;font-weight:bold;color:#FFFFFF;text-decoration:none;border-radius:12px;text-align:center">${esc(btn)}</a>
+</td></tr></table>
+<p style="margin:0 0 22px;font-size:13px;line-height:1.5;color:#7A766F;text-align:center">Your pass: <b>${esc(r.pass_code)}</b></p>
 <p style="margin:0 0 26px;font-size:16px;color:#2B2A28;font-weight:bold">Genie</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject, text, html };
@@ -87,7 +118,22 @@ Deno.serve(async (req) => {
   const u = new URL(req.url), code = u.searchParams.get("event") || "fwg-07";
   const { data: g } = await sb.from("goalcard_events").select("opts").eq("slug", "live").maybeSingle();
   const start = new Date(g?.opts?.online_starts || "2026-12-29T18:00:00+01:00");
-  const preview = u.searchParams.get("preview"), test = u.searchParams.get("test");
+  const preview = u.searchParams.get("preview"), test = u.searchParams.get("test"), stage = u.searchParams.get("stage");
+  if (stage === "2h" || stage === "30m") {
+    const col = stage === "2h" ? "followup_2h_at" : "followup_30m_at";
+    if (test) { const ok = await send(test, reminder({ name: "Genie", pass_code: "PRACTICE-TEST", location: "Abuja, Nigeria", phone: "" }, start, stage)); return new Response(JSON.stringify({ ok }), { headers: { "Content-Type": "application/json" } }); }
+    const left = start.getTime() - Date.now();
+    if (left < 0 || left > 3 * 3600000) return new Response(JSON.stringify({ ok: false, reason: "outside window" }), { headers: { "Content-Type": "application/json" } });
+    const { data: regs } = await sb.from("event_registrations").select("id,name,email,mode,pass_code,location,phone").eq("event", code).eq("status", "confirmed").is("released_at", null).not("followup_sent_at", "is", null).is(col, null);
+    let sent = 0, failed = 0;
+    for (const r of regs ?? []) {
+      const { data: claimed } = await sb.from("event_registrations").update({ [col]: new Date().toISOString() }).eq("id", r.id).is(col, null).select("id");
+      if (!claimed || !claimed.length) continue;
+      if (await send(r.email, reminder(r, start, stage))) sent++; else { failed++; await sb.from("event_registrations").update({ [col]: null }).eq("id", r.id); }
+      await sleep(260);
+    }
+    return new Response(JSON.stringify({ ok: true, stage, sent, failed }), { headers: { "Content-Type": "application/json" } });
+  }
   if (preview || test) {
     const mode = preview || u.searchParams.get("mode") || "online";
     const { data: one } = await sb.from("event_registrations").select("name,email,mode,pass_code,location,phone").eq("event", code).eq("status", "confirmed").eq("mode", mode).limit(1).maybeSingle();
