@@ -191,6 +191,21 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 #stage{background:#0F0F10;color:#F4F2EC}
 html.peek #fix,html.peek .nav,html.peek .wait,html.peek #chatPill{display:none!important}
 html.peek body{pointer-events:none}
+#qboard{display:none;margin:14px 0 0}
+#qboard.on{display:block}
+.qbh{display:flex;align-items:center;gap:8px;font-family:"DM Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);margin:0 2px 10px}
+.qbdot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:vp 1.2s infinite}
+.qbnow{background:#0F0F10;color:#fff;border-radius:18px;padding:16px 18px;border-left:5px solid var(--red);box-shadow:var(--shadow)}
+.qbnow.pop{animation:qbpop .5s cubic-bezier(.2,.8,.2,1.2)}
+@keyframes qbpop{0%{transform:translateY(10px) scale(.97);opacity:0}100%{transform:none;opacity:1}}
+.qbtag{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#B9B3A8;margin-bottom:8px}
+.qbtag b{background:var(--red);color:#fff;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px}
+.qbnow p{margin:0;font-size:19px;line-height:1.4;font-weight:700}
+.qbnow small{display:block;margin-top:8px;color:#B9B3A8;font-weight:600;font-size:13px}
+.qbi{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-top:8px}
+.qbi span{color:var(--red);font-weight:800}.qbi p{margin:0;font-weight:600;font-size:14.5px;line-height:1.4}.qbi small{color:var(--soft);font-weight:600}
+.qbi.done{opacity:.55}.qbi.done span{color:var(--green)}
+@keyframes vp{50%{opacity:.3}}
 #cdown{background:#D7401C;color:#fff;text-align:center;font-weight:800;font-size:14px;padding:9px 14px;letter-spacing:.01em}
 #cdown span{font-weight:600;opacity:.9}
 #stage .in{max-width:520px;margin:0 auto}
@@ -272,6 +287,7 @@ body.chat-pad{padding-bottom:80px}
     <div class="dots" id="dots"></div>
   </div>
   <main id="main"></main>
+  <section id="qboard" aria-live="polite"></section>
   <div class="foot hide" id="foot"></div>
 </div>
 
@@ -385,10 +401,10 @@ async function loadAll(keepView){
 /* the stream runs a few seconds behind the room, so online phones hold each change back to match it */
 async function refreshCfg(){ const had = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)
   try{ const r = (await rest(`goalcard_events?slug=eq.${encodeURIComponent(SLUG)}&select=title,host,intro,logo_url,wall_ref,wall_verse,steps,opts`))[0]; if(!r) return;
-    const next = {...r, opts:r.opts||{}}; const same = JSON.stringify(cfg.steps) === JSON.stringify(next.steps) && cfg.title === next.title && cfg.intro === next.intro && JSON.stringify(cfg.opts) === JSON.stringify(next.opts);
+    const next = {...r, opts:r.opts||{}}; const same = JSON.stringify(cfg.steps) === JSON.stringify(next.steps) && cfg.title === next.title && cfg.intro === next.intro && JSON.stringify({...cfg.opts, qboard:0}) === JSON.stringify({...next.opts, qboard:0});
     cfg = {title:next.title, host:next.host, intro:next.intro, logo_url:next.logo_url, wall_ref:next.wall_ref, wall_verse:next.wall_verse, opts:next.opts, steps:Array.isArray(next.steps) ? next.steps : []};
     try{ localStorage.setItem('goalcard-cfg:' + SLUG, JSON.stringify(cfg)); }catch(e){}
-    setBrand(); if(view > unlocked()) view = unlocked(); lastUnlocked = unlocked(); if(!same && !had) render(); }catch(e){} }
+    setBrand(); if(view > unlocked()) view = unlocked(); lastUnlocked = unlocked(); if(!same && !had) render(); drawBoard(); }catch(e){} }
 async function poll(){
   if(IS_PEEK || document.hidden) return;
   try{
@@ -497,6 +513,7 @@ function verseHTML(s){
 function art(){ return ''; }
 
 function render(){
+  try{ drawBoard(); }catch(e){}
   renderDots();
   clearInterval(timerTick); timerTick = null; clearInterval(roomTick);
   const m = $('#main');
@@ -537,6 +554,24 @@ function render(){
       el.textContent = q; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
     });
   }
+}
+
+/* ---------- questions board: the ones Genie is answering, shown under the card ---------- */
+let boardSig = '', boardCur = null;
+function drawBoard(){
+  const el = $('#qboard'); if(!el) return;
+  const b = cfg.opts && cfg.opts.qboard;
+  const items = b && b.on && Array.isArray(b.items) ? b.items : [];
+  const sig = JSON.stringify(b && b.on ? b : null); if(sig === boardSig) return; boardSig = sig;
+  if(!items.length){ el.innerHTML = ''; el.classList.remove('on'); return; }
+  const done = b.done || [], cur = items.find(x => x.id === b.cur);
+  const tag = x => (x.voice ? 'Voice question' : 'Question') + (x.when ? ' · ' + x.when : '');
+  const fresh = cur && cur.id !== boardCur; boardCur = cur ? cur.id : null;
+  el.classList.add('on');
+  el.innerHTML = `<div class="qbh"><span class="qbdot"></span>Questions Genie is answering</div>` +
+    (cur ? `<div class="qbnow ${fresh?'pop':''}"><div class="qbtag"><b>Now</b>${esc(tag(cur))}</div><p>${esc(cur.text)}</p>${cur.name ? `<small>${esc(cur.name)}</small>` : ''}</div>` : '') +
+    items.filter(x => !cur || x.id !== cur.id).map(x => `<div class="qbi ${done.includes(x.id)?'done':''}"><span>${done.includes(x.id) ? '✓' : '•'}</span><p>${esc(x.text)}${x.name ? ` <small>· ${esc(x.name)}</small>` : ''}</p></div>`).join('');
+  if(fresh && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) setTimeout(() => { try{ el.scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){} }, 60);
 }
 
 /* ---------- talk slide: nothing to fill in ---------- */
@@ -1101,7 +1136,7 @@ function vmmss(n){ return Math.floor(n/60) + ':' + String(n%60).padStart(2,'0');
 function voiceDraw(state, msg){
   const b = $('#voiceBox'); if(!b) return;
   if(!window.MediaRecorder || !navigator.mediaDevices){ b.innerHTML = ''; return; }
-  if(state === 'idle') b.innerHTML = `<button type="button" class="vbtn" id="vGo">${MIC}<span>Record a voice question<i>Up to 1 minute. Only Genie and his team hear it.</i></span></button>${msg ? `<p class="vmsg">${esc(msg)}</p>` : ''}`;
+  if(state === 'idle') b.innerHTML = `<button type="button" class="vbtn" id="vGo">${MIC}<span>Record a voice question<i>Up to 1 minute. Genie may play it out loud when he answers.</i></span></button>${msg ? `<p class="vmsg">${esc(msg)}</p>` : ''}`;
   else if(state === 'rec') b.innerHTML = `<div class="vrec"><span class="vdot"></span><b id="vT">0:00</b><span class="vleft" id="vL">1:00 left</span><button type="button" class="vstop" id="vStop">Stop</button></div>`;
   else if(state === 'review') b.innerHTML = `<div class="vrev"><audio controls src="${voice.url}"></audio><div class="vrow"><button type="button" class="vgh" id="vRe">Record again</button><button type="button" class="vsend" id="vSend">Send to Genie</button></div></div>`;
   else if(state === 'sending') b.innerHTML = `<div class="vrec"><span class="vdot off"></span><b>Sending…</b></div>`;
@@ -1147,7 +1182,7 @@ function chatDraw(){
     : '<div class="cempty">Say hi. Everyone watching online sees it.</div>';
   if(stick || chat.open) l.scrollTop = l.scrollHeight;
   const qs = chat.msgs.filter(m => m.kind === 'q');
-  $('#askList').innerHTML = `<p class="anote">Only Genie sees your question. He answers as many as he can during the session.</p>` +
+  $('#askList').innerHTML = `<p class="anote">Genie may show your question on screen when he answers it. He answers as many as he can.</p>` +
     qs.map(m => `<div class="cm me"><b>${chat.done.includes(m.id) ? 'Answered ✓' : 'Sent to Genie'}</b>${esc(m.body)}</div>`).join('');
   const f = $('#chatForm');
   if(!chat.on){ f.classList.add('off'); f.innerHTML = 'Chat is paused. You can still ask Genie a question.'; }

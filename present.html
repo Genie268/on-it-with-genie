@@ -437,12 +437,37 @@ async function loadQ(){
   $('#qBadge').textContent = n; $('#qBadge').classList.toggle('hide', !n);
   if(qOpen) drawQ();
 }
+const board = () => { const b = (ev.opts && ev.opts.qboard) || {}; return {on: b.on !== false && !!(b.items||[]).length, items: b.items || [], cur: b.cur || null, done: b.done || []}; };
+async function saveBoard(b){ try{ await rpc('live_qboard_set', {p_slug:SLUG, p_pin:pin, p_board:b}); ev.opts = Object.assign({}, ev.opts, {qboard:b}); }catch(e){ toast("Couldn't update their screens."); } drawQ(); peekRefresh(); }
+function peekRefresh(){ try{ $('#peek').contentWindow.postMessage({peek:shown(), reload:true}, location.origin); }catch(e){} }
+const whenOf = at => { if(!at) return ''; const d = new Date(at), t = new Date(); return d.toDateString() === t.toDateString() ? 'today' : 'from yesterday'; };
+function showQ(item){
+  openSheet(`<div class="mono">Show on their screens</div><h4>${esc(item.voice ? 'Voice question from ' + (item.name||'someone') : 'Question from ' + (item.name||'someone'))}</h4><p>${item.voice ? 'Type the question in one line, the way you will read it out.' : 'Shorten it if you like. This is what everyone will see under the card.'}</p>
+    <textarea id="qeText" rows="4" style="width:100%;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--edge);color:var(--text);font:inherit;font-weight:600;font-size:15px">${esc(item.voice ? '' : item.text)}</textarea>
+    <label style="display:flex;gap:10px;align-items:center;margin:12px 0;font-weight:700"><input type="checkbox" id="qeName" checked> Show their first name (${esc(item.name||'none')})</label>
+    <button class="btn red" id="qeGo" style="width:100%;padding:14px">Show it now</button><button class="btn" id="qeX" style="width:100%;margin-top:8px">Back</button>`, () => {
+    $('#qeX').onclick = () => $('#qGo').click();
+    $('#qeGo').onclick = () => { const text = $('#qeText').value.trim(); if(!text){ $('#qeText').focus(); return; }
+      const b = board(), id = item.key, it = {id, text, name: $('#qeName').checked ? (item.name||'') : '', voice: !!item.voice, when: item.when};
+      const items = b.items.filter(x => x.id !== id).concat([it]);
+      $('#qGo').click(); saveBoard({on:true, items, cur:id, done:b.done.filter(x => x !== id)}); };
+  });
+}
 function drawQ(){
   const box = $('#qList'); if(!box) return;
-  const v = Q.voice.map(x => `<div class="qi ${x.played?'done':''}"><div class="who">${icon('question','#E2513F')}${esc(x.name || 'Someone')}<small>voice · ${x.secs||'?'}s</small></div><div class="acts"><button class="btn red" data-play="${x.id}">${playing===x.id?'■ Stop':'▶ Play'}</button><button class="btn" data-vdone="${x.id}" data-v="${x.played?0:1}">${x.played?'Undo':'Answered'}</button><button class="btn" data-vhide="${x.id}">Hide</button></div></div>`).join('');
-  const t = Q.typed.map(x => `<div class="qi ${x.answered?'done':''}"><div class="who">${esc(x.name || 'Someone')}<small>typed</small></div><p>${esc(x.body)}</p><div class="acts"><button class="btn" data-qdone="${x.id}" data-v="${x.answered?0:1}">${x.answered?'Undo':'Answered'}</button></div></div>`).join('');
-  box.innerHTML = (v ? `<div class="mono" style="margin:4px 0 8px">Voice questions</div>${v}` : '') + (t ? `<div class="mono" style="margin:14px 0 8px">Typed questions</div>${t}` : '') || '<div class="empty">No questions yet. They show here the moment someone sends one.</div>';
+  const B = board();
+  const v = Q.voice.map(x => `<div class="qi ${x.played?'done':''}"><div class="who">${icon('question','#E2513F')}${esc(x.name || 'Someone')}<small>voice · ${x.secs||'?'}s</small></div><div class="acts"><button class="btn red" data-play="${x.id}">${playing===x.id?'■ Stop':'▶ Play'}</button><button class="btn white" data-showv="${x.id}">Show on screens</button><button class="btn" data-vdone="${x.id}" data-v="${x.played?0:1}">${x.played?'Undo':'Answered'}</button><button class="btn" data-vhide="${x.id}">Hide</button></div></div>`).join('');
+  const t = Q.typed.map(x => `<div class="qi ${x.answered?'done':''}"><div class="who">${esc(x.name || 'Someone')}<small>typed · ${esc(whenOf(x.at))}</small></div><p>${esc(x.body)}</p><div class="acts"><button class="btn white" data-showt="${x.id}">Show on screens</button><button class="btn" data-qdone="${x.id}" data-v="${x.answered?0:1}">${x.answered?'Undo':'Answered'}</button></div></div>`).join('');
+  const bd = B.items.length ? `<div class="mono" style="margin:4px 0 8px">On their screens now</div>${B.items.map(x => { const now = x.id === B.cur, dn = B.done.includes(x.id);
+      return `<div class="qi" style="${now?'border-color:var(--red);background:#2a1714':''}${dn?';opacity:.55':''}"><div class="who">${now?'<span class="badge now" style="font-family:DM Mono,monospace;font-size:10px;padding:3px 7px;border-radius:6px">NOW</span>':''}${esc(x.name||'')}<small>${x.voice?'voice':''}</small></div><p>${esc(x.text)}</p><div class="acts">${now?'':`<button class="btn red" data-bcur="${esc(x.id)}">Highlight</button>`}<button class="btn" data-bdone="${esc(x.id)}">${dn?'Not done':'Done ✓'}</button><button class="btn" data-brm="${esc(x.id)}">Remove</button></div></div>`; }).join('')}<button class="btn" id="bClear" style="width:100%;margin-bottom:14px">Clear all from their screens</button>` : '';
+  box.innerHTML = bd + (v ? `<div class="mono" style="margin:4px 0 8px">Voice questions</div>${v}` : '') + (t ? `<div class="mono" style="margin:14px 0 8px">Typed questions</div>${t}` : '') || '<div class="empty">No questions yet. They show here the moment someone sends one.</div>';
   box.querySelectorAll('[data-play]').forEach(b => b.onclick = () => playVoice(+b.dataset.play));
+  box.querySelectorAll('[data-showv]').forEach(b => b.onclick = () => { const x = Q.voice.find(y => y.id === +b.dataset.showv); if(x) showQ({key:'v'+x.id, name:x.name, voice:true, when:whenOf(x.at)}); });
+  box.querySelectorAll('[data-showt]').forEach(b => b.onclick = () => { const x = Q.typed.find(y => y.id === +b.dataset.showt); if(x) showQ({key:'t'+x.id, name:x.name, text:x.body, when:whenOf(x.at)}); });
+  box.querySelectorAll('[data-bcur]').forEach(b => b.onclick = () => { const B2 = board(); saveBoard({...B2, on:true, cur:b.dataset.bcur}); });
+  box.querySelectorAll('[data-bdone]').forEach(b => b.onclick = () => { const B2 = board(), id = b.dataset.bdone, dn = B2.done.includes(id); saveBoard({...B2, on:true, done: dn ? B2.done.filter(x => x !== id) : B2.done.concat([id]), cur: !dn && B2.cur === id ? null : B2.cur}); });
+  box.querySelectorAll('[data-brm]').forEach(b => b.onclick = () => { const B2 = board(), id = b.dataset.brm; saveBoard({...B2, items:B2.items.filter(x => x.id !== id), done:B2.done.filter(x => x !== id), cur: B2.cur === id ? null : B2.cur}); });
+  const bc = $('#bClear'); if(bc) bc.onclick = () => { if(confirm('Take every question off their screens?')) saveBoard({on:false, items:[], cur:null, done:[]}); };
   box.querySelectorAll('[data-vdone]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.vdone, p_played:b.dataset.v==='1', p_hidden:null}); }catch(e){} loadQ(); });
   box.querySelectorAll('[data-vhide]').forEach(b => b.onclick = async () => { try{ await rpc('live_voice_mark', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.vhide, p_played:null, p_hidden:true}); }catch(e){} loadQ(); });
   box.querySelectorAll('[data-qdone]').forEach(b => b.onclick = async () => { try{ await rpc('live_q_answered', {p_slug:SLUG, p_pin:pin, p_id:+b.dataset.qdone, p_answered:b.dataset.v==='1'}); }catch(e){} loadQ(); });
@@ -458,7 +483,7 @@ async function playVoice(id){
     await audioEl.play();
   }catch(e){ playing = null; audioEl = null; drawQ(); toast("Couldn't play that one."); }
 }
-$('#qGo').onclick = () => { qOpen = true; openSheet(`<div class="mono">Questions</div><h4>From online people</h4><p>Play a voice question out loud, answer it, then tap Answered.</p><div id="qList" class="empty">Loading…</div><button class="btn" id="qX" style="width:100%;margin-top:10px">Close</button>`, () => { $('#qX').onclick = () => { qOpen = false; closeSheet(); if(audioEl){ audioEl.pause(); audioEl = null; playing = null; } }; drawQ(); loadQ(); }); };
+$('#qGo').onclick = () => { qOpen = true; openSheet(`<div class="mono">Questions</div><h4>Questions</h4><p>Tap <b>Show on screens</b> to put a question under the card on everyone's phone. The one you highlight shows as <b>Now</b>.</p><div id="qList" class="empty">Loading…</div><button class="btn" id="qX" style="width:100%;margin-top:10px">Close</button>`, () => { $('#qX').onclick = () => { qOpen = false; closeSheet(); if(audioEl){ audioEl.pause(); audioEl = null; playing = null; } }; drawQ(); loadQ(); }); };
 setInterval(() => { if(!document.hidden && pin && ev) loadQ(); }, 5000);
 
 function help(){
