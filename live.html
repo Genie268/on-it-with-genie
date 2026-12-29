@@ -191,6 +191,15 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 #stage{background:#0F0F10;color:#F4F2EC}
 html.peek #fix,html.peek .nav,html.peek .wait,html.peek #chatPill{display:none!important}
 html.peek body{pointer-events:none}
+.cill{background:linear-gradient(180deg,#F6F1E8,#FFFDF9);border-bottom:1px solid var(--line);display:flex;justify-content:center;align-items:center;padding:14px 18px 8px}
+.cill svg{display:block;width:auto;max-width:100%}
+.cill.talk svg,.cill.anchors svg{height:150px}.cill.poll svg{height:96px}.cill.question svg{height:84px}
+.cill svg [stroke]:not([stroke-dasharray]){stroke-dasharray:420;stroke-dashoffset:420;animation:sketch 1.1s cubic-bezier(.3,.6,.2,1) forwards}
+.cill svg [fill]:not([fill="none"]):not([opacity]){opacity:0;animation:pop .5s .45s ease forwards}
+.cill svg text:not([opacity]){opacity:0;animation:pop .5s .6s ease forwards}
+@keyframes sketch{to{stroke-dashoffset:0}}
+@keyframes pop{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cill svg [stroke],.cill svg [fill],.cill svg text{animation:none;stroke-dashoffset:0;opacity:1}}
 #qboard{display:none;margin:14px 0 0}
 #qboard.on{display:block}
 .qbh{display:flex;align-items:center;gap:8px;font-family:"DM Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);margin:0 2px 10px}
@@ -229,6 +238,7 @@ body.on-hello #brand{visibility:hidden}
 .passbox input:focus{border-color:var(--ink)}
 .passbox .er{color:#B32A0B;font-weight:700;font-size:14px;margin:4px 0 8px}
 .passok{margin-top:14px;padding:12px 14px;border-radius:14px;background:#E3F2E8;color:#14532F;font-weight:700;font-size:15px}
+.talk.long{font-size:clamp(30px,8.4vw,42px)}
 .talk{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-stretch:84%;font-weight:800;font-size:clamp(36px,11vw,52px);line-height:1;letter-spacing:-.01em;margin:12px 0 14px;overflow-wrap:break-word}
 .talk.quote{font-size:clamp(30px,9vw,42px);line-height:1.06}
 .talkp{font-size:18px;line-height:1.45;margin:0;color:var(--ink)}
@@ -307,6 +317,7 @@ body.chat-pad{padding-bottom:80px}
   </div>
 </div>
 
+<script src="/card-assets/ill.js"></script>
 <script>
 const SB_URL = 'https://vbafqulhbskaswkyjjdn.supabase.co';
 const SB_KEY = 'sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
@@ -516,7 +527,13 @@ function verseHTML(s){
   if(!s.ref || !s.verse) return '';
   return `<div class="verse"><b>${esc(s.ref)}${O('verse_tag') ? `<span>${esc(O('verse_tag'))}</span>` : ''}</b><p>${esc(s.verse)}</p></div>`;
 }
-function art(){ return ''; }
+/* every card gets a sketch: big on talk slides, smaller where people need to think and type */
+const ILL = (window.makeIll ? window.makeIll('#0F0F10', '#D7401C') : {});
+function art(s){
+  if(!s) return ''; const t = s.type === 'talk' ? 'talk' : s.type === 'poll' ? 'poll' : s.type === 'anchors' ? 'anchors' : 'question';
+  const svg = (s.letter && ILL[s.letter]) || ILL[s.key] || ILL['_' + (t === 'anchors' ? 'talk' : t)];
+  return svg ? `<div class="cill ${t}" aria-hidden="true">${svg}</div>` : '';
+}
 
 function render(){
   try{ drawBoard(); }catch(e){}
@@ -582,8 +599,8 @@ function drawBoard(){
 
 /* ---------- talk slide: nothing to fill in ---------- */
 function renderTalk(m, s){
-  m.innerHTML = `<div class="card"><div class="body">${s.kick ? `<div class="num"><span>${esc(s.kick)}</span></div>` : ''}
-      <h2 class="talk ${s.by?'quote':''}">${s.by ? '“' : ''}${esc(personal(s.q))}${s.by ? '”' : ''}</h2>
+  m.innerHTML = `<div class="card">${art(s)}<div class="body">${s.kick ? `<div class="num"><span>${esc(s.kick)}</span></div>` : ''}
+      <h2 class="talk ${s.by?'quote':''} ${(Math.max(...String(s.q||'').split(/\s+/).map(w=>w.length)) >= 12 || String(s.q||'').length > 60) ? 'long' : ''}">${s.by ? '“' : ''}${esc(personal(s.q))}${s.by ? '”' : ''}</h2>
       ${s.by ? `<p class="talkby">${esc(s.by)}</p>` : ''}${s.hint ? `<p class="talkp">${esc(personal(s.hint))}</p>` : ''}
     </div></div>${navHTML()}`;
   bindNav();
@@ -633,7 +650,7 @@ function saveGoal(now){
 /* ---------- three people: someone they respect, a coach, the community ---------- */
 function renderAnchors(m, s){
   const c = answers.community;
-  m.innerHTML = `<div class="card"><div class="body">${head(view)}
+  m.innerHTML = `<div class="card">${art(s)}<div class="body">${head(view)}
       <h2 class="q">${esc(personal(s.q))}</h2><p class="hint">${esc(personal(s.hint))}</p>
       <div class="anch"><b>Someone you respect</b><p>Someone in your life who isn't at this event. You'd hate to let them down. You'll send them your plan in a minute.</p><input type="text" id="ans" maxlength="40" autocomplete="off" placeholder="${esc(s.ex)}" aria-label="Their name"></div>
       <div class="anch"><b>An accountability coach</b><p>From Genie's team. We match you after the session.</p></div>
