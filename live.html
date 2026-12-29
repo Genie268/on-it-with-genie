@@ -209,6 +209,16 @@ body.vid-on #stage .sb button,body.vid-on #stage .sb a{padding:5px 9px;font-size
 #qnow.pop{animation:qbpop .5s cubic-bezier(.2,.8,.2,1.2)}
 body.vid-on #qboard .qbnow{display:none}
 html.peek body{pointer-events:none}
+/* Flockr cards: you've stepped into Flockr. Same black and red as the Flockr app. */
+body.flockr .card{background:#0F0F10;border-color:#2A2622;color:#F4F2EC}
+body.flockr .card .cill{background:linear-gradient(180deg,#1A1714,#0F0F10);border-bottom-color:#2A2622}
+body.flockr .card .talk,body.flockr .card .q{color:#F4F2EC}
+body.flockr .card .talkp,body.flockr .card .hint,body.flockr .card .anch p{color:#B9B3A8}
+body.flockr .card .num span{color:#E5532E}
+body.flockr .card .anch{background:#1A1714;border-color:#2A2622}
+body.flockr .card .anch b{color:#fff}
+body.flockr .card input{background:#1A1714;border-color:#3A352F;color:#fff}
+body.flockr .card .num::before{content:'';display:inline-block;width:18px;height:18px;margin-right:8px;vertical-align:-4px;border-radius:5px;background:#D7401C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10l3 2 3-2M10 7l3 2 3-2M13 13l3 2 3-2' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/14px no-repeat}
 .cill{background:linear-gradient(180deg,#F6F1E8,#FFFDF9);border-bottom:1px solid var(--line);display:flex;justify-content:center;align-items:center;padding:14px 18px 8px}
 .cill svg{display:block;width:auto;max-width:100%}
 .cill.talk svg,.cill.anchors svg{height:150px}.cill.poll svg{height:96px}.cill.question svg{height:84px}
@@ -546,15 +556,17 @@ function verseHTML(s){
   return `<div class="verse"><b>${esc(s.ref)}${O('verse_tag') ? `<span>${esc(O('verse_tag'))}</span>` : ''}</b><p>${esc(s.verse)}</p></div>`;
 }
 /* every card gets a sketch: big on talk slides, smaller where people need to think and type */
-const ILL = (window.makeIll ? window.makeIll('#0F0F10', '#D7401C') : {});
+const ILL = (window.makeIll ? window.makeIll('#0F0F10', '#D7401C') : {}), ILLD = (window.makeIll ? window.makeIll('#F4F2EC', '#E5532E') : {});
 function art(s){
   if(!s) return ''; const t = s.type === 'talk' ? 'talk' : s.type === 'poll' ? 'poll' : s.type === 'anchors' ? 'anchors' : 'question';
-  const svg = (s.letter && ILL[s.letter]) || ILL[s.key] || ILL['_' + (t === 'anchors' ? 'talk' : t)];
+  const L = s.part === 'Flockr' ? ILLD : ILL;
+  const svg = (s.letter && L[s.letter]) || L[s.key] || L['_' + (t === 'anchors' ? 'talk' : t)];
   return svg ? `<div class="cill ${t}" aria-hidden="true">${svg}</div>` : '';
 }
 
 function render(){
   try{ drawBoard(); }catch(e){}
+  { const cs = view >= 1 && view <= N() ? cfg.steps[view-1] : null; document.body.classList.toggle('flockr', !!(cs && cs.part === 'Flockr')); }
   renderDots();
   clearInterval(timerTick); timerTick = null; clearInterval(roomTick);
   const m = $('#main');
