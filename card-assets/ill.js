@@ -31,6 +31,6 @@ window.makeIll = function(W, R){ const I = (function(){ const g=(b)=>`<svg viewB
   , _question: g(`<path d="M44 134 l10-34 70-70 24 24-70 70z" stroke="${W}" stroke-width="5"/><path d="M114 40 l24 24" stroke="${W}" stroke-width="5"/><path d="M44 134 l34-10" stroke="${R}" stroke-width="6"/><path d="M120 134 h50" stroke="${W}" stroke-width="5" opacity=".4"/>`)
   , _poll: g(`<path d="M24 136 H184" stroke="${W}" stroke-width="5" opacity=".5"/><rect x="40" y="70" width="26" height="66" rx="5" fill="${W}" opacity=".35"/><rect x="84" y="36" width="26" height="100" rx="5" fill="${R}"/><rect x="128" y="88" width="26" height="48" rx="5" fill="${W}" opacity=".55"/>`)
   }; })();
-  I.when_3days = I.spare_3days;
+  I.when_3days = I.spare_3days; I.outlook_p2 = I.outlook;
   return I;
 };
