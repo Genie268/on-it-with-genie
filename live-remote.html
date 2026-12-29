@@ -119,6 +119,7 @@ input:focus,textarea:focus{border-color:var(--soft)}
 .gprev{position:fixed;inset:auto 0 0 0;background:var(--panel);border-top:1px solid var(--edge);border-radius:20px 20px 0 0;padding:18px;z-index:90;box-shadow:0 -10px 40px rgba(0,0,0,.4)}
 .gpk{font-weight:800;font-size:12px;color:var(--red);letter-spacing:.06em;text-transform:uppercase}.gph{font-weight:800;font-size:21px;line-height:1.25;margin:6px 0 8px}.gpn{color:var(--soft);font-size:14.5px;white-space:pre-wrap;max-height:30vh;overflow-y:auto}
 .gpb{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px}
+body.modmode #online > .panel:has(#yv), body.modmode #online > .panel:has(#yv) ~ .panel, body.modmode #onSave, body.modmode #onMsg{display:none}
 </style>
 </head>
 <body>
@@ -618,8 +619,24 @@ async function loadHost(){
   }catch(e){}
 }
 setInterval(() => { if(tab==='more' && pin) loadHost(); }, 6000);
-let saved = ''; try{ saved = localStorage.getItem(PK) || '' }catch(e){}
-if(saved) unlock(saved);
+/* Moderator link (?mod=TOKEN): chat and questions only. No cards, no deck, no PIN. */
+const MOD = (new URLSearchParams(location.search).get('mod') || '').trim();
+async function modStart(){
+  let me = null; try{ me = await rpc('live_mod_me', {p_slug:SLUG, p_token:MOD}); }catch(e){}
+  if(!me || !me.ok){ $('#pinView').innerHTML = '<h1>Link not valid</h1><p>This moderator link was removed or mistyped. Ask Genie for a new one.</p>'; return; }
+  pin = MOD; tab = 'online';
+  document.body.classList.add('modmode');
+  $('#evName').textContent = 'Moderator · ' + me.name;
+  $('#pinView').classList.add('hide'); $('#app').classList.remove('hide'); $('#dock').classList.add('hide');
+  document.querySelector('.tabs').classList.add('hide');
+  ['run','edit','more'].forEach(id => $('#'+id).classList.add('hide')); $('#online').classList.remove('hide');
+  $('#rcIn').placeholder = 'Reply as ' + me.name + ' (team)';
+  const rqNote = $('#rqW') && $('#rqW').nextElementSibling; if(rqNote) rqNote.textContent = 'Questions from online people. Tick Answered once Genie covers one.';
+  loadOnline(true); loadChat();
+}
+if(MOD){ modStart(); }
+else { let saved = ''; try{ saved = localStorage.getItem(PK) || '' }catch(e){}
+if(saved) unlock(saved); }
 </script>
 </body>
 </html>

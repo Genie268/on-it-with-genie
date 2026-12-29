@@ -235,6 +235,10 @@
       "destination": "/rsvp.html"
     },
     {
+      "source": "/live/present",
+      "destination": "/present.html"
+    },
+    {
       "source": "/events/invite/",
       "destination": "/invite.html"
     },

@@ -189,6 +189,8 @@ textarea:focus,input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 4
 /* online: video on top, cards underneath */
 #fix{position:sticky;top:0;z-index:9}
 #stage{background:#0F0F10;color:#F4F2EC}
+html.peek #fix,html.peek .nav,html.peek .wait,html.peek #chatPill{display:none!important}
+html.peek body{pointer-events:none}
 #cdown{background:#D7401C;color:#fff;text-align:center;font-weight:800;font-size:14px;padding:9px 14px;letter-spacing:.01em}
 #cdown span{font-weight:600;opacity:.9}
 #stage .in{max-width:520px;margin:0 auto}
@@ -276,7 +278,9 @@ body.chat-pad{padding-bottom:80px}
 const SB_URL = 'https://vbafqulhbskaswkyjjdn.supabase.co';
 const SB_KEY = 'sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
 const SLUG = (new URLSearchParams(location.search).get('e') || 'live').toLowerCase();
-const LS = 'goalcard:' + SLUG;
+/* ?peek=N: a silent preview of card N for the presenter page. Writes nothing, polls nothing, keeps its own answers. */
+const PEEK = new URLSearchParams(location.search).get('peek'), IS_PEEK = PEEK !== null;
+const LS = (IS_PEEK ? 'goalcard-peek:' : 'goalcard:') + SLUG;
 
 const DEFAULT = {title:'Forward', host:'Forward with Genie', logo_url:'', intro:'Type your first name. Then look up.', wall_ref:'', wall_verse:'', steps:[]};
 
@@ -295,14 +299,15 @@ let counts = {}, pollKey = null, timerEnd = null, timerTick = null;
 try{ answers = JSON.parse(localStorage.getItem(LS)) || {} }catch(e){}
 if(!answers._device){ answers._device = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); }
 if(!answers._votes) answers._votes = {};
-function persist(){ try{ localStorage.setItem(LS, JSON.stringify(answers)) }catch(e){} }
+if(IS_PEEK){ answers = {name:'Ada', _mode:'room', _device:'peek', _votes:{}}; document.documentElement.classList.add('peek'); }
+function persist(){ if(IS_PEEK) return; try{ localStorage.setItem(LS, JSON.stringify(answers)) }catch(e){} }
 persist();
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N = () => cfg.steps.length;
 const REVEAL = () => N() + 1;
-const unlocked = () => (live.free_mode || offline) ? REVEAL() : Math.max(0, Math.min(REVEAL(), live.current_step|0));
+const unlocked = () => (IS_PEEK || live.free_mode || offline) ? REVEAL() : Math.max(0, Math.min(REVEAL(), live.current_step|0));
 const get = k => (answers[k]||'').trim();
 const firstName = () => { const n = get('name').split(/\s+/)[0] || ''; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; };
 const PH = {goal:'goal', reality:'reality', identity:'identity', week:'week', worry:'worry'};
@@ -332,7 +337,9 @@ async function rest(path){
   const r = await fetch(SB_URL + '/rest/v1/' + path, {headers:{apikey:SB_KEY}, cache:'no-store'});
   if(!r.ok) throw new Error(r.status); return r.json();
 }
+const PEEK_OK = ['goalcard_state','goalcard_poll'];
 async function rpc(fn, body){
+  if(IS_PEEK && !PEEK_OK.includes(fn)) return null;
   const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:SB_KEY,'Content-Type':'application/json'}, body:JSON.stringify(body)});
   if(!r.ok) throw new Error(r.status); const t = await r.text(); return t ? JSON.parse(t) : null;
 }
@@ -357,7 +364,8 @@ async function loadAll(keepView){
   }catch(e){ fails++; if(fails >= 2) offline = true; }
   setBrand();
   document.title = cfg.title || 'Your Goal Card';
-  if(!keepView){ view = ready() ? unlocked() : 0; }
+  if(IS_PEEK){ view = Math.max(0, Math.min(REVEAL(), +PEEK || 0)); }
+  else if(!keepView){ view = ready() ? unlocked() : 0; }
   else if(view > unlocked()) view = unlocked();
   lastUnlocked = unlocked();
   render();
@@ -371,7 +379,7 @@ async function refreshCfg(){ const had = document.activeElement && /INPUT|TEXTAR
     try{ localStorage.setItem('goalcard-cfg:' + SLUG, JSON.stringify(cfg)); }catch(e){}
     setBrand(); if(view > unlocked()) view = unlocked(); lastUnlocked = unlocked(); if(!same && !had) render(); }catch(e){} }
 async function poll(){
-  if(document.hidden) return;
+  if(IS_PEEK || document.hidden) return;
   try{
     const s = await rpc('goalcard_state', {p_slug:SLUG});
     fails = 0; if(offline) offline = false;
@@ -512,7 +520,7 @@ function render(){
   });
   bindNav();
   const here = view;
-  if(s.ai){
+  if(s.ai && !IS_PEEK){
     aiQuestion(s).then(q => {
       const el = $('#qtext'); if(!q || view !== here || !el || el.textContent === q) return;
       el.textContent = q; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
@@ -1039,13 +1047,19 @@ setBrand();
 /* Link from the email carries the pass code (?pass=CODE): let them straight in, then drop it from the address bar */
 const LINK_PASS = (new URLSearchParams(location.search).get('pass') || '').trim();
 if(LINK_PASS){ const u = new URL(location.href); u.searchParams.delete('pass'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+if(IS_PEEK){
+  loadAll();
+  window.addEventListener('message', e => { const d = e.data || {}; if(d.peek == null) return;
+    if(d.reload){ refreshCfg().then(() => { view = Math.max(0, Math.min(REVEAL(), +d.peek)); render(); }); return; }
+    view = Math.max(0, Math.min(REVEAL(), +d.peek)); render(); });
+} else
 rpc('live_me', {p_slug:SLUG, p_device:answers._device}).then(r => { if(r) pass = r; }).catch(()=>{})
   .then(async () => { if(!pass.ok && LINK_PASS){ try{ const r = await rpc('live_enter', {p_slug:SLUG, p_device:answers._device, p_code:LINK_PASS}); if(r && r.ok){ pass = r; if(!get('name') && r.name) answers.name = r.name; if(r.online && !answers._mode) answers._mode = 'online'; persist(); saveProfile(); } }catch(e){} } })
   .then(() => loadAll()).then(() => { drawStage(); poll(); });
-rpc('goalcard_join', {p_slug:SLUG, p_device:answers._device}).catch(()=>{});
+if(!IS_PEEK) rpc('goalcard_join', {p_slug:SLUG, p_device:answers._device}).catch(()=>{});
 saveProfile(answers.photo && !answers._photoSent ? answers.photo : undefined);
 if(answers.photo && !answers._photoSent){ answers._photoSent = 1; persist(); }
-setInterval(poll, 3000);
+if(!IS_PEEK) setInterval(poll, 3000);
 
 /* Live chat + questions for online people. Kept quiet on purpose: no previews, no counters, closes on each new card. */
 const chat = {last:0, msgs:[], open:false, watching:0, on:true, built:false, tab:'chat', step:null, done:[]};
@@ -1089,6 +1103,7 @@ function chatDraw(){
   else if(!$('#chatIn')){ f.classList.remove('off'); f.innerHTML = `<input id="chatIn" maxlength="280" placeholder="${CHAT_PH}" enterkeyhint="send"><button>Send</button>`; }
 }
 async function chatPoll(){
+  if(IS_PEEK) return;
   if(!online()){ if(chat.built){ $('#chatPill').classList.add('hide'); chatOpen(false); document.body.classList.remove('chat-pad'); } return; }
   chatBuild(); $('#chatPill').classList.remove('hide'); document.body.classList.add('chat-pad');
   const step = live.current_step; if(chat.step !== null && step !== chat.step && chat.open) chatOpen(false); chat.step = step;

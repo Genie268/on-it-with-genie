@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#121110">
+<title>Present · Forward with Genie</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Anton&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121110;--panel:#1C1A17;--panel2:#24211D;--edge:#34302A;--text:#F4F2EC;--soft:#A39C90;--red:#E2513F;--amber:#E8A23A;--green:#3DBE7A}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.hide{display:none!important}
+.mono{font-family:"DM Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:var(--soft)}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--edge);position:sticky;top:0;background:var(--bg);z-index:20}
+.top h1{font-family:Anton,sans-serif;font-weight:400;font-size:22px;letter-spacing:.02em;margin:0;text-transform:uppercase}
+.top h1 em{font-style:normal;color:var(--red)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;background:var(--panel);border:1px solid var(--edge);font-size:12.5px;font-weight:700;color:var(--soft)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--green)}.pill.bad i{background:var(--red)}
+.sp{flex:1}
+.tbtn{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:11px;background:var(--panel);border:1px solid var(--edge);font-weight:800;font-size:13px;text-decoration:none;color:var(--text)}
+.tbtn svg{flex:none}
+
+/* sections */
+.secs{display:flex;gap:8px;padding:12px 18px;overflow-x:auto;border-bottom:1px solid var(--edge)}
+.sec{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--edge);font-weight:800;font-size:13.5px;color:var(--soft)}
+.sec.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.sec .n{font-family:"DM Mono",monospace;font-size:11px;opacity:.7}
+.sec .live{width:7px;height:7px;border-radius:50%;background:var(--red)}
+
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:18px;padding:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:20px}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.ph .badge{font-family:"DM Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:5px 9px;border-radius:7px;font-weight:500}
+.badge.now{background:var(--red);color:#fff}.badge.prev{background:var(--amber);color:#1a1206}
+.you h2{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(28px,3.2vw,44px);line-height:1.05;margin:0 0 6px;text-transform:uppercase;letter-spacing:.01em}
+.you .kind{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.kicon{width:30px;height:30px;border-radius:9px;background:var(--panel2);border:1px solid var(--edge);display:grid;place-items:center;flex:none}
+.script{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.beat{border-radius:14px;padding:13px 15px;background:var(--panel2);border:1px solid var(--edge)}
+.beat .lab{display:inline-block;font-family:"DM Mono",monospace;font-size:10.5px;letter-spacing:.14em;padding:3px 7px;border-radius:6px;margin-bottom:7px;background:var(--edge);color:var(--soft)}
+.beat p{margin:0;font-size:17px;line-height:1.5;font-weight:600}
+.beat.say{background:#F4F2EC;border-color:#F4F2EC}.beat.say p{color:#121110;font-weight:700;font-size:19px}.beat.say .lab{background:var(--red);color:#fff}
+.beat.next .lab{background:transparent;border:1px dashed var(--red);color:var(--red)}
+.beat.read .ref{font-weight:800;margin-bottom:4px}
+.empty{color:var(--soft);font-weight:600}
+.extra{margin-top:14px;background:var(--panel2);border:1px solid var(--edge);border-radius:14px;padding:14px}
+.bars{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.bar{position:relative;display:flex;justify-content:space-between;padding:9px 12px;border-radius:9px;background:var(--bg);overflow:hidden;font-weight:700;font-size:14px}
+.bar i{position:absolute;inset:0 auto 0 0;background:rgba(226,81,63,.35)}.bar span{position:relative}
+.timer{display:flex;align-items:center;gap:10px}.timer b{font-family:Anton,sans-serif;font-weight:400;font-size:34px;min-width:90px}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:800;font-size:14px;background:var(--panel2);border:1px solid var(--edge)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.white{background:var(--text);border-color:var(--text);color:var(--bg)}
+.next-up{margin-top:14px;color:var(--soft);font-weight:600;font-size:14px}.next-up b{color:var(--text)}
+
+.they{position:sticky;top:76px}
+.phone{height:min(64vh,600px);max-width:100%;margin:0 auto;aspect-ratio:9/18.5;border-radius:34px;border:8px solid #2A2722;background:#0F0F10;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.phone iframe{position:absolute;top:0;left:0;border:0;width:390px;height:802px;transform-origin:0 0;background:#0F0F10}
+.they .cap{text-align:center;margin-top:10px;color:var(--soft);font-size:12.5px;font-weight:600}
+
+/* controls */
+.ctrl{display:flex;gap:10px;margin-top:16px}
+.ctrl .btn{padding:16px 18px;font-size:16px}
+.ctrl .grow{flex:1}
+
+/* strip */
+.strip{padding:0 18px 60px}
+@media(min-width:1180px){
+  .main{display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start}
+  .strip{position:sticky;top:120px;height:calc(100vh - 120px);overflow-y:auto;padding:0 6px 40px 18px;border-right:1px solid var(--edge)}
+  .strip .tiles{grid-template-columns:1fr;gap:7px}
+  .strip .tile{min-height:0;padding:10px 12px}
+  .strip .gh{position:sticky;top:0;background:var(--bg);padding:10px 0 6px;margin:0;z-index:2}
+  .strip .gh .btn{padding:7px 10px;font-size:12.5px}
+  .top{height:58px}.secs{position:sticky;top:58px;background:var(--bg);z-index:19}
+  .they{top:130px}
+}
+.gsec{margin-top:18px}
+.gh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.gh h3{margin:0;font-family:"DM Mono",monospace;font-weight:500;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tile{position:relative;text-align:left;background:var(--panel);border:1.5px solid var(--edge);border-radius:14px;padding:12px;min-height:104px;display:flex;flex-direction:column;gap:7px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .4s,border-color .2s}
+.tile small{display:flex;align-items:center;gap:6px;font-family:"DM Mono",monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.tile span{font-weight:700;font-size:14px;line-height:1.35}
+.tile.now{border-color:var(--red)}.tile.now small{color:var(--red)}
+.tile.sel{border-color:var(--text);background:var(--panel2)}
+.tile.done{opacity:.6}
+.tile.holding{transform:scale(.95);border-color:var(--amber)}
+.tile .x{position:absolute;top:10px;right:10px;font-family:"DM Mono",monospace;font-size:10px;color:var(--amber)}
+
+/* sheets */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:min(560px,100%);background:var(--panel);border:1px solid var(--edge);border-radius:20px 20px 0 0;padding:20px;max-height:85vh;overflow:auto}
+@media(min-width:800px){.veil{align-items:center}.sheet{border-radius:20px}}
+.sheet h4{margin:4px 0 4px;font-size:20px}
+.sheet p{color:var(--soft);margin:0 0 14px;font-weight:600;font-size:14px;line-height:1.5}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:14px;background:var(--panel2);border:1px solid var(--edge);margin-bottom:8px;font-weight:800;font-size:15px}
+.opt i{font-style:normal;display:block;font-weight:600;font-size:12.5px;color:var(--soft);margin-top:2px}
+.opt.red{background:var(--red);border-color:var(--red);color:#fff}.opt.red i{color:#ffe3de}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.seg3 button{padding:12px 8px;border-radius:12px;background:var(--panel2);border:1px solid var(--edge);font-weight:800;font-size:13px}
+.seg3 button.on{background:var(--text);color:var(--bg)}
+.row{display:flex;gap:8px;align-items:center}
+input[type=text],input[type=password]{width:100%;padding:13px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--edge);color:var(--text);font:inherit;font-weight:600;font-size:15px}
+.mod{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--edge);margin-bottom:8px}
+.mod b{flex:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:800;z-index:60}
+
+/* pin */
+.pinbox{max-width:380px;margin:12vh auto;padding:0 20px;text-align:center}
+.pinbox h2{font-family:Anton,sans-serif;font-weight:400;font-size:44px;text-transform:uppercase;margin:8px 0}
+.err{color:var(--red);font-weight:700;min-height:22px;margin:8px 0}
+
+/* help */
+.help{position:fixed;right:18px;bottom:18px;z-index:30}
+.keys{color:var(--soft);font-size:12px;font-weight:600;text-align:center;margin-top:10px}
+
+@media(max-width:900px){
+  .phone{height:min(60vh,520px)}
+  .stage{grid-template-columns:1fr}
+  .they{position:static}
+  .phone{width:min(70vw,280px)}
+  .top .hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="pinView" class="pinbox">
+  <div class="mono">Forward with Genie</div>
+  <h2>Present</h2>
+  <p style="color:var(--soft);font-weight:600;margin:0 0 16px">Enter your remote PIN.</p>
+  <input type="password" id="pin" inputmode="numeric" autocomplete="off" placeholder="PIN">
+  <div class="err" id="pinErr"></div>
+  <button class="btn red" id="pinGo" style="width:100%;padding:15px">Unlock</button>
+</div>
+
+<div id="app" class="hide">
+  <div class="top">
+    <h1>Forward <em>·</em> Present</h1>
+    <span class="pill" id="live"><i></i><span>Live</span></span>
+    <span class="pill hide-sm"><b id="ppl">0</b>&nbsp;phones</span>
+    <span class="sp"></span>
+    <button class="tbtn" id="teamGo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 13.7c2.1.8 3.5 2.9 3.5 5.3"/></svg>Team</button>
+    <button class="tbtn" id="helpGo" title="How this works"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5v.01"/></svg><span class="hide-sm">How it works</span></button>
+  </div>
+
+  <div class="secs" id="secs"></div>
+
+  <div class="main">
+  <div class="strip" id="strip"></div>
+  <div class="stage">
+    <div>
+      <div class="panel you">
+        <div class="ph"><span class="badge now" id="badge">On now</span><span class="mono" id="pos"></span></div>
+        <div class="kind"><span class="kicon" id="kicon"></span><span class="mono" id="kind"></span></div>
+        <h2 id="title"></h2>
+        <div class="script" id="script"></div>
+        <div class="extra hide" id="extra"></div>
+        <div class="next-up" id="upnext"></div>
+      </div>
+      <div class="ctrl" id="ctrlLive">
+        <button class="btn" id="back">&larr; Back</button>
+        <button class="btn white grow" id="next">Next</button>
+      </div>
+      <div class="ctrl hide" id="ctrlPrev">
+        <button class="btn" id="toLive">Back to what's live</button>
+        <button class="btn red grow" id="showIt">Show this to everyone</button>
+      </div>
+      <div class="keys">Laptop: <b>&rarr;</b> or Space for next, <b>&larr;</b> for back, <b>Esc</b> to leave a preview. Press and hold any card for more.</div>
+    </div>
+    <div class="they">
+      <div class="panel" style="padding:16px">
+        <div class="ph" style="justify-content:space-between"><span class="mono">What they see</span><span class="mono" id="theyPos"></span></div>
+        <div class="phone" id="phone"><iframe id="peek" title="Audience preview" tabindex="-1"></iframe></div>
+        <div class="cap">This is the phone screen. It updates the moment you show a card.</div>
+      </div>
+    </div>
+  </div>
+
+  </div>
+</div>
+
+<div class="veil hide" id="veil"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const SB_URL = 'https://vbafqulhbskaswkyjjdn.supabase.co', SB_KEY = 'sb_publishable_XK50Ttn1qZW7HvNz1EMFhQ_gzsvAFko';
+const SLUG = (new URLSearchParams(location.search).get('e') || 'live').toLowerCase();
+const PK = 'goalcard-pin:' + SLUG;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ev = null, st = {}, pin = '', busy = false, seq = 0, timerEnd = null, tick = null;
+let sel = null;          /* card being previewed (null = following live) */
+let sec = 'all';         /* section filter */
+
+async function getEv(){ const r = await fetch(`${SB_URL}/rest/v1/goalcard_events?slug=eq.${SLUG}&select=*`, {headers:{apikey:SB_KEY}, cache:'no-store'}); if(!r.ok) throw new Error('load'); return (await r.json())[0]; }
+async function rpc(fn, body){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:'POST', headers:{apikey:SB_KEY,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const t = await r.text(); let j = null; try{ j = t ? JSON.parse(t) : null }catch(e){}
+  if(!r.ok) throw new Error((j && j.message) || 'Failed'); return j;
+}
+const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); };
+const setLive = ok => { $('#live').classList.toggle('bad', !ok); $('#live span').textContent = ok ? 'Live' : 'Reconnecting'; };
+
+/* ---------- deck helpers (same rules as the remote) ---------- */
+const N = () => ev.steps.length, REVEAL = () => N() + 1;
+const isX = k => k>=1 && k<=N() && !!(ev.steps[k-1] && ev.steps[k-1].extra);
+const CF = () => +((ev.opts && ev.opts.came_from) || 0);
+function nextOf(i){ let j = isX(i) ? CF()+1 : i+1; while(j<=N() && isX(j)) j++; return Math.min(j, REVEAL()); }
+function prevOf(i){ if(isX(i)) return CF(); let j = i-1; while(j>=1 && isX(j)) j--; return Math.max(0, j); }
+const partOf = i => i===0 ? 'Start' : i>=REVEAL() ? 'End' : (ev.steps[i-1].extra ? 'Spare' : (ev.steps[i-1].part || 'Slides'));
+const clean = t => String(t||'').replace(/\{name\},?\s*/g,'').replace(/,\s*\{name\}/g,'').replace(/^./,c=>c.toUpperCase());
+const ICON = {
+  talk:'<path d="M4 5h16v11H8l-4 4z"/>',
+  poll:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  question:'<path d="M4 20l1.5-4.5A8 8 0 1 1 9 19z"/><path d="M9.5 10a2.5 2.5 0 1 1 3 2.4c-.5.2-.5.6-.5 1.1M12 16v.01"/>',
+  anchors:'<circle cx="7" cy="9" r="2.5"/><circle cx="17" cy="9" r="2.5"/><circle cx="12" cy="6" r="2.5"/><path d="M3 19c0-2.5 1.8-4.5 4-4.5M21 19c0-2.5-1.8-4.5-4-4.5M8 19c0-2.8 1.8-5 4-5s4 2.2 4 5"/>',
+  start:'<path d="M12 3v18M5 10l7-7 7 7"/>', end:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'
+};
+const icon = (k, c) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${c||'currentColor'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]||ICON.talk}</svg>`;
+function info(i){
+  if(i===0) return {kind:'Welcome', type:'start', h:'Welcome screen', notes:ev.intro_notes};
+  if(i>=REVEAL()) return {kind:'Their card', type:'end', h:'Their Goal Card opens', notes:ev.reveal_notes};
+  const s = ev.steps[i-1];
+  const kind = s.letter ? `${s.letter} · ${s.word}` : s.type==='poll' ? 'Poll' : s.type==='talk' ? 'Slide' : s.type==='anchors' ? 'Three people' : 'Question';
+  return {kind, type:s.type, h:clean(s.q0||s.q), notes:s.notes, s};
+}
+
+/* ---------- script ---------- */
+function topAnswers(i){
+  const s = i>=1 && i<=N() ? ev.steps[i-1] : null; if(!s || s.type!=='poll' || i!==ev.current_step) return ['[top answer]','[second answer]'];
+  const c = st.counts || {}; const r = (s.options||[]).map((o,k)=>({o, n:+(c[k]||0)})).sort((a,b)=>b.n-a.n);
+  const nm = x => x && x.n ? x.o.toLowerCase() : null; return [nm(r[0]) || '[top answer]', nm(r[1]) || '[second answer]'];
+}
+function scriptHTML(notes, i){
+  if(!notes || !notes.trim()) return '<div class="empty">No script for this card.</div>';
+  const [t1,t2] = topAnswers(i);
+  return notes.replace(/\{top1\}/g,t1).replace(/\{top2\}/g,t2).split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(p => {
+    const m = p.match(/^(SAY|DO|READ|NEXT)\s*:\s*/i); const k = m ? m[1].toLowerCase() : 'do'; const body = m ? p.slice(m[0].length) : p;
+    if(k==='read'){ const L = body.split('\n'); const ref = L.shift(); return `<div class="beat read"><span class="lab">READ</span><div class="ref">${esc(ref)}</div><p>${esc(L.join(' '))}</p></div>`; }
+    return `<div class="beat ${k}"><span class="lab">${k==='next'?'NEXT · SAY, THEN TAP':k.toUpperCase()}</span><p>${esc(body)}</p></div>`;
+  }).join('');
+}
+
+/* ---------- drawing ---------- */
+const shown = () => sel == null ? ev.current_step : sel;
+function draw(){
+  if(!ev) return;
+  const i = shown(), live = i === ev.current_step, f = info(i);
+  $('#badge').className = 'badge ' + (live ? 'now' : 'prev'); $('#badge').textContent = live ? 'On now' : 'Preview · not live';
+  $('#pos').textContent = i===0 ? 'Welcome' : i>=REVEAL() ? 'The end' : `Card ${i} of ${N()} · ${partOf(i)}`;
+  $('#kicon').innerHTML = icon(f.type, '#E2513F'); $('#kind').textContent = f.kind;
+  $('#title').textContent = f.h;
+  $('#script').innerHTML = scriptHTML(f.notes, i);
+  const n = nextOf(ev.current_step);
+  $('#upnext').innerHTML = live ? (isX(i) ? '<b style="color:var(--amber)">Spare card.</b> Next takes you back where you were. ' : '') + (n<=N() ? `Up next: <b>${esc(info(n).h)}</b>` : n===REVEAL() && i<REVEAL() ? 'Up next: <b>their Goal Card</b>' : '') : 'Only you can see this. Nothing changes on their phones until you press <b>Show this to everyone</b>.';
+  $('#ctrlLive').classList.toggle('hide', !live); $('#ctrlPrev').classList.toggle('hide', live);
+  $('#back').disabled = ev.current_step <= 0; $('#next').disabled = ev.current_step >= REVEAL();
+  $('#next').textContent = ev.current_step >= REVEAL() ? 'All open' : n===REVEAL() ? 'Next: their Goal Card →' : 'Next →';
+  $('#theyPos').textContent = live ? 'Live now' : 'Preview';
+  drawExtra(live); drawSecs(); drawStrip(); peek(i);
+}
+function drawExtra(live){
+  const box = $('#extra'); const i = shown(); const s = i>=1 && i<=N() ? ev.steps[i-1] : null;
+  clearInterval(tick); tick = null;
+  const secs = s ? (s.seconds != null ? +s.seconds : 0) : 0;
+  if(!s || !live || (s.type!=='poll' && !secs)){ box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  const run = timerEnd && timerEnd > Date.now();
+  let h = '';
+  if(secs) h += `<div class="timer"><b id="tleft">${fmt(timerEnd ? Math.max(0,timerEnd-Date.now()) : secs*1000)}</b>${run ? '<button class="btn" id="tadd">+30 sec</button><button class="btn" id="tstop">Stop</button>' : `<button class="btn red" id="tstart">${timerEnd ? 'Start again' : 'Start timer'}</button>`}</div>`;
+  if(s.type==='poll'){
+    const c = st.counts || {}; const total = Object.values(c).reduce((a,b)=>a+(+b||0),0);
+    const rows = (s.options||[]).map((o,k)=>({o, n:+(c[k]||0)})).sort((a,b)=>b.n-a.n);
+    h += `<div class="mono" style="margin-top:${secs?12:0}px">Live votes · ${total}</div><div class="bars">${rows.map(r => { const p = total ? Math.round(r.n*100/total) : 0; return `<div class="bar"><i style="width:${p}%"></i><span>${esc(r.o)}</span><span>${p}%</span></div>`; }).join('')}</div>`;
+  }
+  box.innerHTML = h;
+  const go = async n => { seq++; try{ await rpc('goalcard_start_timer', {p_slug:SLUG, p_pin:pin, p_seconds:n}); timerEnd = n ? Date.now()+n*1000 : null; drawExtra(true); }catch(e){ setLive(false); } };
+  const a = $('#tstart'), b = $('#tadd'), c = $('#tstop');
+  if(a) a.onclick = () => go(secs); if(c) c.onclick = () => go(0); if(b) b.onclick = () => go(Math.ceil(Math.max(0,timerEnd-Date.now())/1000)+30);
+  if(run) tick = setInterval(() => { const l = Math.max(0, timerEnd-Date.now()), e = $('#tleft'); if(e) e.textContent = fmt(l); if(l<=0){ clearInterval(tick); tick = null; drawExtra(true); } }, 250);
+}
+const fmt = ms => { const s = Math.ceil(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+
+function groups(){
+  const g = [{p:'Start', items:[0]}]; let cur = null;
+  ev.steps.forEach((s,k) => { const p = s.extra ? 'Spare' : (s.part || 'Slides'); if(!cur || cur.p !== p){ cur = {p, items:[]}; g.push(cur); } cur.items.push(k+1); });
+  g.push({p:'End', items:[REVEAL()]}); return g;
+}
+function drawSecs(){
+  const liveP = partOf(ev.current_step);
+  const list = [{p:'all', label:'All cards'}, ...groups().filter(g => g.p!=='Start' && g.p!=='End').map(g => ({p:g.p, label:g.p==='Spare' ? 'Spare cards' : g.p, n:g.items.length}))];
+  $('#secs').innerHTML = list.map(x => `<button class="sec ${sec===x.p?'on':''}" data-sec="${esc(x.p)}">${x.p===liveP?'<span class="live"></span>':''}${esc(x.label)}${x.n?`<span class="n">${x.n}</span>`:''}</button>`).join('');
+  $('#secs').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { sec = b.dataset.sec; drawSecs(); drawStrip(); });
+}
+function drawStrip(){
+  const gs = groups().filter(g => sec==='all' || g.p===sec);
+  const tile = i => { const f = info(i), now = i===ev.current_step, isSel = sel===i;
+    return `<button class="tile ${now?'now':''} ${isSel&&!now?'sel':''} ${i<ev.current_step&&!isX(i)?'done':''}" data-g="${i}">${isX(i)?'<span class="x">SPARE</span>':''}<small>${icon(f.type)}${i===0?'Welcome':i>=REVEAL()?'End':i+' · '+esc(f.kind)}${now?' · on now':''}</small><span>${esc(f.h)}</span></button>`; };
+  $('#strip').innerHTML = gs.map(g => `<div class="gsec"><div class="gh"><h3>${esc(g.p==='Spare'?'Spare cards · only when you pick them':g.p)}</h3>${g.p!=='Start'&&g.p!=='End'?`<button class="btn" data-jump="${esc(g.p)}">Start here</button>`:''}</div><div class="tiles">${g.items.map(tile).join('')}</div></div>`).join('');
+  $('#strip').querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const g = groups().find(x => x.p===b.dataset.jump); if(!g) return; sec = g.p; sel = null; goTo(g.items[0]); window.scrollTo({top:0, behavior:'smooth'}); });
+  $('#strip').querySelectorAll('[data-g]').forEach(b => {
+    let t = null, held = false; const k = +b.dataset.g;
+    const cancel = () => { clearTimeout(t); t = null; b.classList.remove('holding'); };
+    b.addEventListener('pointerdown', () => { held = false; b.classList.add('holding'); t = setTimeout(() => { held = true; b.classList.remove('holding'); try{ navigator.vibrate && navigator.vibrate(30); }catch(e){} holdMenu(k); }, 450); });
+    ['pointerup','pointerleave','pointercancel'].forEach(x => b.addEventListener(x, cancel));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.onclick = () => { if(held){ held = false; return; } sel = (k === ev.current_step) ? null : k; draw(); window.scrollTo({top:0, behavior:'smooth'}); };
+  });
+}
+
+/* the audience phone: one iframe, told which card to draw */
+let peekReady = false, peekAt = -1, peekStamp = null;
+function peek(i){
+  const fr = $('#peek');
+  if(!fr.src){ fr.src = `${location.pathname.endsWith('.html') ? '/live.html' : '/live'}?peek=${i}${SLUG==='live'?'':'&e='+SLUG}`; fr.onload = () => { peekReady = true; peekAt = i; peekStamp = ev.updated_at; post(shown()); }; return; }
+  if(peekReady) post(i);
+}
+function post(i){ const fr = $('#peek'); const reload = peekStamp !== ev.updated_at; peekStamp = ev.updated_at; try{ fr.contentWindow.postMessage({peek:i, reload}, location.origin); }catch(e){} peekAt = i; }
+function fitPhone(){ const p = $('#phone'), fr = $('#peek'); if(!p) return; const w = p.clientWidth; fr.style.transform = `scale(${w/390})`; fr.style.height = (p.clientHeight / (w/390)) + 'px'; }
+window.addEventListener('resize', fitPhone);
+
+/* ---------- actions ---------- */
+async function setStep(step){
+  if(busy) return; busy = true; seq++;
+  try{ ev = await rpc('goalcard_set_step', {p_slug:SLUG, p_pin:pin, p_step:step, p_free:null}); timerEnd = null; sel = null; setLive(true); }
+  catch(e){ setLive(false); toast('Could not change the card. Check your data.'); }
+  finally{ busy = false; draw(); }
+}
+async function goTo(k){ if(isX(k) && !isX(ev.current_step)){ try{ await rpc('live_came_from', {p_slug:SLUG, p_pin:pin, p_step:ev.current_step}); ev.opts = Object.assign({}, ev.opts, {came_from:ev.current_step}); }catch(e){} } return setStep(k); }
+async function screenMode(m){ try{ await rpc('live_screen_mode', {p_slug:SLUG, p_pin:pin, p_mode:m}); ev.opts = Object.assign({}, ev.opts, {screen:m}); toast(m==='slides' ? 'Big screen follows your cards' : m==='brand' ? 'Big screen shows the Forward logo' : 'Big screen shows the join QR'); }catch(e){ toast('Could not reach the big screen.'); } }
+
+$('#next').onclick = () => setStep(nextOf(ev.current_step));
+$('#back').onclick = () => setStep(prevOf(ev.current_step));
+$('#toLive').onclick = () => { sel = null; draw(); };
+$('#showIt').onclick = () => { const k = sel; sel = null; goTo(k); };
+document.addEventListener('keydown', e => {
+  if(!ev || $('#app').classList.contains('hide') || !$('#veil').classList.contains('hide') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); if(sel != null) return; if(ev.current_step < REVEAL()) setStep(nextOf(ev.current_step)); }
+  else if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); if(sel != null) return; if(ev.current_step > 0) setStep(prevOf(ev.current_step)); }
+  else if(e.key === 'Escape' && sel != null){ sel = null; draw(); }
+  else if(e.key === 'Enter' && sel != null){ const k = sel; sel = null; goTo(k); }
+});
+
+/* ---------- sheets ---------- */
+function openSheet(html, bind){ $('#sheet').innerHTML = html; $('#veil').classList.remove('hide'); bind && bind(); }
+function closeSheet(){ $('#veil').classList.add('hide'); }
+$('#veil').addEventListener('click', e => { if(e.target.id === 'veil') closeSheet(); });
+
+function holdMenu(k){
+  const f = info(k), m = (ev.opts && ev.opts.screen) || 'slides';
+  openSheet(`<div class="mono">${k===0?'Welcome':k>=REVEAL()?'End':'Card '+k}</div><h4>${esc(f.h)}</h4><p>What do you want to do with this card?</p>
+    <button class="opt red" id="hShow"><span>Show this to everyone now<i>Their phones and the video move to this card</i></span></button>
+    <button class="opt" id="hPrev"><span>Just preview it<i>Only you see it. Nothing changes for them.</i></span></button>
+    <div class="mono" style="margin:16px 0 8px">Big screen (only if a projector is in use)</div>
+    <div class="seg3"><button data-scr="slides" class="${m==='slides'?'on':''}">Follow cards</button><button data-scr="brand" class="${m==='brand'?'on':''}">Logo</button><button data-scr="join" class="${m==='join'?'on':''}">Join QR</button></div>
+    <a class="opt" href="/live/screen${SLUG==='live'?'':'?e='+SLUG}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>Open the big screen page<i>For a projector or TV, in a new tab</i></span></a>
+    <button class="btn" id="hX" style="width:100%;margin-top:6px">Cancel</button>`, () => {
+    $('#hShow').onclick = () => { closeSheet(); sel = null; goTo(k); };
+    $('#hPrev').onclick = () => { closeSheet(); sel = k===ev.current_step ? null : k; draw(); window.scrollTo({top:0, behavior:'smooth'}); };
+    $('#hX').onclick = closeSheet;
+    $('#sheet').querySelectorAll('[data-scr]').forEach(b => b.onclick = () => { screenMode(b.dataset.scr); $('#sheet').querySelectorAll('[data-scr]').forEach(x => x.classList.toggle('on', x===b)); });
+  });
+}
+
+async function team(){
+  openSheet(`<div class="mono">Team</div><h4>Moderators</h4><p>Moderators can read and reply to the chat, hide messages, and tick off questions. They can't change your cards, your deck or your PIN.</p><div id="mods" class="empty">Loading…</div>
+    <div class="row" style="margin-top:12px"><input type="text" id="modName" maxlength="40" placeholder="Their name, e.g. Mercy"><button class="btn red" id="modAdd" style="flex:none">Add</button></div>
+    <button class="btn" id="tX" style="width:100%;margin-top:14px">Done</button>`, async () => {
+    $('#tX').onclick = closeSheet;
+    const link = t => `${location.origin}/live/remote?mod=${t}${SLUG==='live'?'':'&e='+SLUG}`;
+    const drawMods = async () => {
+      let list = []; try{ list = await rpc('live_mod_list', {p_slug:SLUG, p_pin:pin}) || []; }catch(e){ $('#mods').textContent = 'Could not load the team.'; return; }
+      $('#mods').className = ''; $('#mods').innerHTML = list.length ? list.map(m => `<div class="mod"><b>${esc(m.name)}</b><button class="btn" data-copy="${esc(link(m.token))}">Copy link</button><a class="btn" style="text-decoration:none;color:inherit" target="_blank" href="https://wa.me/?text=${encodeURIComponent('Hi ' + m.name + ', here is your moderator link for Forward with Genie. Open it on your phone and keep it private: ' + link(m.token))}">WhatsApp</a><button class="btn" data-rm="${m.id}" title="Remove">✕</button></div>`).join('') : '<div class="empty">No moderators yet.</div>';
+      $('#mods').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy link', 1400); }catch(e){ prompt('Copy this link', b.dataset.copy); } });
+      $('#mods').querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if(!confirm('Remove this moderator? Their link stops working.')) return; try{ await rpc('live_mod_remove', {p_slug:SLUG, p_pin:pin, p_id:b.dataset.rm}); drawMods(); }catch(e){ toast('Could not remove.'); } });
+    };
+    $('#modAdd').onclick = async () => { const n = $('#modName').value.trim(); if(!n) return; try{ await rpc('live_mod_add', {p_slug:SLUG, p_pin:pin, p_name:n}); $('#modName').value = ''; drawMods(); }catch(e){ toast('Could not add.'); } };
+    drawMods();
+  });
+}
+$('#teamGo').onclick = team;
+
+function help(){
+  openSheet(`<div class="mono">How it works</div><h4>Present from here</h4>
+    <div class="script" style="margin:10px 0 14px">
+      <div class="beat"><span class="lab">LEFT</span><p>Your side: what to say on this card.</p></div>
+      <div class="beat"><span class="lab">RIGHT</span><p>Their side: exactly what's on their phones.</p></div>
+      <div class="beat"><span class="lab">TAP A CARD</span><p>Preview it on both sides. Only you see it until you press <b>Show this to everyone</b>.</p></div>
+      <div class="beat"><span class="lab">PRESS AND HOLD</span><p>Show it now, preview it, or control a big screen if you have one.</p></div>
+      <div class="beat"><span class="lab">START HERE</span><p>Goes live on the first card of that section and shows you only that section.</p></div>
+      <div class="beat"><span class="lab">TEAM</span><p>Add moderators. Each gets their own link to run the chat and questions.</p></div>
+    </div><button class="btn white" id="hpX" style="width:100%">Got it</button>`, () => { $('#hpX').onclick = () => { closeSheet(); try{ localStorage.setItem('present-help-seen','1'); }catch(e){} }; });
+}
+$('#helpGo').onclick = help;
+
+/* ---------- refresh ---------- */
+async function refresh(){
+  const mine = seq;
+  try{
+    const s = await rpc('goalcard_state', {p_slug:SLUG}); setLive(true);
+    if(!s || busy || mine !== seq) return;
+    const changed = s.updated_at !== ev.updated_at || s.current_step !== ev.current_step;
+    if(changed){ const e2 = await getEv(); if(busy || mine !== seq) return; ev = e2; }
+    const oldC = JSON.stringify(st.counts||{}); st = s; $('#ppl').textContent = s.people || 0;
+    const te = s.timer_ms != null ? Date.now() + s.timer_ms : null;
+    const tc = (!!te) !== (!!timerEnd) || (te && Math.abs(te - timerEnd) > 1500); if(tc) timerEnd = te;
+    if(changed) draw(); else if(oldC !== JSON.stringify(s.counts||{}) || tc){ drawExtra(shown() === ev.current_step); if(shown()===ev.current_step) $('#script').innerHTML = scriptHTML(info(shown()).notes, shown()); }
+  }catch(e){ setLive(false); }
+}
+setInterval(() => { if(!document.hidden && ev && !busy) refresh(); }, 2000);
+
+/* ---------- unlock ---------- */
+async function unlock(p){
+  pin = p; $('#pinErr').textContent = '';
+  try{
+    ev = await getEv(); if(!ev){ $('#pinErr').textContent = 'Event not found.'; return; }
+    ev = await rpc('goalcard_set_step', {p_slug:SLUG, p_pin:pin, p_step:ev.current_step, p_free:null});
+    await rpc('live_mod_list', {p_slug:SLUG, p_pin:pin}); /* owner only: moderator links can't open this page */
+    try{ localStorage.setItem(PK, pin); }catch(e){}
+    $('#pinView').classList.add('hide'); $('#app').classList.remove('hide');
+    sec = 'all'; draw(); fitPhone(); setTimeout(fitPhone, 300); refresh();
+    try{ if(!localStorage.getItem('present-help-seen')) help(); }catch(e){}
+  }catch(e){ $('#pinErr').textContent = /PIN/.test(e.message) ? 'Wrong PIN.' : 'Could not connect. Check your data.'; }
+}
+$('#pinGo').onclick = () => unlock($('#pin').value.trim());
+$('#pin').addEventListener('keydown', e => { if(e.key === 'Enter') unlock($('#pin').value.trim()); });
+try{ const saved = localStorage.getItem(PK); if(saved) unlock(saved); }catch(e){}
+</script>
+</body>
+</html>
