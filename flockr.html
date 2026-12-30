@@ -45,7 +45,7 @@ html[data-route="admin"] #oi-splash,html[data-route="witness"] #oi-splash{displa
 .oi-intake.closed a{color:#E2492A;text-decoration:underline}
 #s-land .kl-cta:disabled{opacity:.55;cursor:not-allowed}
 </style>
-<link rel="stylesheet" href="/flk/styles.css?v=4">
+<link rel="stylesheet" href="/flk/styles.css?v=5">
 </head>
 <body>
 <script>
@@ -610,62 +610,23 @@ if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.te
 
 <!-- JS Modules: config loads first, ui loads last. ?v= forces browsers to
      re-download after a deploy instead of serving the cached old build. -->
-<script src="/flk/js/config.js?v=4"></script>
-<script src="/flk/js/theme.js?v=4"></script>
-<script src="/flk/js/lil.js?v=4"></script>
-<script src="/flk/js/human.js?v=4"></script>
-<script src="/flk/js/auth.js?v=4"></script>
-<script src="/flk/js/onboarding.js?v=4"></script>
-<script src="/flk/js/goals.js?v=4"></script>
-<script src="/flk/js/witnesses.js?v=4"></script>
-<script src="/flk/js/miss.js?v=4"></script>
-<script src="/flk/js/completion.js?v=4"></script>
-<script src="/flk/js/miss-preview.js?v=4"></script>
-<script src="/flk/js/dashboard.js?v=4"></script>
-<script src="/flk/js/uploads.js?v=4"></script>
-<script src="/flk/js/admin.js?v=4"></script>
-<script src="/flk/js/ui.js?v=4"></script>
-<script src="/flk/js/flockr.js?v=4"></script>
+<script src="/flk/js/config.js?v=5"></script>
+<script src="/flk/js/theme.js?v=5"></script>
+<script src="/flk/js/lil.js?v=5"></script>
+<script src="/flk/js/human.js?v=5"></script>
+<script src="/flk/js/auth.js?v=5"></script>
+<script src="/flk/js/onboarding.js?v=5"></script>
+<script src="/flk/js/goals.js?v=5"></script>
+<script src="/flk/js/witnesses.js?v=5"></script>
+<script src="/flk/js/miss.js?v=5"></script>
+<script src="/flk/js/completion.js?v=5"></script>
+<script src="/flk/js/miss-preview.js?v=5"></script>
+<script src="/flk/js/dashboard.js?v=5"></script>
+<script src="/flk/js/uploads.js?v=5"></script>
+<script src="/flk/js/admin.js?v=5"></script>
+<script src="/flk/js/ui.js?v=5"></script>
+<script src="/flk/js/flockr.js?v=5"></script>
 
-<!-- Add-to-home-screen prompt: shown on the dashboard to signed-in challengers who opened the app in a browser -->
-<style>
-#a2hs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:460px;margin:0 auto;background:#111;color:#fff;border:1px solid #E2492A;border-radius:18px;padding:14px 14px 14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.45);font-family:"DM Sans",system-ui,sans-serif}
-#a2hs[hidden]{display:none}
-#a2hs .t{flex:1;min-width:0;font-size:14px;line-height:1.35}
-#a2hs .t b{display:block;font-size:15px;margin-bottom:2px}
-#a2hs .go{background:#E2492A;color:#111;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
-#a2hs .x{background:none;border:0;color:#999;font-size:22px;line-height:1;padding:4px;cursor:pointer}
-</style>
-<div id="a2hs" hidden role="dialog" aria-label="Add to home screen">
-  <div class="t"><b>Put me on your home screen</b><span id="a2hs-msg">Open your dashboard in one tap next time, no links to find.</span></div>
-  <button class="go" id="a2hs-go" type="button">Add</button>
-  <button class="x" id="a2hs-x" type="button" aria-label="Not now">×</button>
-</div>
-<script>
-(function(){
-  var KEY="flk_a2hs_dismissed", deferred=null;
-  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true;
-  if(standalone) return;
-  try{ var d=+localStorage.getItem(KEY)||0; if(Date.now()-d < 7*864e5) return; }catch(e){}
-  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  var box=document.getElementById("a2hs"), go=document.getElementById("a2hs-go"), msg=document.getElementById("a2hs-msg");
-  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferred=e; maybeShow(); });
-  function signedIn(){ try{ var s=JSON.parse(localStorage.getItem("flk_state")||"null"); return !!(s&&s.user&&(s.user.supabaseId||s.user.email)); }catch(e){ return false; } }
-  function onDash(){ var d=document.getElementById("s-dash"); return d && d.classList.contains("active"); }
-  function maybeShow(){
-    if(!signedIn() || !onDash()) return;
-    if(!deferred && !ios){ msg.textContent="In your browser menu, tap \"Add to Home screen\" or \"Install app\". Next time, open me in one tap."; go.hidden=true; }
-    if(ios){ msg.textContent="Tap the Share button, then \"Add to Home Screen\". Next time, open me in one tap."; go.hidden=true; }
-    box.hidden=false;
-  }
-  go.onclick=function(){ if(!deferred) return; deferred.prompt(); deferred.userChoice.finally(function(){ box.hidden=true; deferred=null; }); };
-  document.getElementById("a2hs-x").onclick=function(){ box.hidden=true; try{ localStorage.setItem(KEY, String(Date.now())); }catch(e){} };
-  window.addEventListener("appinstalled", function(){ box.hidden=true; });
-  var dash=document.getElementById("s-dash");
-  if(dash && window.MutationObserver) new MutationObserver(function(){ setTimeout(maybeShow, 1500); }).observe(dash,{attributes:true,attributeFilter:["class"]});
-  setTimeout(maybeShow, 2500);
-})();
-</script>
-
+<script src="/flk/js/install.js?v=2"></script>
 </body>
 </html>

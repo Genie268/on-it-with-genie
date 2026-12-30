@@ -754,4 +754,3 @@ html.oi-arrived .oi-t{animation:oiPop .45s cubic-bezier(.2,.9,.3,1.25) both;anim
 /* Flockr only */
 #d-grid{grid-template-columns:repeat(7,minmax(0,1fr))!important}
 .wt-tip{left:0!important;right:0!important;margin:0 auto!important;transform:none!important}
-body:has(.wt-tip) #a2hs{display:none}
