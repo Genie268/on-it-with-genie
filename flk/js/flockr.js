@@ -56,7 +56,7 @@ async function fkEnter(next){
   if(!r.ok){ fkSetToken(""); try{ localStorage.removeItem("flk_state"); }catch(e){} _activateScreen("land"); return; }
   if(r.locked) return fkWait(r);
   S._row = r.row;
-  if(!r.row.signature || !r.row.review) return FkForm.start(r.row);
+  if(!r.row.signature || !r.row.review) return r.row.signature || (FkForm.begun() && fkGone()) ? FkForm.start(r.row) : fkWelcome(r.row);
   if(!fkMayPass(r.row)) return fkState(r.row);
   if(!next && !r.row.photo_url && r.row.review === "approved" && fkOnce("flk_photo_" + r.row.id)) next = "photo";
   S._next = next || "";
@@ -71,6 +71,14 @@ function fkWait(r){
   el("wait-p").textContent = `${first ? first + ", we'll" : "We'll"} tell you when to fill it. Everybody starts on ${fkStart()}.`;
   el("wait-goal").hidden = !r.goal; el("wait-goal-t").textContent = r.goal || "";
   el("signin-mod").classList.remove("show");
+}
+/* somebody with a place who hasn't started their form sees the front page first, and it stays until they tap */
+const fkGone = () => { try{ return sessionStorage.getItem("flk_go") === "1"; }catch(e){ return true; } };
+function fkWelcome(row){
+  FK._mine = row; const n = (row.name || "").split(" ")[0], c = el("fk-cta"), s = document.querySelector("#s-land .kl-signin");
+  document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null); el("s-land").classList.add("active"); el("s-land").scrollTop = 0; scrollTo(0, 0);
+  c.disabled = false; const b = FkForm.begun(); c.textContent = b ? "Continue my form" : "Fill my form"; el("fk-note").textContent = `${n ? n + ", your" : "Your"} ${b ? "answers are saved" : "form is ready"}.`;
+  document.querySelectorAll(".fk-buy").forEach(x => x.hidden = true); el("fk-cl").textContent = "Good to know"; if(s) s.style.display = "none"; el("signin-mod").classList.remove("show");
 }
 /* the server lets nobody but Genie past until a coach has accepted their form */
 const fkOnce = k => { try{ if(localStorage.getItem(k)) return false; localStorage.setItem(k, "1"); }catch(e){} return true; };
@@ -98,7 +106,7 @@ async function fkState(r){
 /* Genie only: empties his own form so he can walk through it again */
 async function fkRestart(){
   if(!confirm("Empty your form and start again? This only touches your own account.")) return;
-  try{ const r = await fkRpc("fk_restart"); if(!r.ok) throw 0; FkForm.forget(); try{ sessionStorage.removeItem("flk_skip"); if(S._row) ["flk_in_", "flk_photo_"].forEach(k => localStorage.removeItem(k + S._row.id)); localStorage.removeItem("flk_state"); }catch(e){} fkEnter(); }catch(e){ showToast("That didn't work. Try again.", "error"); }
+  try{ const r = await fkRpc("fk_restart"); if(!r.ok) throw 0; FkForm.forget(); try{ sessionStorage.removeItem("flk_skip"); sessionStorage.removeItem("flk_go"); if(S._row) ["flk_in_", "flk_photo_"].forEach(k => localStorage.removeItem(k + S._row.id)); localStorage.removeItem("flk_state"); }catch(e){} fkEnter(); }catch(e){ showToast("That didn't work. Try again.", "error"); }
 }
 /* once a month has begun, new people wait for the next one */
 function fkWaitlist(){
@@ -141,7 +149,7 @@ const _fkClear = window.clearState;
 window.clearState = function(){ fkSetToken(""); _fkClear(); };
 
 /* ── joining ── */
-window.startOB = function(){ if(FK.waitlist) return fkWaitlist(); if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
+window.startOB = function(){ if(FK._mine){ try{ sessionStorage.setItem("flk_go", "1"); }catch(e){} return FkForm.start(FK._mine); } if(FK.waitlist) return fkWaitlist(); if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
 function initPayment(){
   el("pay-tier-name").textContent = "Flockr"; el("pay-tier-desc").textContent = "28 days · 1 goal"; el("pay-price").textContent = fkNaira(FK.price);
   el("pay-btn").disabled = false; el("pay-btn").textContent = `Pay ${fkNaira(FK.price)} and join`; el("pay-status").textContent = ""; el("access-code-msg").style.display = "none";

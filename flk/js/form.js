@@ -51,6 +51,7 @@ const FkForm = (function(){
   /* checked on the phone too, so it never depends on the network */
   const CARE = /\b(suicid\w*|kill(ing)? my ?self|end(ing)? (my life|it all)|tak(e|ing) my (own )?life|(don'?t|dont|do not|no longer) want to (live|be alive|be here|wake up)|want to die(?! empty)|wan(na|t) die|better off dead|not (be )?alive any ?more|hurt(ing)? my ?self|harm(ing)? my ?self|cut(ting)? my ?self|self[- ]?harm|(he|she|they|husband|wife|father|mother|uncle|boyfriend|girlfriend|partner) (beats?|hits?|abuses?|rapes?|raped|is beating|is hitting) me|being (abused|beaten|raped)|starv(e|ing) my ?self|mak(e|ing) my ?self (vomit|throw up)|purg(e|ing)|bing(e|ing) (and|eat))\b/i;
   const keep = () => { try{ localStorage.setItem(KEY, JSON.stringify({ A, cur, t:FK_TOKEN })); }catch(e){} };
+  const begun = () => { try{ const d = JSON.parse(localStorage.getItem(KEY) || "null"); return !!(d && d.t === FK_TOKEN); }catch(e){ return false; } };
   const forget = () => { try{ localStorage.removeItem(KEY); localStorage.removeItem("flk_form"); }catch(e){} };
   const USES = { goal:["area", "year", "avoiding"], sharp:["area", "year", "avoiding", "said"], daily:["area", "avoiding", "goal"], smaller:["goal", "daily", "sure"], cost:["avoiding", "goal", "reason"], plan:["goal", "daily", "when", "stop"], summary:["year", "goal", "daily", "when", "reason", "cost", "stop", "plan"] };
   const wait = {};
@@ -175,5 +176,5 @@ const FkForm = (function(){
   }
   const payload = () => ({ name:A.name, goal:A.goal, daily:A.daily, why:[A.reason, A.cost].filter(Boolean).join(". "), avoiding:A.avoiding, threat:A.stop, ifThen:A.plan, person:A.person, personPhone:String(A.personPhone || "").replace(/\D/g, "").replace(/^0/, "234"), personEmail:A.personEmail, sig:A.sig, tz:Intl.DateTimeFormat().resolvedOptions().timeZone, form:{ year:A.year, title:A.title, pname:A.pname, personPhone:A.personPhone, personEmail:A.personEmail, area:A.area, said:A.said, when:A.when, sure:A.sure, reason:A.reason, cost:A.cost, tried:A.tried, summary:A.summary } });
   const save = () => fkRpc("fk_setup", { p_token:FK_TOKEN, p:payload() }).catch(() => null);
-  return { start, save, forget, month, art:(k, d) => OPEN[k](d).art, say, goalCard, fromRow, data:() => A };
+  return { start, begun, save, forget, month, art:(k, d) => OPEN[k](d).art, say, goalCard, fromRow, data:() => A };
 })();
