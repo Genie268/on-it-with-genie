@@ -128,9 +128,9 @@ async function updLoad(){
 /* ── profile ── */
 async function meLoad(){
   const u = S.user, row = S._row || {}; if(!u) return; const up = S.uploads.filter(Boolean).length; let sk = 0; for(let i = S.day - 1; i >= 0; i--){ if(S.uploads[i]) sk++; else if(i !== S.day - 1) break; }
-  FkForm.setEnd(u.startDate); const can = Date.now() < Date.parse(u.startDate) + 3 * 864e5, wit = _witList().filter(w => w.status === "accepted" || w.status === "pending"), w0 = wit[0];
+  const can = Date.now() < Date.parse(u.startDate) + 3 * 864e5, wit = _witList().filter(w => w.status === "accepted" || w.status === "pending"), w0 = wit[0];
   const pr = (i, t, s, b) => `<button class="pr" data-p="${i}"><span>${i}</span><p><b>${ce(t)}</b>${ce(s)}</p><em>${b}</em></button>`;
-  el("s-me").innerHTML = `<div class="wrap pt"><div class="ph"><label class="pe">${face({ name:u.name, photo:u.photo }, 84)}<i>${ci("img", 16)}</i><input type="file" accept="image/*" hidden id="me-f"></label><div><h1 class="pg">${ce(u.name)}</h1><p>Day ${S.day} of ${getDur()}</p></div><button class="ib" id="me-s" aria-label="Settings">${ci("gear", 24)}</button></div>
+  el("s-me").innerHTML = `<div class="wrap pt"><div class="ph"><label class="pe">${face({ name:u.name, photo:u.photo }, 84)}<i>${ci("img", 16)}</i><input type="file" accept="image/*" hidden id="me-f"></label><div><h1 class="pg">${ce(u.name)}</h1><p>${fkEarly() ? "Starts " + fkStart() : `Day ${S.day} of ${getDur()}`}</p></div><button class="ib" id="me-s" aria-label="Settings">${ci("gear", 24)}</button></div>
     <div class="sts"><div><b>${up}</b>days shown up</div><div><b>${sk}</b>in a row</div><div><b>${Math.max(0, getDur() - S.day + 1)}</b>days left</div></div>
     ${FkForm.goalCard({ goal:row.goal_raw || u.answers.goal, measure:row.measure, daily:row.daily, why:row.why, threat:row.threat, ifThen:row.if_then, person:row.person_name, shares:row.shares })}${can ? '<button class="pb wide" id="me-e">Change my goal</button><p class="mut c">You can change it in the first 3 days.</p>' : ""}
     <h2 class="hh">Your 3 people</h2>${pr(1, w0?.witness_name || row.person_name || "Someone you respect", w0 ? (w0.status === "accepted" ? "They're watching" : "Waiting for them to say yes") : "Not told yet", w0?.status === "accepted" ? "See" : w0 ? "Remind" : "Tell them")}${pr(2, "Your coach", "Genie and his team", "Message")}${pr(3, "The community", row.shares ? "They see your goal and proof" : "Your proof is private", "Change")}
@@ -151,11 +151,20 @@ window.openMod = function(){
 const _fkSyncUp = window.syncUploadToSupabase;
 window.syncUploadToSupabase = async function(day, up){ const on = !!el("mod-share")?.checked; await _fkSyncUp(day, up); try{ await fkRpc("fk_share", { p_day:day, p_on:on }); CF.theme = CF.theme || null; }catch(e){} };
 
+/* ── before the session starts: look around, but no uploading ── */
+const fkEarly = () => { const a = new Date(S.user?.startDate || 0), b = new Date(); a.setHours(0,0,0,0); b.setHours(0,0,0,0); return b < a; };
+const _fkUpBtn = window.updateUpBtn;
+window.updateUpBtn = function(){ _fkUpBtn(); if(fkEarly()){ const b = el("up-btn"); b.disabled = true; b.onclick = null; b.classList.remove("up-btn-glow"); b.textContent = `Day 1 opens on ${fkStart()}`; el("day-bdg").textContent = `Starts ${fkStart()}`; setTimeout(() => { if(!fkEarly()) return; _renderPlanPrompt(1); const w = document.createTreeWalker(el("d-grid"), 4); while(w.nextNode()) if(w.currentNode.nodeValue.trim() === "NOW") w.currentNode.nodeValue = "1 JAN"; }, 0); } };
+const _fkOpen2 = window.openMod;
+window.openMod = function(){ if(fkEarly()) return showToast(`Day 1 opens on ${fkStart()}`, "success"); _fkOpen2(); };
+
 /* ── the dashboard: their daily action on the goal card, and in today's plan ── */
 const _fkGoal = window.renderGoalCard;
 window.renderGoalCard = function(){ const ok = _fkGoal(), d = S._row?.daily, t = document.querySelector("#goal-c .goal-title"); if(ok && d && t && !document.querySelector("#goal-c .gd")) t.insertAdjacentHTML("afterend", `<p class="gd"><small>Every day</small>${ce(d)}</p>`); document.querySelector("#goal-c .goal-chip:not(.goal-chip-ok)")?.remove(); return ok; };
 const _fkPlan = window._renderPlanPrompt;
-window._renderPlanPrompt = function(d){ _fkPlan(d); const t = el("plan-main-input"); if(t && !t.value && S._row?.daily) t.value = S._row.daily; };
+window._renderPlanPrompt = function(d){
+  if(fkEarly()){ el("plan-area").innerHTML = `<section class="card mb10 early">${ci("dash", 34)}<div><b>We all start on ${fkStart()}</b><p>Nothing to upload yet.${S._row?.daily ? ` On day 1: ${ce(S._row.daily)}` : ""}</p></div></section>`; return; }
+  _fkPlan(d); const t = el("plan-main-input"); if(t && !t.value && S._row?.daily) t.value = S._row.daily; };
 const _fkPlan2 = window._planStep2;
 window._planStep2 = function(){ _fkPlan2(); el("plan-ai-btn")?.remove(); };
 WT_STEPS.splice(0, WT_STEPS.length,

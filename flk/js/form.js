@@ -3,10 +3,11 @@
    Nothing here is written by AI: the card is their own words. */
 const FkForm = (function(){
   const KEY = "flk_form";
-  let A = {}, at = 0, warned = {}, back = false, isNew = false, end = null;
+  let A = {}, at = 0, warned = {}, back = false, isNew = false;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const first = () => (A.name || "").trim().split(" ")[0];
-  const lastDay = () => end.toLocaleDateString("en-GB", { day:"numeric", month:"long" }).replace(" ", "\u00a0");
+  /* one end date for the whole session, whenever the person signs up */
+  const lastDay = () => { const e = new Date(FK.starts_on + "T12:00:00"); e.setDate(e.getDate() + 27); return e.toLocaleDateString("en-GB", { day:"numeric", month:"long" }).replace(" ", "\u00a0"); };
   const ico = d => `<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="46" fill="#E2492A"/><g fill="none" stroke="#121110" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`;
   const ART = {
     name:ico('<circle cx="48" cy="38" r="13"/><path d="M24 74c3-15 13-21 24-21s21 6 24 21"/>'),
@@ -22,9 +23,9 @@ const FkForm = (function(){
   const Q = {
     name:{ q:() => "What should we call you?", h:"Your first and last name.", ex:"e.g. Ada Obi", line:true },
     avoiding:{ q:() => `${first()}, what have you been avoiding?`, h:"The thing you know you should be doing. Only you, Genie and his team see this one.", ex:"e.g. Talking to customers face to face" },
-    goal:{ l:"S", w:"Specific", q:() => `What will you finish by ${lastDay()}?`, h:"One thing. Say it so plainly a stranger would know what you mean.", ex:"e.g. Get my first 5 orders", echo:["avoiding", "You've been avoiding"],
+    goal:{ l:"S", w:"Specific", q:() => `Imagine it's ${lastDay()}. What have you finally done?`, h:'Name one thing, and be exact. "I grew my business" is too loose. "I got my first 5 orders" is exact.', ex:"e.g. I got my first 5 orders", echo:["avoiding", "You've been avoiding"],
       check:v => v.split(/\n|;|,| and /i).filter(x => x.trim().length > 8).length > 1 ? "That looks like more than one goal. Which one would change the most if you finished it? Keep that one." : v.length < 12 ? "Say a bit more. What exactly will be finished?" : "" },
-    measure:{ l:"M", w:"Measurable", q:() => "How will you know you've done it?", h:"Put a number on it. How many? How much?", ex:"e.g. 5 orders from people I don't know", echo:["goal", "Your goal"],
+    measure:{ l:"M", w:"Measurable", q:() => "What number will prove it?", h:"How many, or how much? When you reach it, you're done.", ex:"e.g. 5 paid orders from people I don't know", echo:["goal", "Your goal"],
       check:v => /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|fifty|hundred)\b/i.test(v) ? "" : "Can you put a number on it? If there's no number that fits, keep it as it is." },
     daily:{ l:"A", w:"Achievable", q:() => "What will you do every day to get there?", h:"Small enough to do on your worst day. This is what you'll show proof of.", ex:"e.g. Message 5 people about my products", echo:["goal", "Your goal"],
       check:v => v.length > 110 || v.split(/\n/).filter(x => x.trim()).length > 1 ? "That's a lot for a bad day. Cut it down to the one thing that matters most." : "" },
@@ -39,7 +40,7 @@ const FkForm = (function(){
 
   function start(row){
     isNew = !row; order = (isNew ? ["name"] : []).concat(["avoiding", "goal", "measure", "daily", "why", "threat", "people", "card"]);
-    end = new Date(row && row.start_date ? row.start_date : FK.starts_on + "T12:00:00"); end.setDate(end.getDate() + 27);
+    
     A = row ? { name:row.name || "", avoiding:row.avoiding || "", goal:row.goal_raw || "", measure:row.measure || "", daily:row.daily || "", why:row.why || "", threat:row.threat || "", ifThen:row.if_then || "", person:row.person_name || "", shares:row.shares, sig:row.signature || "" } : {};
     at = 0; warned = {}; back = false;
     try{ const d = JSON.parse(localStorage.getItem(KEY) || "null"); if(d && d.t === FK_TOKEN && !(row && row.signature)){ for(const k in d.A) if(d.A[k] !== "" && d.A[k] != null) A[k] = d.A[k]; at = Math.min(d.at || 0, order.length - 1); } }catch(e){}
@@ -82,7 +83,7 @@ const FkForm = (function(){
   }
   /* the Goal Card, also used on the profile page */
   function goalCard(d, edit){
-    return `<section class="gcard"><div class="gt"><img src="/flockr.svg" alt="" width="26" height="26"><span>SMART + 3</span></div><${edit ? 'button type="button" data-ed="goal"' : "div"} class="big"><small>By ${lastDay()}, I will finish</small>${esc(d.goal)}</${edit ? "button" : "div"}>${rows(d, edit)}</section>`;
+    return `<section class="gcard"><div class="gt"><img src="/flockr.svg" alt="" width="26" height="26"><span>SMART + 3</span></div><${edit ? 'button type="button" data-ed="goal"' : "div"} class="big"><small>Done by ${lastDay()}</small>${esc(d.goal)}</${edit ? "button" : "div"}>${rows(d, edit)}</section>`;
   }
   const card = () => `<h1>${esc(Q.card.q())}</h1><p class="hint">${Q.card.h}</p>${goalCard(A, true)}<label class="two sig">Sign with your name<input id="fs" autocomplete="off" maxlength="80" placeholder="${esc(A.name || "Your name")}" value="${esc(A.sig)}"></label><p class="nudge" id="fn" role="status"></p>`;
 
@@ -121,5 +122,5 @@ const FkForm = (function(){
     b.querySelector(".nx").onclick = () => { window.open(`https://wa.me/${String(A.personPhone).replace(/\D/g, "").replace(/^0/, "234")}?text=${encodeURIComponent(_witnessShareText(token))}`, "_blank"); then(); };
     b.querySelector(".bk").onclick = then;
   }
-  return { start, save, tell, forget, goalCard, data:() => A, setEnd:s => { end = new Date(s); end.setDate(end.getDate() + 27); } };
+  return { start, save, tell, forget, goalCard, data:() => A };
 })();

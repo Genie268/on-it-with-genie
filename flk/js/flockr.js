@@ -181,7 +181,7 @@ FB.ack = (note, d) => `Day ${d} is in. That's what counts.`;
 FB.proof = n => `${(n || "").split(" ")[0]}, you showed up and you have the proof.`;
 function _witnessShareText(token, mode){
   const l = _witnessLink(token), g = S._row?.goal_raw || (typeof FkForm !== "undefined" && FkForm.data().goal) || "";
-  return mode === "progress" ? `Here's how I'm doing on my 28 days: ${l}` : `I'm giving myself 28 days to finish this: ${g}\n\nI want you to be the person who sees if I show up. There's nothing to do on your side. Tap here to say yes: ${l}`;
+  return mode === "progress" ? `Here's how I'm doing on my 28 days: ${l}` : `I'm giving myself 28 days to get this done: ${g}\n\nI want you to be the person who sees if I show up. There's nothing to do on your side. Tap here to say yes: ${l}`;
 }
 
 /* No automatic "From Genie" / Lil box on the Flockr dashboard: Genie asked for it out. */
