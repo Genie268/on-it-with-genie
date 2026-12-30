@@ -193,3 +193,6 @@ async function fkSwitch(k, box){
   try{ await adminFetch("set_access", { [k]:box.checked }); FK[k] = box.checked; showToast("Saved", "success"); }catch(e){ box.checked = !box.checked; showToast("That didn't save", "error"); }
   box.disabled = false;
 }
+
+/* No automatic "From Genie" / Lil box on the Flockr dashboard: Genie asked for it out. */
+function renderCoachNotes(){ const c = el("coach-notes"); if(c) c.innerHTML = ""; }

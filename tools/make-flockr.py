@@ -57,7 +57,7 @@ h=re.sub(r'<div class="lmk">G</div><span class="lmt">.*?</span></div>',LOGO+'<sp
 h=re.sub(r'<link rel="icon"[^>]*>','<link rel="icon" type="image/svg+xml" href="/flockr.svg">',h,count=1)
 h=sub(h,'href="/icon-192.png"','href="/flockr-touch.png"')
 h=sub(h,'<link rel="manifest" href="/manifest.json">','<link rel="manifest" id="fk-mani" href="/manifest-flockr.json">\n<meta name="description" content="Pick one goal, show proof every day for 28 days, and finish it with other people.">\n<meta property="og:title" content="Flockr"><meta property="og:description" content="One goal. 28 days. Everybody moving together."><meta property="og:image" content="https://www.eugeneobo.com/flockr-512.png">\n<meta name="referrer" content="same-origin">')
-h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=5"',h)
+h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=6"',h)
 h=h.replace("/^\\/admin\\/?$/","/^\\/flockr\\/admin\\/?$/").replace("/^\\/witness\\/","/^\\/flockr\\/witness\\/")
 # splash
 i=h.index('<div id="oi-splash"'); j=h.index("<script>",i)
@@ -83,8 +83,8 @@ i=h.index("<!-- WITNESS VIEW");
 h=h[:i]+open("tools/flockr-wait.html").read()+"\n"+h[i:]
 # scripts
 h=re.sub(r'<script src="js/(intake|flockr-admin|bookings-admin)\.js[^>]*></script>\n','',h)
-h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=5"></script>',h)
-h=sub(h,'<script src="/flk/js/ui.js?v=5"></script>','<script src="/flk/js/ui.js?v=5"></script>\n<script src="/flk/js/flockr.js?v=5"></script>')
+h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=6"></script>',h)
+h=sub(h,'<script src="/flk/js/ui.js?v=6"></script>','<script src="/flk/js/ui.js?v=6"></script>\n<script src="/flk/js/flockr.js?v=6"></script>')
 # Flockr has its own "put it on your phone" film instead of the home screen box
 i=h.index("<!-- Add-to-home-screen prompt"); h=h[:i]+'<script src="/flk/js/install.js?v=2"></script>\n</body>\n</html>\n'
 open("flockr.html","w").write(h)
