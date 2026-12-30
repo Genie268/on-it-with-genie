@@ -58,8 +58,13 @@ h=re.sub(r'<div class="lmk">G</div><span class="lmt">.*?</span></div>',LOGO+'<sp
 h=re.sub(r'<link rel="icon"[^>]*>','<link rel="icon" type="image/svg+xml" href="/flockr.svg">',h,count=1)
 h=sub(h,'href="/icon-192.png"','href="/flockr-touch.png"')
 h=sub(h,'<link rel="manifest" href="/manifest.json">','<link rel="manifest" id="fk-mani" href="/manifest-flockr.json">\n<meta name="description" content="Pick one goal, show proof every day for 28 days, and finish it with other people.">\n<meta property="og:title" content="Flockr"><meta property="og:description" content="One goal. 28 days. Everybody moving together."><meta property="og:image" content="https://www.eugeneobo.com/flockr-512.png">\n<meta name="referrer" content="same-origin">')
-h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=21"><link rel="stylesheet" href="/flk/flockr.css?v=21"',h)
+h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=22"><link rel="stylesheet" href="/flk/flockr.css?v=22"',h)
 h=h.replace("/^\\/admin\\/?$/","/^\\/flockr\\/admin\\/?$/").replace("/^\\/witness\\/","/^\\/flockr\\/witness\\/")
+# dashboard top corner: only the member, and it opens their Profile tab
+h=sub(h,'<img class="circle-img circle-genie genie-photo-img" style="width:36px;height:36px;left:20px;z-index:1" src="" alt="Genie">','')
+h=sub(h,'<div class="circles-wrap" style="height:40px;width:72px;','<div class="circles-wrap" style="height:40px;width:40px;')
+h=sub(h,'<p style="font-size:10px;color:var(--muted)">with Genie</p>','')
+h=sub(h,'cursor:pointer;position:relative" onclick="openProfile()">','cursor:pointer;position:relative" onclick="fkTab(\'me\')">')
 # splash
 i=h.index('<div id="oi-splash"'); j=h.index("<script>",i)
 h=h[:i]+'<div id="oi-splash" aria-hidden="true"><div class="oi-sp-in"><img src="/flockr.svg" width="84" height="84" alt="" style="border-radius:22px"><div class="oi-sp-word">FLOCKR</div></div></div>\n'+h[j:]
@@ -90,8 +95,8 @@ i=h.index("<!-- WITNESS VIEW");
 h=h[:i]+open("tools/flockr-wait.html").read()+"\n"+h[i:]
 # scripts
 h=re.sub(r'<script src="js/(intake|flockr-admin|bookings-admin)\.js[^>]*></script>\n','',h)
-h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=21"></script>',h)
-h=sub(h,'<script src="/flk/js/ui.js?v=21"></script>','<script src="/flk/js/ui.js?v=21"></script>\n<script src="/flk/js/flockr.js?v=21"></script>\n<script src="/flk/js/form.js?v=21"></script>\n<script src="/flk/js/community.js?v=21"></script>\n<script src="/flk/js/community-admin.js?v=21"></script>\n<script src="/flk/js/approvals-admin.js?v=21"></script>')
+h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=22"></script>',h)
+h=sub(h,'<script src="/flk/js/ui.js?v=22"></script>','<script src="/flk/js/ui.js?v=22"></script>\n<script src="/flk/js/flockr.js?v=22"></script>\n<script src="/flk/js/form.js?v=22"></script>\n<script src="/flk/js/community.js?v=22"></script>\n<script src="/flk/js/community-admin.js?v=22"></script>\n<script src="/flk/js/approvals-admin.js?v=22"></script>')
 # Flockr has its own "put it on your phone" film instead of the home screen box
 i=h.index("<!-- Add-to-home-screen prompt"); h=h[:i]+'<script src="/flk/js/install.js?v=2"></script>\n</body>\n</html>\n'
 open("flockr.html","w").write(h)

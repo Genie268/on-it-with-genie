@@ -45,7 +45,7 @@ html[data-route="admin"] #oi-splash,html[data-route="witness"] #oi-splash{displa
 .oi-intake.closed a{color:#E2492A;text-decoration:underline}
 #s-land .kl-cta:disabled{opacity:.55;cursor:not-allowed}
 </style>
-<link rel="stylesheet" href="/flk/styles.css?v=21"><link rel="stylesheet" href="/flk/flockr.css?v=21">
+<link rel="stylesheet" href="/flk/styles.css?v=22"><link rel="stylesheet" href="/flk/flockr.css?v=22">
 </head>
 <body>
 <script>
@@ -292,15 +292,15 @@ if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.te
 <!-- DASHBOARD -->
 <div id="s-dash" class="screen">
   <div class="nav" style="padding:10px 18px">
-    <div id="profile-area" style="display:flex;align-items:center;gap:10px;cursor:pointer;position:relative" onclick="openProfile()">
+    <div id="profile-area" style="display:flex;align-items:center;gap:10px;cursor:pointer;position:relative" onclick="fkTab('me')">
       <span id="menu-new-dot" style="display:none;position:absolute;top:-2px;left:30px;z-index:5;width:9px;height:9px;border-radius:50%;background:#E2492A;border:2px solid #060606;box-shadow:0 0 0 0 rgba(226,73,42,.5);animation:menuDotPulse 2s infinite"></span>
-      <div class="circles-wrap" style="height:40px;width:72px;flex-shrink:0;position:relative">
+      <div class="circles-wrap" style="height:40px;width:40px;flex-shrink:0;position:relative">
         <div class="circle-img circle-user initials" id="dash-user-circle" style="width:36px;height:36px;left:2px;font-size:11px;z-index:2">?</div>
-        <img class="circle-img circle-genie genie-photo-img" style="width:36px;height:36px;left:20px;z-index:1" src="" alt="Genie">
+        
       </div>
       <div>
         <p style="font-size:11px;font-weight:700;line-height:1.2" id="dash-user-name">Loading...</p>
-        <p style="font-size:10px;color:var(--muted)">with Genie</p>
+        
       </div>
     </div>
     <div class="row" style="gap:10px">
@@ -615,26 +615,26 @@ if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.te
 
 <!-- JS Modules: config loads first, ui loads last. ?v= forces browsers to
      re-download after a deploy instead of serving the cached old build. -->
-<script src="/flk/js/config.js?v=21"></script>
-<script src="/flk/js/theme.js?v=21"></script>
-<script src="/flk/js/lil.js?v=21"></script>
-<script src="/flk/js/human.js?v=21"></script>
-<script src="/flk/js/auth.js?v=21"></script>
-<script src="/flk/js/onboarding.js?v=21"></script>
-<script src="/flk/js/goals.js?v=21"></script>
-<script src="/flk/js/witnesses.js?v=21"></script>
-<script src="/flk/js/miss.js?v=21"></script>
-<script src="/flk/js/completion.js?v=21"></script>
-<script src="/flk/js/miss-preview.js?v=21"></script>
-<script src="/flk/js/dashboard.js?v=21"></script>
-<script src="/flk/js/uploads.js?v=21"></script>
-<script src="/flk/js/admin.js?v=21"></script>
-<script src="/flk/js/ui.js?v=21"></script>
-<script src="/flk/js/flockr.js?v=21"></script>
-<script src="/flk/js/form.js?v=21"></script>
-<script src="/flk/js/community.js?v=21"></script>
-<script src="/flk/js/community-admin.js?v=21"></script>
-<script src="/flk/js/approvals-admin.js?v=21"></script>
+<script src="/flk/js/config.js?v=22"></script>
+<script src="/flk/js/theme.js?v=22"></script>
+<script src="/flk/js/lil.js?v=22"></script>
+<script src="/flk/js/human.js?v=22"></script>
+<script src="/flk/js/auth.js?v=22"></script>
+<script src="/flk/js/onboarding.js?v=22"></script>
+<script src="/flk/js/goals.js?v=22"></script>
+<script src="/flk/js/witnesses.js?v=22"></script>
+<script src="/flk/js/miss.js?v=22"></script>
+<script src="/flk/js/completion.js?v=22"></script>
+<script src="/flk/js/miss-preview.js?v=22"></script>
+<script src="/flk/js/dashboard.js?v=22"></script>
+<script src="/flk/js/uploads.js?v=22"></script>
+<script src="/flk/js/admin.js?v=22"></script>
+<script src="/flk/js/ui.js?v=22"></script>
+<script src="/flk/js/flockr.js?v=22"></script>
+<script src="/flk/js/form.js?v=22"></script>
+<script src="/flk/js/community.js?v=22"></script>
+<script src="/flk/js/community-admin.js?v=22"></script>
+<script src="/flk/js/approvals-admin.js?v=22"></script>
 
 <script src="/flk/js/install.js?v=2"></script>
 </body>
