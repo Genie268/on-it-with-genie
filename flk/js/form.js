@@ -61,7 +61,7 @@ const FkForm = (function(){
     return wait[k + sig] = (async () => {
       const c = new AbortController(), t = setTimeout(() => c.abort(), 8500);
       try{ const r = await fetch(SUPABASE_URL + "/functions/v1/flockr-form", { method:"POST", signal:c.signal, headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ step:k, a, end:lastDay().replace("\u00a0", " ") }) }), d = await r.json();
-        if(r.ok && (d.care || d.ask || d.say)){ A.ai = { ...A.ai, [k]:{ sig, r:d } }; keep(); return d; } }catch(e){} finally{ clearTimeout(t); delete wait[k + sig]; }
+        if(r.ok && (d.care || d.ask || d.say)){ ["ask", "say"].forEach(x => { if(d[x]) d[x] = d[x].replace(/\bmy\b/g, "your").replace(/\bMy\b/g, "Your"); }); A.ai = { ...A.ai, [k]:{ sig, r:d } }; keep(); return d; } }catch(e){} finally{ clearTimeout(t); delete wait[k + sig]; }
       return null;
     })();
   }
