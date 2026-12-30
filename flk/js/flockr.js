@@ -86,20 +86,30 @@ const fkSeen = k => { try{ return !!localStorage.getItem(k); }catch(e){ return f
 const fkSkip = () => { try{ return sessionStorage.getItem("flk_skip") === "1"; }catch(e){ return false; } };
 const fkMayPass = r => (r.owner && fkSkip()) || (r.review === "approved" && fkSeen("flk_in_" + r.id));
 let _fkStateT = null;
+/* the page after signing: what happens next, and their plan to keep */
+function fkSent(b, r, own){
+  const d = FkForm.fromRow(r), st = (k, t, s, c) => `<li class="${c}"><i>${FkForm.ico(k, 20)}</i><div><b>${t}</b><small>${s}</small></div></li>`;
+  b.querySelector("main").innerHTML = `<div class="sent"><h1>Sent.</h1><ol>${st("check", "Your promise", "Signed", "dn")}${st("eye", "A coach reads it", FK.waitlist ? "We'll email you their answer" : `We'll email you before ${fkStart()}`, "now")}${st("flag", `The ${fkMonth()} Flock starts`, fkStart(), "")}</ol><div class="keep"><button type="button" id="sk-c">${FkForm.ico("copy", 22)}<span>Copy my plan</span></button><button type="button" id="sk-p">${FkForm.ico("pic", 22)}<span>Save picture</span></button></div><button type="button" class="ch1" id="sk-e">Change my answers</button></div>`;
+  if(own.length) b.querySelector("footer")?.classList.add("mini");
+  el("sk-e").onclick = () => FkForm.start(r);
+  el("sk-c").onclick = async e => { const t = FkForm.planText(d), n = e.currentTarget.querySelector("span"); let ok = true; try{ await navigator.clipboard.writeText(t); }catch(x){ const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select(); try{ ok = document.execCommand("copy"); }catch(y){ ok = false; } a.remove(); } n.textContent = ok ? "Copied" : "Couldn't copy"; setTimeout(() => n.textContent = "Copy my plan", 2200); };
+  el("sk-p").onclick = async e => { const q = e.currentTarget; q.disabled = true; try{ const p = await FkForm.picture(d), f = new File([p], "my-flockr-plan.png", { type:"image/png" }); if(matchMedia("(pointer:coarse)").matches && navigator.canShare && navigator.canShare({ files:[f] })) await navigator.share({ files:[f] }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(p); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }catch(x){ if(x.name !== "AbortError") showToast("That didn't save. Try again.", "error"); } q.disabled = false; };
+}
 async function fkState(r){
   const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])), n = (r.name || "").split(" ")[0], who = r.person_name || "them", b = el("s-form");
   S._row = r; let w = null; if(r.review === "approved") try{ w = (await sb.from("witnesses").select("invite_token,witness_phone").eq("challenger_id", r.id).eq("status", "pending").order("invited_at", { ascending:false }).limit(1)).data?.[0]; }catch(e){}
   const V = {
-    waiting:{ part:3, art:"o3", h:"It's with us now.", p:`${n}, a coach is reading your form. ${FK.waitlist ? "We'll email you when they've decided." : `You'll hear from us by email before ${fkStart()}.`}`, card:1, b:[["Change my answers", () => FkForm.start(r)]] },
+    waiting:{ part:3, art:"o1", h:"Sent.", p:"", steps:1, b:[] },
     changes:{ part:3, art:"o3", h:"One thing to fix.", p:"Your coach read your form and wrote this:", note:1, b:[["Open my form", () => FkForm.start(r)]] },
     next:{ part:2, art:"o2", h:`See you in ${fkMonth(FK.next_on)}.`, p:`You're on the list for the ${fkMonth(FK.next_on)} Flock. We'll write to you before it starts.`, note:1, b:[] },
     declined:{ part:3, art:"o3", h:"Not this time.", p:"Thank you for taking the time to fill it.", note:1, b:[] },
     approved:{ part:1, art:"o1", h:`You're in, ${n}.`, p:`Welcome to the ${fkMonth()} Flock. ${FK.waitlist ? "It has already started, so begin today." : `We start on ${fkStart()}.`}`, b:[...(w ? [[`Tell ${who} on WhatsApp`, () => { window.open(`https://wa.me/${String(w.witness_phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(_witnessShareText(w.invite_token))}`, "_blank"); }]] : []), ["Go to my dashboard", () => { fkOnce("flk_in_" + r.id); fkEnter(); }]] } }[r.review];
-  const own = r.owner ? [...(r.review === "approved" ? [] : [["Skip to my dashboard (only you see this)", () => { try{ sessionStorage.setItem("flk_skip", "1"); }catch(e){} fkEnter(); }]]), ["Start the form again (only you see this)", fkRestart]] : [];
+  const own = r.owner ? [...(r.review === "approved" ? [] : [["Skip to dashboard", () => { try{ sessionStorage.setItem("flk_skip", "1"); }catch(e){} fkEnter(); }]]), ["Restart form", fkRestart]] : [];
   try{ localStorage.removeItem("flk_state"); }catch(e){}
   document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null); el("signin-mod").classList.remove("show");
   const all = [...V.b, ...own]; b.dataset.part = V.part; b.dataset.open = "1"; b.classList.add("active");
-  b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"></header><main><svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${FkForm.art(V.art, r.review === "next" ? FK.next_on : null)}</svg><h1>${h(V.h)}</h1><p class="hint">${h(V.p)}</p>${V.note && r.review_note ? `<div class="echo">${h(r.review_note)}</div>` : ""}${V.card ? FkForm.goalCard(FkForm.fromRow(r)) : ""}</main>${all.length ? `<footer class="col">${all.map((x, i) => `<button type="button" class="${i || !V.b.length ? "bk" : "nx"}">${h(x[0])}</button>`).join("")}</footer>` : ""}`;
+  b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"></header><main><svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${FkForm.art(V.art, r.review === "next" ? FK.next_on : null)}</svg><h1>${h(V.h)}</h1><p class="hint">${h(V.p)}</p>${V.note && r.review_note ? `<div class="echo">${h(r.review_note)}</div>` : ""}${V.card ? FkForm.goalCard(FkForm.fromRow(r)) : ""}</main>${all.length ? `<footer class="col">${V.steps && own.length ? "<small>Only you see these</small>" : ""}${all.map((x, i) => `<button type="button" class="${i || !V.b.length ? "bk" : "nx"}">${h(x[0])}</button>`).join("")}</footer>` : ""}`;
+  if(V.steps) fkSent(b, r, own);
   b.querySelectorAll("footer button").forEach((x, i) => x.onclick = all[i][1]);
   clearInterval(_fkStateT); if(r.review === "waiting") _fkStateT = setInterval(async () => { if(document.hidden) return; if(!b.classList.contains("active") || !b.dataset.open){ clearInterval(_fkStateT); return; } try{ const x = await fkRpc("fk_open", { p_token:FK_TOKEN }); if(x.ok && x.row && x.row.review !== "waiting"){ clearInterval(_fkStateT); fkEnter(); } }catch(e){} }, 40000);
 }
