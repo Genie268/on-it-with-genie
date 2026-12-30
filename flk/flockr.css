@@ -110,3 +110,4 @@ body.light{--page-bg:#f4f2ee}body.light .cmp textarea{background:none;border:0}.
 .po footer span,.up footer span{white-space:nowrap}.thr .po footer button,.thr .up footer button{padding:0 9px!important}
 .toast{background:#1d1d1d!important;color:#fff!important;border:1px solid #3a3a3a!important;box-shadow:0 8px 26px rgba(0,0,0,.5)!important;backdrop-filter:none!important}.toast-success .toast-icon{color:#3ecb80}
 #menu-new-dot{display:none!important}#dash-user-name{font-size:15px!important}
+#profile-area .circles-wrap{width:40px!important;min-width:0!important}
