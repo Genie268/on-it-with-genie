@@ -29,6 +29,7 @@ function initSupabase(){
 }
 const fkRpc = async (fn, p) => { const { data, error } = await sb.rpc(fn, p || {}); if(error) throw error; return data; };
 const fkStart = () => new Date(FK.starts_on + "T12:00:00").toLocaleDateString("en-GB", { day:"numeric", month:"long" }).replace(" ", "\u00a0");
+const fkMonth = d => new Date((d || FK.starts_on) + "T12:00:00").toLocaleDateString("en-GB", { month:"long" });
 const fkNaira = n => "₦" + Number(n).toLocaleString("en-NG");
 
 /* ── start-up ── */
@@ -36,8 +37,8 @@ function fkPaint(){
   const c = document.getElementById("fk-cta"), n = document.getElementById("fk-note"), p = document.getElementById("fk-price"), t = document.getElementById("fk-tiles");
   if(p) p.textContent = fkNaira(FK.price);
   TIERS[28].price = fkNaira(FK.price); PRICES[28] = FK.price * 100;
-  if(c){ c.disabled = !FK.signups; c.textContent = FK.signups ? "Join Flockr →" : "Begins " + fkStart(); }
-  if(n) n.textContent = FK.signups ? `28 days, ${fkNaira(FK.price)}` : "Joining isn't open yet.";
+  if(c){ c.disabled = !FK.signups && !FK.waitlist; c.textContent = FK.waitlist ? `Join the ${fkMonth(FK.next_on)} waitlist` : FK.signups ? "Join Flockr →" : "Begins " + fkStart(); }
+  if(n) n.textContent = FK.waitlist ? `The ${fkMonth(FK.starts_on)} Flock has started.` : FK.signups ? `28 days, ${fkNaira(FK.price)}` : "Joining isn't open yet.";
   if(t && !t.children.length) t.innerHTML = Array.from({ length:28 }, (_, i) => { const d = i + 1; return `<div class="oi-t ${d < 8 ? "done" : d === 8 ? "up" : d === 9 ? "today" : ""}" style="--i:${d}"><small>${d}</small><b>${d < 8 ? "✓✓" : d === 8 ? "✓" : d === 9 ? "+" : ""}</b></div>`; }).join("");
 }
 async function fkBoot(){
@@ -55,7 +56,9 @@ async function fkEnter(next){
   if(!r.ok){ fkSetToken(""); try{ localStorage.removeItem("flk_state"); }catch(e){} _activateScreen("land"); return; }
   if(r.locked) return fkWait(r);
   S._row = r.row;
-  if(!r.row.signature) return FkForm.start(r.row);
+  if(!r.row.signature || !r.row.review) return FkForm.start(r.row);
+  if(!fkMayPass(r.row)) return fkState(r.row);
+  if(!next && !r.row.photo_url && r.row.review === "approved" && fkOnce("flk_photo_" + r.row.id)) next = "photo";
   S._next = next || "";
   await _restoreSession(r.row);
 }
@@ -64,10 +67,47 @@ function fkWait(r){
   try{ localStorage.removeItem("flk_state"); }catch(e){}
   document.querySelectorAll(".screen").forEach(x => x.classList.remove("active"));
   el("s-wait").classList.add("active");
-  el("wait-h").textContent = "Flockr begins " + fkStart() + ".";
-  el("wait-p").textContent = `${first ? first + ", you're" : "You're"} in. Come back here on ${fkStart()} and your dashboard will be waiting.`;
+  el("wait-h").textContent = "Your form isn't open yet.";
+  el("wait-p").textContent = `${first ? first + ", we'll" : "We'll"} tell you when to fill it. Everybody starts on ${fkStart()}.`;
   el("wait-goal").hidden = !r.goal; el("wait-goal-t").textContent = r.goal || "";
   el("signin-mod").classList.remove("show");
+}
+/* the server lets nobody but Genie past until a coach has accepted their form */
+const fkOnce = k => { try{ if(localStorage.getItem(k)) return false; localStorage.setItem(k, "1"); }catch(e){} return true; };
+const fkSeen = k => { try{ return !!localStorage.getItem(k); }catch(e){ return false; } };
+const fkSkip = () => { try{ return sessionStorage.getItem("flk_skip") === "1"; }catch(e){ return false; } };
+const fkMayPass = r => (r.owner && fkSkip()) || (r.review === "approved" && fkSeen("flk_in_" + r.id));
+let _fkStateT = null;
+async function fkState(r){
+  const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])), n = (r.name || "").split(" ")[0], who = r.person_name || "them", b = el("s-form");
+  S._row = r; let w = null; if(r.review === "approved") try{ w = (await sb.from("witnesses").select("invite_token,witness_phone").eq("challenger_id", r.id).eq("status", "pending").order("invited_at", { ascending:false }).limit(1)).data?.[0]; }catch(e){}
+  const V = {
+    waiting:{ part:3, art:"o3", h:"It's with us now.", p:`${n}, a coach is reading your form. ${FK.waitlist ? "We'll email you when they've decided." : `You'll hear from us by email before ${fkStart()}.`}`, card:1, b:[["Change my answers", () => FkForm.start(r)]] },
+    changes:{ part:3, art:"o3", h:"One thing to fix.", p:"Your coach read your form and wrote this:", note:1, b:[["Open my form", () => FkForm.start(r)]] },
+    next:{ part:2, art:"o2", h:`See you in ${fkMonth(FK.next_on)}.`, p:`You're on the list for the ${fkMonth(FK.next_on)} Flock. We'll write to you before it starts.`, note:1, b:[] },
+    declined:{ part:3, art:"o3", h:"Not this time.", p:"Thank you for taking the time to fill it.", note:1, b:[] },
+    approved:{ part:1, art:"o1", h:`You're in, ${n}.`, p:`Welcome to the ${fkMonth()} Flock. ${FK.waitlist ? "It has already started, so begin today." : `We start on ${fkStart()}.`}`, b:[...(w ? [[`Tell ${who} on WhatsApp`, () => { window.open(`https://wa.me/${String(w.witness_phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(_witnessShareText(w.invite_token))}`, "_blank"); }]] : []), ["Go to my dashboard", () => { fkOnce("flk_in_" + r.id); fkEnter(); }]] } }[r.review];
+  const own = r.owner ? [...(r.review === "approved" ? [] : [["Skip to my dashboard (only you see this)", () => { try{ sessionStorage.setItem("flk_skip", "1"); }catch(e){} fkEnter(); }]]), ["Start the form again (only you see this)", fkRestart]] : [];
+  try{ localStorage.removeItem("flk_state"); }catch(e){}
+  document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null); el("signin-mod").classList.remove("show");
+  const all = [...V.b, ...own]; b.dataset.part = V.part; b.dataset.open = "1"; b.classList.add("active");
+  b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"></header><main><svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${FkForm.art(V.art, r.review === "next" ? FK.next_on : null)}</svg><h1>${h(V.h)}</h1><p class="hint">${h(V.p)}</p>${V.note && r.review_note ? `<div class="echo">${h(r.review_note)}</div>` : ""}${V.card ? FkForm.goalCard(FkForm.fromRow(r)) : ""}</main>${all.length ? `<footer class="col">${all.map((x, i) => `<button type="button" class="${i || !V.b.length ? "bk" : "nx"}">${h(x[0])}</button>`).join("")}</footer>` : ""}`;
+  b.querySelectorAll("footer button").forEach((x, i) => x.onclick = all[i][1]);
+  clearInterval(_fkStateT); if(r.review === "waiting") _fkStateT = setInterval(async () => { if(document.hidden) return; if(!b.classList.contains("active") || !b.dataset.open){ clearInterval(_fkStateT); return; } try{ const x = await fkRpc("fk_open", { p_token:FK_TOKEN }); if(x.ok && x.row && x.row.review !== "waiting"){ clearInterval(_fkStateT); fkEnter(); } }catch(e){} }, 40000);
+}
+/* Genie only: empties his own form so he can walk through it again */
+async function fkRestart(){
+  if(!confirm("Empty your form and start again? This only touches your own account.")) return;
+  try{ const r = await fkRpc("fk_restart"); if(!r.ok) throw 0; FkForm.forget(); try{ sessionStorage.removeItem("flk_skip"); if(S._row) ["flk_in_", "flk_photo_"].forEach(k => localStorage.removeItem(k + S._row.id)); localStorage.removeItem("flk_state"); }catch(e){} fkEnter(); }catch(e){ showToast("That didn't work. Try again.", "error"); }
+}
+/* once a month has begun, new people wait for the next one */
+function fkWaitlist(){
+  const b = el("s-form"), m = fkMonth(FK.next_on); document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); b.dataset.part = 2; delete b.dataset.open; b.classList.add("active");
+  b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"></header><main><h1>Join the ${m} waitlist.</h1><p class="hint">Everybody in Flockr starts together. The ${fkMonth()} Flock is already moving, so you'd start with us in ${m}.</p><label class="fl">Your name<input id="wn" autocomplete="name" maxlength="80" placeholder="First and last name"></label><label class="fl">WhatsApp number<input id="wp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0801 234 5678"></label><label class="fl">Email<input id="we" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com"></label><p class="nudge" id="fn" role="status"></p></main><footer><button class="bk" type="button">Back</button><button class="nx" type="button">Save my place</button></footer>`;
+  b.querySelector(".bk").onclick = () => { b.classList.remove("active"); el("s-land").classList.add("active"); };
+  b.querySelector(".nx").onclick = async e => { const t = e.target; t.disabled = true; let r; try{ r = await fkRpc("fk_wait", { p_name:el("wn").value, p_email:el("we").value, p_phone:el("wp").value }); }catch(x){}
+    if(!r || !r.ok){ t.disabled = false; return FkForm.say({ name:"Write your name.", email:"Check your email address.", phone:"Check your number." }[r?.error] || "That didn't save. Try again in a minute."); }
+    b.dataset.open = "1"; b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"></header><main><svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${FkForm.art("o5")}</svg><h1>Your place is saved.</h1><p class="hint">We'll write to you before the ${m} Flock starts.</p></main>`; };
 }
 /* the server decides every time; a saved copy on the phone can't get past the lock */
 async function verifyResumeAllowed(){
@@ -75,6 +115,7 @@ async function verifyResumeAllowed(){
   let r; try{ r = await fkRpc("fk_open", { p_token:FK_TOKEN }); }catch(e){ return _cachedPaidOk(); }
   if(!r.ok) return false;
   if(r.locked){ setTimeout(() => fkWait(r), 0); return new Promise(() => { _dashGateInFlight = false; _hideDashVerifying(); }); }
+  if(!r.row.signature || !r.row.review || !fkMayPass(r.row)){ setTimeout(() => r.row.signature && r.row.review ? fkState(r.row) : FkForm.start(r.row), 0); return new Promise(() => { _dashGateInFlight = false; _hideDashVerifying(); }); }
   S._row = r.row; S.user.duration = r.row.duration; S.user.startDate = r.row.start_date; S.user.paymentStatus = r.row.payment_status; S.user.supabaseId = r.row.id;
   if(r.row.status === "completed") S.user.status = "completed";
   saveState(); return true;
@@ -100,7 +141,7 @@ const _fkClear = window.clearState;
 window.clearState = function(){ fkSetToken(""); _fkClear(); };
 
 /* ── joining ── */
-window.startOB = function(){ if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
+window.startOB = function(){ if(FK.waitlist) return fkWaitlist(); if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
 function initPayment(){
   el("pay-tier-name").textContent = "Flockr"; el("pay-tier-desc").textContent = "28 days · 1 goal"; el("pay-price").textContent = fkNaira(FK.price);
   el("pay-btn").disabled = false; el("pay-btn").textContent = `Pay ${fkNaira(FK.price)} and join`; el("pay-status").textContent = ""; el("access-code-msg").style.display = "none";
@@ -121,8 +162,8 @@ async function initiatePayment(){
   el("pay-btn").disabled = true; el("pay-btn").textContent = "One moment..."; el("pay-status").textContent = "";
   const inside = async url => {
     fkSetToken(new URL(url).searchParams.get("me"));
-    const r = await fkRpc("fk_setup", { p_token:FK_TOKEN, p:{ ...S.ans, sig:S.ans.sig || S.ans.name, tz:Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => null);
-    FkForm.forget(); document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); el("s-form").classList.add("active"); FkForm.tell(r && r.invite, () => fkEnter("photo"));
+    await fkRpc("fk_setup", { p_token:FK_TOKEN, p:{ ...S.ans, sig:S.ans.sig || S.ans.name, tz:Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => null);
+    FkForm.forget(); fkEnter();
   };
   const confirm = async ref => { el("pay-btn").disabled = true; el("pay-btn").textContent = "Confirming your payment...";
     for(let i = 0; i < 6; i++){ const c = await post({ action:"confirm", reference:ref }); if(c.ok) return inside(c.url); if(c.error !== "unpaid" && c.error !== "network") break; await new Promise(r => setTimeout(r, 3000)); }
@@ -165,11 +206,11 @@ function fkAccessCard(){
   const sw = (k, t, s) => `<label style="display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #1c1c1c;cursor:pointer"><span><b style="font-size:14px;color:#ededed">${t}</b><br><span style="font-size:12px;color:#8a8a8a">${s}</span></span><input type="checkbox" ${FK[k] ? "checked" : ""} style="width:22px;height:22px;accent-color:#E2492A;flex:none" onchange="fkSwitch('${k}',this)"></label>`;
   return `<div style="border:1px solid rgba(226,73,42,.4);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#0e0e0e">
     <p style="font-size:16px;font-weight:800;margin-bottom:8px">Who can get in</p>
-    ${sw("open", "Dashboard open to everyone", "Off: only you can get in. Everyone else sees \"Flockr begins " + fkStart() + "\".")}
-    ${sw("signups", "Joining open", "Off: the join button says \"Begins " + fkStart() + "\". On: people can join for " + fkNaira(FK.price) + " or with a code.")}</div>`;
+    ${sw("open", "Let members in", "On: members can fill the form. They reach the dashboard only after you accept them in Approvals. Off: only you can get in.")}
+    ${sw("signups", "Joining open", "Off: the join button says \"Begins " + fkStart() + "\". On: people can join for " + fkNaira(FK.price) + " or with a code. It closes by itself on " + fkStart() + ", then the button becomes the " + fkMonth(FK.next_on) + " waitlist.")}</div>`;
 }
 async function fkSwitch(k, box){
-  if(box.checked && !confirm(k === "open" ? "Open the dashboard to everyone now?" : "Let people join and pay now?")){ box.checked = false; return; }
+  if(box.checked && !confirm(k === "open" ? "Let members in to fill the form now?" : "Let people join and pay now?")){ box.checked = false; return; }
   box.disabled = true;
   try{ await adminFetch("set_access", { [k]:box.checked }); FK[k] = box.checked; showToast("Saved", "success"); }catch(e){ box.checked = !box.checked; showToast("That didn't save", "error"); }
   box.disabled = false;

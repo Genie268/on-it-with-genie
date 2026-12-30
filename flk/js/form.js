@@ -1,12 +1,15 @@
 /* Flockr's goal form. It listens: each question is written from what the person already said (flockr-form, on the server),
-   with good plain questions ready for when that is slow or busy. Most steps are a tap. Three need typing.
+   with good plain questions ready for when that is slow or busy. Most steps are a tap.
+   It moves in five parts, each with its own look: the year, these 28 days, every day, the honest part, your people. Then they sign, and Genie's team reads it.
    By the end they have: one exact goal, one daily action they're sure about, why it matters, a plan for what stops them, and someone watching. */
 const FkForm = (function(){
-  const KEY = "flk_form2";
-  let A = {}, cur = "area", edit = false, isNew = false, warned = "", run = 0;
+  const KEY = "flk_form3";
+  let A = {}, cur = "o1", edit = false, isNew = false, warned = "", run = 0;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const first = () => (A.name || "").trim().split(" ")[0];
   const lastDay = () => { const e = new Date(FK.starts_on + "T12:00:00"); e.setDate(e.getDate() + 27); return e.toLocaleDateString("en-GB", { day:"numeric", month:"long" }).replace(" ", "\u00a0"); };
+  const year = () => FK.starts_on.slice(0, 4);
+  const month = () => new Date(FK.starts_on + "T12:00:00").toLocaleDateString("en-GB", { month:"long" });
   const low = s => String(s || "").replace(/^[A-Z](?=[a-z ])/, c => c.toLowerCase()).replace(/\.$/, "");
   const lowI = s => /^I\b/.test(s || "") ? String(s).replace(/\.$/, "") : low(s);
   const svg = (d, s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -20,11 +23,24 @@ const FkForm = (function(){
   const WHY = [["I'm tired of starting and stopping", "loop"], ["People depend on me", "people"], ["I need the money", "money"], ["I made myself a promise", "hand"], ["Time is running out", "clock"], ["I know I can do better than this", "up"], ["Something else", "other"]];
   const STOP = [["I get tired", "tired", ["Do the first 5 minutes before I sit down", "Do the smallest version and stop there", "Do it earlier, before the day drains me"]], ["My phone", "phone", ["Put my phone in another room until it's done", "Do it before I open any app", "Set a 20 minute timer and turn the phone over"]], ["I forget", "forget", ["Tie it to something I already do daily", "Set an alarm with the task as its name", "Leave a note where I sleep"]], ["What people will say", "people", ["Do it anyway and show only my coach", "Remember who I'm doing this for, then start", "Start with one person I trust"]], ["Waiting till it's perfect", "perfect", ["Finish a rough one and send it", "Give myself 20 minutes, then submit", "Do it badly first, fix it tomorrow"]], ["No light or data", "light", ["Do the part I can do offline", "Charge up and download what I need the night before", "Write it on paper and snap it"]], ["Life gets busy", "busy", ["Do it before anybody needs me", "Do the 5 minute version", "Tell my person today will be tight"]], ["Something else", "other", []]];
   const TRIED = [["No, this is my first time", "flag"], ["Yes, once", "check"], ["Yes, more than once", "loop"]];
-  const base = () => (isNew ? ["name"] : []).concat(["area", "avoiding", "goal", "sharp", "daily", "when", "sure"], A.sure && A.sure < 8 ? ["smaller"] : [], ["reason", "cost", "tried", "stop", "plan", "person", "share", "card"]);
+  const base = () => ["o1"].concat(isNew ? ["name"] : [], ["area", "year", "o2", "avoiding", "goal", "sharp", "o3", "daily", "when", "sure"], A.sure && A.sure < 8 ? ["smaller"] : [], ["o4", "reason", "cost", "tried", "stop", "plan", "o5", "person", "card"]);
+  const PART = { o1:1, name:1, area:1, year:1, o2:2, avoiding:2, goal:2, sharp:2, o3:3, daily:3, when:3, sure:3, smaller:3, o4:4, reason:4, cost:4, tried:4, stop:4, plan:4, o5:5, person:5, card:6 };
+  const LABEL = () => ["", "The year", month(), "Every day", "The honest part", "Your people", "Your word"];
+  const TITLES = ["Mr", "Mrs", "Miss", "Dr", "Pastor", "Rev", "Imam", "Alhaji", "Hajia", "Chief", "Engr", "Barr", "Prof", "Coach", "Uncle", "Aunty", "Daddy", "Mummy"];
+  const BIG = { business:"A shop that pays all my bills", work:"A better job in a new company", studies:"Graduate with a 2:1", health:"Fit enough to run 5km", money:"Six months of expenses saved", faith:"Finish the whole Bible", "creative work":"My first book, published", skill:"Earn my living from design", "home and relationships":"Peace in my house", life:"The thing I keep talking about" };
+  const bird = (x, y, s, f) => `<g transform="translate(${x} ${y}) rotate(-14) scale(${s})" fill="${f}"><path d="M-118,44 C-70,34 -52,-4 -4,-14 C26,-20 44,-34 70,-34 C88,-34 98,-24 122,-18 C98,-10 92,2 78,20 C54,52 6,62 -34,50 C-62,46 -88,58 -126,72 C-112,60 -108,52 -118,44Z"/><path d="M44,-24 C30,-74 -18,-112 -86,-122 C-72,-72 -50,-30 -12,2 C10,4 36,-4 44,-24Z"/></g>`;
+  const man = (x, y, s, f) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${f}"><circle cy="-34" r="24"/><path d="M-46 58c0-36 18-56 46-56s46 20 46 56z"/></g>`;
+  /* what opens each part: a picture, one line, one short line */
+  const OPEN = {
+    o1:() => ({ art:`<circle cx="220" cy="96" r="70" fill="#FFFDF8"/><path d="M0 172h320v48H0z" fill="#121110"/>${bird(150, 92, .62, "#121110")}${bird(74, 134, .34, "#121110")}`, h:`${first() ? first() + ", start" : "Start"} with the year.`, p:`What do you want ${year()} to give you?` }),
+    o2:on2 => ({ art:Array.from({ length:12 }, (_, i) => { const x = 22 + i % 4 * 71, y = 12 + Math.floor(i / 4) * 68, on = i === new Date((on2 || FK.starts_on) + "T12:00:00").getMonth(); return `<rect x="${x}" y="${y}" width="60" height="57" rx="13" fill="${on ? "#E2492A" : "#E6DDCF"}"/><text x="${x + 30}" y="${y + 35}" text-anchor="middle" font-size="17" font-weight="800" fill="${on ? "#121110" : "#9A8F80"}">${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i]}</text>`; }).join(""), h:`Now, only ${month()}.`, p:`28 days. One piece of the big thing.` }),
+    o3:() => ({ art:`<path d="M18 200h66v-34h66v-34h66V98h66V64h20" fill="none" stroke="#3a3a3a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 200h66v-34" fill="none" stroke="#E2492A" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><circle cx="110" cy="142" r="17" fill="#E2492A"/>${bird(258, 32, .26, "#FFFDF8")}`, h:"Now make it small.", p:"Something you can do on your worst day." }),
+    o4:() => ({ art:`<rect x="104" y="10" width="112" height="200" rx="56" fill="#5A2018"/><rect x="116" y="22" width="88" height="176" rx="44" fill="#F3D9CF"/>${man(160, 128, .72, "#3A1410")}<path d="M134 44c-8 9-12 20-12 32" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>`, h:"Now be honest.", p:"Only Genie and his team read this part." }),
+    o5:() => ({ art:`${man(68, 138, .95, "#121110")}${man(252, 138, .95, "#121110")}${man(160, 122, 1.25, "#E2492A")}<path d="M0 198h320" stroke="#121110" stroke-width="5" stroke-linecap="round"/>`, h:"You won't do it alone.", p:`Someone you respect. A coach. The ${month()} Flock.` }) };
   const q = s => `<q>${esc(s)}</q>`;
   /* our own words, used when the listener doesn't answer in time */
   const PLAIN = {
-    goal:() => ({ ask:`${first()}, picture ${lastDay()}. The thing you keep putting off is behind you. What did you finish?`, eg:"Get my first 5 orders", echo:A.avoiding }),
+    goal:() => ({ ask:`${first()}, that's for December. What piece of it will be done by ${lastDay()}?`, eg:"Get my first 5 orders", echo:A.year }),
     sharp:() => ({ ask:`Read it again. Could someone else check on ${lastDay()} if you did it?`, options:[], hint:"If not, add a number. How many, or how much?" }),
     daily:() => ({ ask:"What one small thing, done every day, would get you there?", options:[], echo:A.goal }),
     smaller:() => ({ ask:`You're ${A.sure} out of 10 sure. What smaller version would you do even on a bad day?`, options:[], echo:A.daily }),
@@ -36,7 +52,7 @@ const FkForm = (function(){
   const CARE = /\b(suicid\w*|kill(ing)? my ?self|end(ing)? (my life|it all)|tak(e|ing) my (own )?life|(don'?t|dont|do not|no longer) want to (live|be alive|be here|wake up)|want to die(?! empty)|wan(na|t) die|better off dead|not (be )?alive any ?more|hurt(ing)? my ?self|harm(ing)? my ?self|cut(ting)? my ?self|self[- ]?harm|(he|she|they|husband|wife|father|mother|uncle|boyfriend|girlfriend|partner) (beats?|hits?|abuses?|rapes?|raped|is beating|is hitting) me|being (abused|beaten|raped)|starv(e|ing) my ?self|mak(e|ing) my ?self (vomit|throw up)|purg(e|ing)|bing(e|ing) (and|eat))\b/i;
   const keep = () => { try{ localStorage.setItem(KEY, JSON.stringify({ A, cur, t:FK_TOKEN })); }catch(e){} };
   const forget = () => { try{ localStorage.removeItem(KEY); localStorage.removeItem("flk_form"); }catch(e){} };
-  const USES = { goal:["area", "avoiding"], sharp:["area", "avoiding", "said"], daily:["area", "avoiding", "goal"], smaller:["goal", "daily", "sure"], cost:["avoiding", "goal", "reason"], plan:["goal", "daily", "when", "stop"], summary:["goal", "daily", "when", "reason", "cost", "stop", "plan"] };
+  const USES = { goal:["area", "year", "avoiding"], sharp:["area", "year", "avoiding", "said"], daily:["area", "avoiding", "goal"], smaller:["goal", "daily", "sure"], cost:["avoiding", "goal", "reason"], plan:["goal", "daily", "when", "stop"], summary:["year", "goal", "daily", "when", "reason", "cost", "stop", "plan"] };
   const wait = {};
   async function listen(k){
     const a = { name:first() }; USES[k].forEach(x => { if(A[x]) a[x === "said" ? "goal" : x] = A[x]; });
@@ -52,7 +68,7 @@ const FkForm = (function(){
 
   function start(row){
     isNew = !row; const f = (row && row.form) || {};
-    A = row ? { name:row.name || "", ...f, avoiding:row.avoiding || "", goal:row.goal_raw || "", said:f.said || row.goal_raw || "", daily:row.daily || "", stop:row.threat || "", plan:row.if_then || "", person:row.person_name || "", shares:row.shares, sig:row.signature || "" } : {};
+    A = row ? { name:row.name || "", ...f, avoiding:row.avoiding || "", goal:row.goal_raw || "", said:f.said || row.goal_raw || "", daily:row.daily || "", stop:row.threat || "", plan:row.if_then || "", person:row.person_name || "", sig:row.signature || "" } : {};
     warned = ""; edit = false; cur = row && row.signature ? "card" : base()[0];
     try{ const d = JSON.parse(localStorage.getItem(KEY) || "null"); if(d && d.t === FK_TOKEN && !(row && row.signature)){ for(const k in d.A) if(d.A[k] !== "" && d.A[k] != null) A[k] = d.A[k]; if(base().includes(d.cur)) cur = d.cur; } }catch(e){}
     document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null);
@@ -63,8 +79,8 @@ const FkForm = (function(){
   const box = (v, ph, rows = 3) => `<textarea id="ff" rows="${rows}" maxlength="500" placeholder="${esc(ph || "")}" aria-label="Your answer">${esc(v)}</textarea>`;
   const echo = v => v ? `<div class="echo">${esc(v)}</div>` : "";
   function frame(body, label, o = {}){
-    const b = el("s-form"), all = base(), i = Math.max(0, all.indexOf(cur));
-    b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"><div class="pbar" role="progressbar" aria-label="How far you are" aria-valuenow="${i + 1}" aria-valuemin="1" aria-valuemax="${all.length}"><i style="width:${Math.round((i + 1) / all.length * 100)}%"></i></div></header><main>${body}<p class="nudge" id="fn" role="status"></p></main><footer>${i > 0 && !edit && cur !== "card" ? '<button class="bk" type="button">Back</button>' : ""}${label ? `<button class="nx" type="button">${label}</button>` : ""}</footer>`;
+    const b = el("s-form"), all = base(), i = Math.max(0, all.indexOf(cur)), pt = PART[cur], mine = all.filter(x => PART[x] === pt), lb = LABEL(); b.dataset.part = pt; delete b.dataset.open;
+    b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"><div class="pt5" role="progressbar" aria-label="${lb[pt]}" aria-valuenow="${i + 1}" aria-valuemin="1" aria-valuemax="${all.length}"><div>${lb.slice(1).map((_, n) => `<i><u style="width:${n + 1 < pt ? 100 : n + 1 > pt ? 0 : Math.round((mine.indexOf(cur) + 1) / mine.length * 100)}%"></u></i>`).join("")}</div><small>${lb[pt]}</small></div></header><main>${body}<p class="nudge" id="fn" role="status"></p></main><footer>${i > 0 && !edit && cur !== "card" ? '<button class="bk" type="button">Back</button>' : ""}${label ? `<button class="nx" type="button">${label}</button>` : ""}</footer>`;
     b.querySelector("main").scrollTop = 0; const h = b.querySelector("h1"); if(h && h.textContent.length > 68) h.classList.add("lg"); b.querySelector("footer").hidden = !b.querySelector("footer button");
     b.querySelector(".bk")?.addEventListener("click", () => { const a = base(); go(a[a.indexOf(cur) - 1]); });
     if(label) b.querySelector(".nx").onclick = o.next || (() => done());
@@ -79,13 +95,18 @@ const FkForm = (function(){
     if(own && v === "Something else"){ el("own").hidden = false; const n = b.querySelector("footer"); n.hidden = false; if(!n.querySelector(".nx")){ n.insertAdjacentHTML("beforeend", '<button class="nx" type="button">Next</button>'); n.querySelector(".nx").onclick = () => { const t = el("ff").value.trim(); if(!t) return say("Write it in a few words."); if(CARE.test(t)) return care(k); if(k === "stop" && t !== A.stop) A.plan = ""; A[k] = t; done(); }; } el("ff").focus(); return; }
     if(k === "stop" && v !== A.stop) A.plan = ""; A[k] = v; keep(); setTimeout(() => done(), 220); }); }
 
+  function opener(k){
+    const o = OPEN[k](), b = frame(`<svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${o.art}</svg><h1>${esc(o.h)}</h1><p class="hint">${esc(o.p)}</p>`, k === "o1" ? "Start" : "Continue"); b.dataset.open = "1"; b.querySelector("h1").classList.remove("lg");
+  }
   async function draw(){
     const me = ++run, k = cur, n = first();
+    if(OPEN[k]) return opener(k);
     if(k === "name"){ const b = frame(`<h1>First, what's your name?</h1><input id="ff" autocomplete="name" maxlength="80" placeholder="First and last name" value="${esc(A.name)}">`, "Next", { next:() => { const v = el("ff").value.trim(); if(v.length < 2) return say("Type your name first."); A.name = v; done(); } }); el("ff").onkeydown = e => { if(e.key === "Enter") b.querySelector(".nx").click(); }; return; }
-    if(k === "area"){ return taps(frame(`<h1>${esc(n)}, which part of your life needs these 28 days the most?</h1>${tiles(AREA.map(a => [a[0], a[2], a[1]]), A.area, true)}`), "area"); }
+    if(k === "area"){ return taps(frame(`<h1>${esc(n)}, which part of your life should change most by December?</h1>${tiles(AREA.map(a => [a[0], a[2], a[1]]), A.area, true)}`), "area"); }
+    if(k === "year"){ frame(`<h1>What do you want by December ${year()}?</h1><p class="hint">The big one.</p>${box(A.year, "e.g. " + (BIG[A.area] || BIG.life))}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Write the big one, even if it scares you."); A.year = v; if(CARE.test(v)) return care("year"); done(); } }); return; }
     if(k === "avoiding"){
-      const w = A.area && A.area !== "life" ? ` when it comes to your ${esc(A.area)}` : "", ch = OFF[A.area] || [];
-      const b = frame(`<h1>What have you been putting off${w}?</h1><p class="hint">Be honest. Only you, Genie and his team will see this.</p>${ch.length ? `<div class="ch">${ch.map(c => `<button type="button">${esc(c)}</button>`).join("")}</div>` : ""}${box(A.avoiding, "Or say it in your own words")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Pick one, or write it in a few words."); A.avoiding = v; if(CARE.test(v)) return care(); done(); } });
+      const ch = OFF[A.area] || [];
+      const b = frame(`<h1>What part of that have you been putting off?</h1>${echo(A.year)}${ch.length ? `<div class="ch">${ch.map(c => `<button type="button">${esc(c)}</button>`).join("")}</div>` : ""}${box(A.avoiding, "Or say it in your own words")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Pick one, or write it in a few words."); A.avoiding = v; if(CARE.test(v)) return care(); done(); } });
       b.querySelectorAll(".ch button").forEach(c => c.onclick = () => { el("ff").value = c.textContent; el("fn").textContent = ""; }); return; }
     if(k === "when") return taps(frame(`<h1>When in the day will you do it?</h1>${echo(A.daily)}${tiles(WHEN, A.when, true)}`), "when");
     if(k === "sure"){
@@ -95,9 +116,17 @@ const FkForm = (function(){
     if(k === "tried") return taps(frame(`<h1>Have you tried this before?</h1>${echo(A.goal)}${tiles(TRIED, A.tried)}`), "tried");
     if(k === "reason" || k === "stop"){ const list = k === "reason" ? WHY : STOP, v = A[k] && !list.some(x => x[0] === A[k]) ? "Something else" : A[k];
       return taps(frame(`<h1>${k === "reason" ? `Why does it have to be now${n ? ", " + esc(n) : ""}?` : /^Yes/.test(A.tried || "") ? "What made you stop?" : "What could stop you this time?"}</h1>${k === "stop" ? '<p class="hint">Pick the biggest one.</p>' : echo(A.goal)}${tiles(list.map(x => [x[0], x[1]]), v)}<div id="own" hidden>${box(v === "Something else" ? A[k] : "", "Say it in a few words", 2)}</div>`, "", { focus:false }), k, true); }
-    if(k === "person"){
-      frame(`<h1>Who would you hate to disappoint?</h1><p class="hint">Pick someone you respect. They'll get a private link that shows if you showed up each day.</p><input id="fp" maxlength="60" placeholder="Their name" aria-label="Their name" value="${esc(A.person)}"><input id="fph" type="tel" inputmode="tel" maxlength="20" placeholder="WhatsApp number (optional)" aria-label="Their WhatsApp number" value="${esc(A.personPhone)}">`, edit ? "Save" : "Next", { next:() => { const p = el("fp").value.trim(), h = el("fph").value.trim(), d = h.replace(/\D/g, ""); if(!p) return say("Write one name. This is the person that keeps most people going."); if(d && d.length < 9) return say("That number looks too short."); A.person = p; A.personPhone = h; done(); } }); return; }
-    if(k === "share"){ listen("summary"); const b = frame(`<h1>Should other members see you do it?</h1><p class="hint">They'd see your goal and your daily proof, and they can cheer you on. You can still hide any single day.</p>${tiles([["yes", "eye", "Yes, let them see"], ["no", "lock", "Only my coach"]], A.shares === true ? "yes" : A.shares === false ? "no" : "")}`); b.querySelectorAll(".tl button").forEach(x => x.onclick = () => { b.querySelectorAll(".tl button").forEach(y => y.setAttribute("aria-pressed", y === x)); A.shares = x.dataset.v === "yes"; keep(); setTimeout(() => done(), 220); }); return; }
+    if(k === "person"){ listen("summary");
+      frame(`<h1>Who would you hate to disappoint?</h1><p class="hint">Someone you look up to. If we accept you, we'll ask them to say yes. Then they hear from us when you miss a day.</p>
+        <label class="fl">Their name<span class="tn"><select id="ft" aria-label="Title"><option value="">Title</option>${TITLES.map(t => `<option${A.title === t ? " selected" : ""}>${t}</option>`).join("")}</select><input id="fp" maxlength="60" placeholder="e.g. Tolu Adeyemi" aria-label="Their name" value="${esc(A.pname)}"></span></label>
+        <label class="fl">Their WhatsApp number<input id="fph" type="tel" inputmode="tel" maxlength="20" placeholder="0801 234 5678" value="${esc(A.personPhone)}"></label>
+        <label class="fl">Their email<input id="fem" type="email" inputmode="email" autocapitalize="off" autocomplete="off" maxlength="120" placeholder="name@gmail.com" value="${esc(A.personEmail)}"></label>`, edit ? "Save" : "Next", { next:() => {
+        const p = el("fp").value.trim(), h = el("fph").value.trim(), d = h.replace(/\D/g, ""), m = el("fem").value.trim().toLowerCase(), t = el("ft").value, me = S._row || {};
+        A.title = t; A.pname = p; A.personPhone = h; A.personEmail = m; keep();
+        if(!t) return say("Choose their title. What do you call them?"); if(p.length < 2) return say("Write their name.");
+        if(d.length < 9 || d.length > 15) return say("Check their WhatsApp number."); if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) return say("Check their email address.");
+        if(m === String(me.email || "").toLowerCase() || (me.phone && d.slice(-9) === String(me.phone).replace(/\D/g, "").slice(-9))) return say("Use someone else's number and email, not yours.");
+        A.person = `${t} ${p}`; done(); } }); return; }
     if(k === "card") return card(me);
     /* the steps that listen first */
     const t = setTimeout(() => { if(me === run) frame(`<div class="lis"><i></i><i></i><i></i><p>${k === "goal" || k === "sharp" ? "Reading what you wrote" : "Thinking about what you said"}</p></div>`); }, 120);
@@ -123,16 +152,16 @@ const FkForm = (function(){
   }
   const heardEcho = (k, r) => r.echo ? echo(r.echo) : "";
   function care(k){
-    cur = k || "avoiding"; ["avoiding", "said", "goal", "cost"].forEach(x => { if(CARE.test(A[x] || "")) A[x] = ""; }); edit = false; keep(); frame(`<h1>${esc(first())}, what you wrote matters more than any goal.</h1><p class="hint">Please talk to someone you trust today, and don't carry it alone. If you feel you could hurt yourself, or someone is hurting you, call 112 or go to the nearest hospital now. Genie would want to hear from you too.</p>`, "Go back", { next:() => draw() }); }
+    cur = k || "avoiding"; ["year", "avoiding", "said", "goal", "cost"].forEach(x => { if(CARE.test(A[x] || "")) A[x] = ""; }); edit = false; keep(); frame(`<h1>${esc(first())}, what you wrote matters more than any goal.</h1><p class="hint">Please talk to someone you trust today, and don't carry it alone. If you feel you could hurt yourself, or someone is hurting you, call 112 or go to the nearest hospital now. Genie would want to hear from you too.</p>`, "Go back", { next:() => draw() }); }
 
   /* the Goal Card, also used on the profile page */
   function goalCard(d, ed){
     const r = (k, i, t, v) => v ? `<${ed ? `button type="button" data-ed="${k}"` : "div"} class="r"><i>${svg(I[i], 24)}</i><span><small>${t}</small>${esc(v)}</span></${ed ? "button" : "div"}>` : "";
-    return `<section class="gcard"><div class="gt"><img src="/flockr.svg" alt="" width="26" height="26"><span>Done by ${lastDay()}</span></div><${ed ? 'button type="button" data-ed="goal"' : "div"} class="big">${esc(d.goal)}</${ed ? "button" : "div"}>${r("daily", "check", (WHEN.find(w => w[0] === d.when) || [])[2] || "Every day", d.daily)}${r("reason", "flag", "Why now", d.reason)}${r("cost", "clock", "What it costs me if I don't", d.cost)}${r("stop", "light", d.stop ? `When this shows up: ${esc(lowI(d.stop))}` : "When it gets hard", d.plan)}${r("person", "eye", "Watching me", d.person ? `${d.person}, my coach${d.shares ? " and the community" : ""}` : "")}</section>`; }
-  const fromRow = x => ({ goal:x.goal_raw, daily:x.daily, stop:x.threat, plan:x.if_then, person:x.person_name, shares:x.shares, ...(x.form ? { when:x.form.when, reason:x.form.reason, cost:x.form.cost } : { reason:x.why }) });
+    return `<section class="gcard"><div class="gt"><img src="/flockr.svg" alt="" width="26" height="26"><span>Done by ${lastDay()}</span></div><${ed ? 'button type="button" data-ed="goal"' : "div"} class="big">${esc(d.goal)}</${ed ? "button" : "div"}>${r("year", "up", `For my ${year()}`, d.year)}${r("daily", "check", (WHEN.find(w => w[0] === d.when) || [])[2] || "Every day", d.daily)}${r("reason", "flag", "Why now", d.reason)}${r("cost", "clock", "What it costs me if I don't", d.cost)}${r("stop", "light", d.stop ? `When this shows up: ${esc(lowI(d.stop))}` : "When it gets hard", d.plan)}${r("person", "eye", "Watching me", d.person ? `${d.person}, my coach and the ${month()} Flock` : "")}</section>`; }
+  const fromRow = x => ({ goal:x.goal_raw, daily:x.daily, stop:x.threat, plan:x.if_then, person:x.person_name, ...(x.form ? { year:x.form.year, when:x.form.when, reason:x.form.reason, cost:x.form.cost } : { reason:x.why }) });
   function card(me){
-    const b = frame(`<h1>${esc(first())}, this is what you're going to do.</h1><p class="sum" id="fsum" hidden></p>${goalCard(A, true)}<p class="hint c">Tap anything to change it.</p><label class="two sig">If it's true, sign your name<input id="fs" autocomplete="off" maxlength="80" placeholder="${esc(A.name || "Your name")}" value="${esc(A.sig)}"></label>`, "Sign it", { next:() => {
-      A.sig = el("fs").value.trim(); const miss = ["area", "avoiding", "goal", "daily", "when", "reason", "cost", "stop", "plan", "person"].find(x => !A[x]) || (A.shares == null ? "share" : ""); if(miss){ edit = true; go(miss); return say("This one is still empty."); }
+    const b = frame(`<h1>${esc(first())}, this is what you're going to do.</h1><p class="sum" id="fsum" hidden></p>${goalCard(A, true)}<p class="hint c">Tap anything to change it.</p><p class="seen">${svg(I.eye, 20)}<span>Members will see your name, photo, goal and daily proof. Your number, your email and the honest part stay hidden.</span></p><label class="two sig">If it's true, sign your name<input id="fs" autocomplete="off" maxlength="80" placeholder="${esc(A.name || "Your name")}" value="${esc(A.sig)}"></label>`, "Sign it", { next:() => {
+      A.sig = el("fs").value.trim(); const miss = ["area", "year", "avoiding", "goal", "daily", "when", "reason", "cost", "stop", "plan", "person"].find(x => !A[x]) || (A.personEmail && A.personPhone && A.title ? "" : "person"); if(miss){ edit = true; go(miss); return say("This one is still empty."); }
       if(!A.sig) return say("Type your name to sign it."); sign(); } });
     b.querySelectorAll("[data-ed]").forEach(x => x.onclick = () => { A.sig = el("fs").value.trim(); edit = true; go(x.dataset.ed); });
     listen("summary").then(r => { const s = el("fsum"); if(me === run && s && r && r.say){ A.summary = r.say; s.textContent = r.say; s.hidden = false; } });
@@ -140,18 +169,10 @@ const FkForm = (function(){
   async function sign(){
     const b = el("s-form").querySelector(".nx"); b.disabled = true; b.textContent = "Saving...";
     if(isNew){ S.ans = payload(); S.user = { name:A.name, answers:{ goal:A.goal }, duration:28, energyLog:{}, genieMessages:[] }; S.uploads = Array(28).fill(null); S.day = 1; saveState(); goTo("pay"); return; }
-    const r = await save(); if(!r || !r.ok){ b.disabled = false; b.textContent = "Sign it"; return say("That didn't save. Check your data and try again."); }
-    const was = S._row && S._row.signature; forget(); tell(r.invite, () => fkEnter(was ? "" : "photo"), was);
+    const r = await save(); if(!r || !r.ok){ b.disabled = false; b.textContent = "Sign it"; if(r && (r.error === "self" || r.error === "person")){ edit = true; go("person"); return say(r.error === "self" ? "Use someone else's number and email, not yours." : "Check their name, number and email."); } return say("That didn't save. Check your data and try again."); }
+    forget(); fkEnter();
   }
-  const payload = () => ({ name:A.name, goal:A.goal, daily:A.daily, why:[A.reason, A.cost].filter(Boolean).join(". "), avoiding:A.avoiding, threat:A.stop, ifThen:A.plan, person:A.person, personPhone:String(A.personPhone || "").replace(/\D/g, "").replace(/^0/, "234"), shares:A.shares, sig:A.sig, tz:Intl.DateTimeFormat().resolvedOptions().timeZone, form:{ area:A.area, said:A.said, when:A.when, sure:A.sure, reason:A.reason, cost:A.cost, tried:A.tried, summary:A.summary } });
+  const payload = () => ({ name:A.name, goal:A.goal, daily:A.daily, why:[A.reason, A.cost].filter(Boolean).join(". "), avoiding:A.avoiding, threat:A.stop, ifThen:A.plan, person:A.person, personPhone:String(A.personPhone || "").replace(/\D/g, "").replace(/^0/, "234"), personEmail:A.personEmail, sig:A.sig, tz:Intl.DateTimeFormat().resolvedOptions().timeZone, form:{ year:A.year, title:A.title, pname:A.pname, personPhone:A.personPhone, personEmail:A.personEmail, area:A.area, said:A.said, when:A.when, sure:A.sure, reason:A.reason, cost:A.cost, tried:A.tried, summary:A.summary } });
   const save = () => fkRpc("fk_setup", { p_token:FK_TOKEN, p:payload() }).catch(() => null);
-  /* after signing: hand the plan to the person they named */
-  function tell(token, then, skip){
-    if(skip || !token || !A.person) return then();
-    const who = A.person.split(",").pop().trim() || A.person, b = el("s-form");
-    b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"></header><main class="mid"><div class="art">${svg(I.people, 44)}</div><h1>Now tell ${esc(who)}.</h1><p class="hint">We'll open WhatsApp with the message ready. All you do is press send.</p></main><footer class="col"><button class="nx" type="button">Send it on WhatsApp</button><button class="bk" type="button">I'll do it later</button></footer>`;
-    b.querySelector(".nx").onclick = () => { window.open(`https://wa.me/${String(A.personPhone).replace(/\D/g, "").replace(/^0/, "234")}?text=${encodeURIComponent(_witnessShareText(token))}`, "_blank"); then(); };
-    b.querySelector(".bk").onclick = then;
-  }
-  return { start, save, tell, forget, goalCard, fromRow, data:() => A };
+  return { start, save, forget, month, art:(k, d) => OPEN[k](d).art, say, goalCard, fromRow, data:() => A };
 })();

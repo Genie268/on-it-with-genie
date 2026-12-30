@@ -1,6 +1,7 @@
 /* Flockr's background jobs and witness pages, on Flockr's own tables (fk_*).
    ?do=remind  (cron)  phone reminders morning / afternoon / evening, finished rounds, one nudge after 4 quiet days
    ?do=misses  (cron)  tells accepted witnesses when a day was missed
+   ?do=review          tells a member what a coach decided; once accepted, invites the person they respect
    ?do=invite          emails a witness invite once
    ?do=view            what a witness sees
    ?do=msg             tells Genie's phone a member sent a message (database trigger)
@@ -39,7 +40,7 @@ async function running() {
   const { data } = await sb.from("public_settings").select("value").eq("key", "flockr_app").maybeSingle();
   return data?.value?.open === true && Date.now() >= Date.parse(data.value.starts_on + "T00:00:00+01:00");
 }
-const people = async () => (await sb.from("fk_challengers").select("*").eq("status", "active").eq("removed", false).not("goal_raw", "is", null).lte("start_date", new Date().toISOString())).data ?? [];
+const people = async () => (await sb.from("fk_challengers").select("*").eq("status", "active").eq("removed", false).or("review.eq.approved,owner.eq.true").not("goal_raw", "is", null).lte("start_date", new Date().toISOString())).data ?? [];
 /* calendar days, in the person's own time zone */
 const local = (tz: string | null, d = new Date()) => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "Africa/Lagos" }).format(d); } catch { return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(d); } };
 const hour = (tz: string | null) => { try { return +new Intl.DateTimeFormat("en-GB", { timeZone: tz || "Africa/Lagos", hour: "2-digit", hourCycle: "h23" }).format(new Date()); } catch { return new Date().getUTCHours() + 1; } };
@@ -95,11 +96,28 @@ async function misses() {
 async function invite(p: P) {
   const { data: w } = await sb.from("fk_witnesses").select("*").eq("id", p.witness_id).maybeSingle();
   if (!w?.witness_email || w.status !== "pending") return { ok: false };
+  const { data: c } = await sb.from("fk_challengers").select("name,review").eq("id", w.challenger_id).single(), n = first(c?.name, "Someone");
+  if (c?.review !== "approved") return { ok: false };
   const { data: was } = await sb.from("fk_analytics_events").select("id").eq("event_type", "witness_invited").eq("event_data->>witness_id", w.id).limit(1);
   if (was?.length) return { ok: true };
   await sb.from("fk_analytics_events").insert({ event_type: "witness_invited", event_data: { witness_id: w.id } });
-  const { data: c } = await sb.from("fk_challengers").select("name").eq("id", w.challenger_id).single(), n = first(c?.name, "Someone");
-  return { ok: await email(w.witness_email, `${n} asked you to be their witness`, `${esc(n)} wants you to watch them keep their word.`, "They picked one goal for 28 days. You'll see whether they showed up each day. You'll only hear from us when they miss.", "Yes, I'll be their witness", `${LINK}?witness=${w.invite_token}`) };
+  return { ok: await email(w.witness_email, `${n} chose you`, `${esc(n)} chose you as someone they respect.`, `${esc(w.witness_name)}, ${esc(n)} is giving 28 days to finish one goal, and wants you to know whether they showed up. Say yes and you'll only hear from us when they miss a day. If you'd rather not, ignore this email and we won't write again.`, "Yes, I'll watch", `${LINK}?witness=${w.invite_token}`) };
+}
+const monthOf = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+async function review(p: P) {
+  const [{ data: c }, { data: s }, { data: nx }] = await Promise.all([sb.from("fk_challengers").select("*").eq("id", p.id).maybeSingle(), sb.from("public_settings").select("value").eq("key", "flockr_app").single(), sb.rpc("fk_next_month")]);
+  if (!c?.review || c.review === "waiting") return { ok: false };
+  const n = first(c.name), on = String(s!.value.starts_on), next = monthOf(String(nx)), note = esc(c.review_note ?? ""), begun = Date.now() >= Date.parse(on + "T00:00:00+01:00");
+  const m = ({
+    approved: [`${n}, you're in`, `You're in the ${monthOf(on)} Flock.`, begun ? "It has already started, so open Flockr and begin today." : `We all start on 1 ${monthOf(on)}. Open Flockr to add your photo and meet the others.`, "Open Flockr"],
+    changes: [`${n}, one thing to fix`, "Your coach read your form.", `${note}<br><br>Change it and send it again.`, "Open my form"],
+    next: [`${n}, see you in ${next}`, `You're on the list for the ${next} Flock.`, `${note ? note + "<br><br>" : ""}We'll write to you before it starts.`, "Open Flockr"],
+    declined: ["About your Flockr form", "Not this time.", note || "Thank you for taking the time to fill it. We can't take you this time.", "Open Flockr"],
+  } as Record<string, string[]>)[c.review];
+  const mailed = await email(c.email, m[0], m[1], m[2], m[3], `${LINK}?me=${c.token}`);
+  await push({ id: c.id }, { title: m[0], body: m[1] });
+  if (c.review === "approved") { const { data: w } = await sb.from("fk_witnesses").select("id").eq("challenger_id", c.id).eq("status", "pending").not("witness_email", "is", null).order("invited_at", { ascending: false }).limit(1); if (w?.[0]) await invite({ witness_id: w[0].id }); }
+  return { ok: true, mailed };
 }
 async function view(p: P) {
   const { data: w } = await sb.from("fk_witnesses").select("*").eq("invite_token", String(p.token ?? "").trim()).maybeSingle();
@@ -126,6 +144,7 @@ Deno.serve(async (req) => {
     if (!p.secret || (p.secret !== s?.value && p.secret !== KEY)) return json({ ok: false, error: "no" }, 401);
     if (what === "remind") return json(await remind(p));
     if (what === "misses") return json(await misses());
+    if (what === "review") return json(await review(p));
     if (what === "msg") return json({ ok: true, sent: await push({ admin: true }, { title: `Flockr: ${p.challenger_name}`, body: p.voice && !p.message ? "Sent a voice note" : String(p.message ?? "").slice(0, 120), url: "/flockr/admin" }) });
     return json({ ok: false, error: "unknown" }, 400);
   } catch (e) { console.error(e); return json({ ok: false, error: "server" }, 500); }

@@ -107,7 +107,7 @@ const strip = (days, day) => `<div class="st28">${Array.from({ length:28 }, (_, 
 async function person(id){
   if(id === S.user?.supabaseId){ shut(); return fkTab("me"); }
   const b = sheet(wait, "Member"); let r, f; try{ [r, f] = await Promise.all([fkRpc("fk_member", { p_id:id }), fkRpc("fk_feed", { p_member:id })]); }catch(e){} if(!r || !r.ok){ b.innerHTML = '<div class="none"><p>This profile is no longer here.</p></div>'; return; }
-  b.innerHTML = `<div class="ph">${face(r.who, 72)}<div><h2>${ce(r.who.name)}</h2><p>${r.who.host ? "Host of Flockr" : r.day > 0 ? `Day ${Math.min(28, r.day)} of 28` : "Starts soon"}</p></div></div>${r.goal ? `<div class="echo"><small>28-day goal</small>${ce(r.goal)}</div>` : ""}${r.days ? strip(r.days, r.day) + `<p class="mut">${r.days.length} ${r.days.length === 1 ? "day" : "days"} shown up</p>` : '<p class="mut">Keeps their progress private.</p>'}<div id="mfeed"></div>`;
+  b.innerHTML = `<div class="ph">${face(r.who, 72)}<div><h2>${ce(r.who.name)}</h2><p>${r.who.host ? "Host of Flockr" : r.day > 0 ? `Day ${Math.min(28, r.day)} of 28` : "Starts soon"}</p></div></div>${r.goal ? `<div class="echo"><small>28-day goal</small>${ce(r.goal)}</div>` : ""}${r.days ? strip(r.days, r.day) + `<p class="mut">${r.days.length} ${r.days.length === 1 ? "day" : "days"} shown up</p>` : '<p class="mut">Keeps their progress private.</p>'}${r.phone ? `<a class="pb red wide wa" href="https://wa.me/${ce(String(r.phone).replace(/\D/g, "").replace(/^0/, "234"))}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ""}<div id="mfeed"></div>`;
   if(f.posts.length) feed(el("mfeed"), f.posts);
 }
 
@@ -133,19 +133,20 @@ async function meLoad(){
   el("s-me").innerHTML = `<div class="wrap pt"><div class="ph"><label class="pe">${face({ name:u.name, photo:u.photo }, 84)}<i>${ci("img", 16)}</i><input type="file" accept="image/*" hidden id="me-f"></label><div><h1 class="pg">${ce(u.name)}</h1><p>${fkEarly() ? "Starts " + fkStart() : `Day ${S.day} of ${getDur()}`}</p></div><button class="ib" id="me-s" aria-label="Settings">${ci("gear", 24)}</button></div>
     <div class="sts"><div><b>${up}</b>days shown up</div><div><b>${sk}</b>in a row</div><div><b>${Math.max(0, getDur() - S.day + 1)}</b>days left</div></div>
     ${FkForm.goalCard({ ...FkForm.fromRow(row), goal:row.goal_raw || u.answers.goal })}${can ? '<button class="pb wide" id="me-e">Change my goal</button><p class="mut c">You can change it in the first 3 days.</p>' : ""}
-    <h2 class="hh">Your 3 people</h2>${pr(1, w0?.witness_name || row.person_name || "Someone you respect", w0 ? (w0.status === "accepted" ? "They're watching" : "Waiting for them to say yes") : "Not told yet", w0?.status === "accepted" ? "See" : w0 ? "Remind" : "Tell them")}${pr(2, "Your coach", "Genie and his team", "Message")}${pr(3, "The community", row.shares ? "They see your goal and proof" : "Your proof is private", "Change")}
-    <h2 class="hh">Your posts</h2><div id="me-p">${wait}</div></div>`;
+    <h2 class="hh">Your 3 people</h2>${pr(1, w0?.witness_name || row.person_name || "Someone you respect", w0 ? (w0.status === "accepted" ? "They're watching" : "Waiting for them to say yes") : "Not told yet", w0?.status === "accepted" ? "See" : w0 ? "Remind" : "Tell them")}${pr(2, "Your coach", "Genie and his team", "Message")}${pr(3, `The ${fkMonth()} Flock`, row.contact_on ? "They can see your WhatsApp number" : "They can't see your number", "Change")}
+    <h2 class="hh">Your posts</h2><div id="me-p">${wait}</div>${row.owner ? '<button class="pb wide" id="me-r">Start the form again (only you see this)</button>' : ""}</div>`;
+  el("me-r")?.addEventListener("click", fkRestart);
   el("me-s").onclick = openProfile; el("me-e")?.addEventListener("click", () => FkForm.start(S._row));
   el("me-f").onchange = async e => { await handleProfilePhoto(e.target); meLoad(); };
   el("s-me").querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const i = b.dataset.p; if(i === "1") return w0 && w0.status === "pending" ? _witnessShareStep(w0) : openWitnesses(); if(i === "2"){ fkTab("dash"); if(!_chatOpen) toggleFloatingChat(); return; }
-    const s = sheet(`<p class="mut">Should other members see your goal and your daily proof? You can still choose for any single day.</p><div class="yn"><button data-v="1" aria-pressed="${row.shares === true}">Yes, let them see</button><button data-v="0" aria-pressed="${row.shares !== true}">Keep it private</button></div>`, "The community"); s.querySelectorAll("[data-v]").forEach(x => x.onclick = async () => { const on = x.dataset.v === "1"; try{ await fkRpc("fk_shares", { p_on:on }); S._row = { ...row, shares:on }; shut(); showToast("Saved", "success"); meLoad(); }catch(z){ showToast("That didn't save", "error"); } }); });
+    const s = sheet(`<p class="mut">Members see your name, photo, goal and daily proof. Should they also see your WhatsApp number?</p><div class="yn"><button data-v="1" aria-pressed="${!!row.contact_on}">Show my number</button><button data-v="0" aria-pressed="${!row.contact_on}">Hide my number</button></div>`, "Your contact"); s.querySelectorAll("[data-v]").forEach(x => x.onclick = async () => { const on = x.dataset.v === "1"; try{ await fkRpc("fk_contact", { p_on:on }); S._row = { ...row, contact_on:on }; shut(); showToast("Saved", "success"); meLoad(); }catch(z){ showToast("That didn't save", "error"); } }); });
   try{ const r = await fkRpc("fk_feed", { p_member:u.supabaseId }); if(el("me-p")){ if(r.posts.length){ CF.posts = CF.posts.concat(r.posts.filter(p => !CF.posts.some(q => q.id === p.id))); feed(el("me-p"), r.posts); } else el("me-p").innerHTML = '<p class="mut">You haven\'t posted yet.</p>'; } }catch(e){}
 }
 
 /* ── sharing a day's proof ── */
 const _fkOpenMod = window.openMod;
 window.openMod = function(){
-  _fkOpenMod(); const b = el("mod-sub"); if(!b || el("mod-share")) return; const on = !!S._row?.shares;
+  _fkOpenMod(); const b = el("mod-sub"); if(!b || el("mod-share")) return; const on = true;
   b.insertAdjacentHTML("beforebegin", `<label class="shr"><span><b>Show this in the community</b><small>${on ? "Turn it off to keep today private" : "Off: only your coach sees it"}</small></span><input type="checkbox" id="mod-share" ${on ? "checked" : ""}></label>`);
 };
 const _fkSyncUp = window.syncUploadToSupabase;
