@@ -55,7 +55,7 @@ async function fkEnter(next){
   if(!r.ok){ fkSetToken(""); try{ localStorage.removeItem("flk_state"); }catch(e){} _activateScreen("land"); return; }
   if(r.locked) return fkWait(r);
   S._row = r.row;
-  if(!r.row.goal_raw){ S.stepIdx = 0; S.ans = { name:(r.row.name || "").split(" ")[0] }; S.inFU = false; goTo("ob"); renderOB(); return; }
+  if(!r.row.signature) return FkForm.start(r.row);
   S._next = next || "";
   await _restoreSession(r.row);
 }
@@ -75,7 +75,7 @@ async function verifyResumeAllowed(){
   let r; try{ r = await fkRpc("fk_open", { p_token:FK_TOKEN }); }catch(e){ return _cachedPaidOk(); }
   if(!r.ok) return false;
   if(r.locked){ setTimeout(() => fkWait(r), 0); return new Promise(() => { _dashGateInFlight = false; _hideDashVerifying(); }); }
-  S.user.duration = r.row.duration; S.user.startDate = r.row.start_date; S.user.paymentStatus = r.row.payment_status; S.user.supabaseId = r.row.id;
+  S._row = r.row; S.user.duration = r.row.duration; S.user.startDate = r.row.start_date; S.user.paymentStatus = r.row.payment_status; S.user.supabaseId = r.row.id;
   if(r.row.status === "completed") S.user.status = "completed";
   saveState(); return true;
 }
@@ -100,15 +100,7 @@ const _fkClear = window.clearState;
 window.clearState = function(){ fkSetToken(""); _fkClear(); };
 
 /* ── joining ── */
-const _fkStartOB = window.startOB;
-window.startOB = function(){ if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; _fkStartOB(); };
-async function finishOB(){
-  S.ans.duration = 28;
-  S.user = { name:S.ans.name, answers:{ ...S.ans }, sig:null, startDate:null, duration:28, energyLog:{}, genieMessages:[] };
-  S.uploads = Array(28).fill(null); S.day = 1; S.lilDone = false;
-  if(S._row){ goTo("commit"); _prepareCommitScreen(); return; }   // already has a place (ticket or code): no payment
-  saveState(); goTo("pay");
-}
+window.startOB = function(){ if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
 function initPayment(){
   el("pay-tier-name").textContent = "Flockr"; el("pay-tier-desc").textContent = "28 days · 1 goal"; el("pay-price").textContent = fkNaira(FK.price);
   el("pay-btn").disabled = false; el("pay-btn").textContent = `Pay ${fkNaira(FK.price)} and join`; el("pay-status").textContent = ""; el("access-code-msg").style.display = "none";
@@ -129,8 +121,8 @@ async function initiatePayment(){
   el("pay-btn").disabled = true; el("pay-btn").textContent = "One moment..."; el("pay-status").textContent = "";
   const inside = async url => {
     fkSetToken(new URL(url).searchParams.get("me"));
-    await fkRpc("fk_setup", { p_token:FK_TOKEN, p:{ ...S.ans, sig:S.ans.name, tz:Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => {});
-    S._joined = true; goTo("commit"); _prepareCommitScreen();
+    const r = await fkRpc("fk_setup", { p_token:FK_TOKEN, p:{ ...S.ans, personPhone:String(S.ans.personPhone || "").replace(/\D/g, "").replace(/^0/, "234"), sig:S.ans.sig || S.ans.name, tz:Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => null);
+    FkForm.forget(); document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); el("s-form").classList.add("active"); FkForm.tell(r && r.invite, () => fkEnter("photo"));
   };
   const confirm = async ref => { el("pay-btn").disabled = true; el("pay-btn").textContent = "Confirming your payment...";
     for(let i = 0; i < 6; i++){ const c = await post({ action:"confirm", reference:ref }); if(c.ok) return inside(c.url); if(c.error !== "unpaid" && c.error !== "network") break; await new Promise(r => setTimeout(r, 3000)); }
@@ -145,17 +137,6 @@ async function initiatePayment(){
       { onSuccess:() => confirm(r.pay.reference), onCancel:() => stop("Payment cancelled"), onError:() => stop("Payment couldn't open. Check your data and try again.") });
   }catch(e){ stop(e.code === "no_order" ? FK_ERR.closed : why(e.code)); }
 }
-const _fkCommit = window.doCommit;
-window.doCommit = async function(){
-  if(S._newRoundDays) return _fkCommit();
-  const sig = el("sig").value.trim(); if(!sig) return;
-  el("commit-btn").disabled = true;
-  if(!S._joined){
-    let r; try{ r = await fkRpc("fk_setup", { p_token:FK_TOKEN, p:{ ...S.ans, sig, tz:Intl.DateTimeFormat().resolvedOptions().timeZone } }); }catch(e){}
-    if(!r || !r.ok){ el("commit-btn").disabled = false; return showToast("That didn't save. Try again.", "error"); }
-  }
-  fkEnter("photo");
-};
 /* first time in, show the photo step before the dashboard */
 const _fkGoTo = window.goTo;
 window.goTo = function(s){ if(s === "dash" && S._next){ s = S._next; S._next = ""; } _fkGoTo(s); };
@@ -192,6 +173,15 @@ async function fkSwitch(k, box){
   box.disabled = true;
   try{ await adminFetch("set_access", { [k]:box.checked }); FK[k] = box.checked; showToast("Saved", "success"); }catch(e){ box.checked = !box.checked; showToast("That didn't save", "error"); }
   box.disabled = false;
+}
+
+/* No AI on Flockr. Anything in the shared files that used to ask Lil gets nothing back and uses its plain words instead. */
+async function lil(){ return null; }
+FB.ack = (note, d) => `Day ${d} is in. That's what counts.`;
+FB.proof = n => `${(n || "").split(" ")[0]}, you showed up and you have the proof.`;
+function _witnessShareText(token, mode){
+  const l = _witnessLink(token), g = S._row?.goal_raw || (typeof FkForm !== "undefined" && FkForm.data().goal) || "";
+  return mode === "progress" ? `Here's how I'm doing on my 28 days: ${l}` : `I'm giving myself 28 days to finish this: ${g}\n\nI want you to be the person who sees if I show up. There's nothing to do on your side. Tap here to say yes: ${l}`;
 }
 
 /* No automatic "From Genie" / Lil box on the Flockr dashboard: Genie asked for it out. */

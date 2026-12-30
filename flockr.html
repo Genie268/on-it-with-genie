@@ -45,7 +45,7 @@ html[data-route="admin"] #oi-splash,html[data-route="witness"] #oi-splash{displa
 .oi-intake.closed a{color:#E2492A;text-decoration:underline}
 #s-land .kl-cta:disabled{opacity:.55;cursor:not-allowed}
 </style>
-<link rel="stylesheet" href="/flk/styles.css?v=6">
+<link rel="stylesheet" href="/flk/styles.css?v=7"><link rel="stylesheet" href="/flk/flockr.css?v=7">
 </head>
 <body>
 <script>
@@ -410,6 +410,7 @@ if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.te
   <!-- Tab bar -->
   <div class="admin-tabs" id="admin-tab-bar">
     <button id="tab-overview" class="admin-tab active" onclick="adminTab('overview')">Overview</button>
+    <button id="tab-community" class="admin-tab" onclick="adminTab('community')">Community</button>
     <button id="tab-messages" class="admin-tab" onclick="adminTab('messages')">Messages</button>
     <button id="tab-challengers" class="admin-tab" onclick="adminTab('challengers')">Challengers</button>
     <button id="tab-flagged" class="admin-tab" onclick="adminTab('flagged')">Attention</button>
@@ -610,22 +611,25 @@ if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.te
 
 <!-- JS Modules: config loads first, ui loads last. ?v= forces browsers to
      re-download after a deploy instead of serving the cached old build. -->
-<script src="/flk/js/config.js?v=6"></script>
-<script src="/flk/js/theme.js?v=6"></script>
-<script src="/flk/js/lil.js?v=6"></script>
-<script src="/flk/js/human.js?v=6"></script>
-<script src="/flk/js/auth.js?v=6"></script>
-<script src="/flk/js/onboarding.js?v=6"></script>
-<script src="/flk/js/goals.js?v=6"></script>
-<script src="/flk/js/witnesses.js?v=6"></script>
-<script src="/flk/js/miss.js?v=6"></script>
-<script src="/flk/js/completion.js?v=6"></script>
-<script src="/flk/js/miss-preview.js?v=6"></script>
-<script src="/flk/js/dashboard.js?v=6"></script>
-<script src="/flk/js/uploads.js?v=6"></script>
-<script src="/flk/js/admin.js?v=6"></script>
-<script src="/flk/js/ui.js?v=6"></script>
-<script src="/flk/js/flockr.js?v=6"></script>
+<script src="/flk/js/config.js?v=7"></script>
+<script src="/flk/js/theme.js?v=7"></script>
+<script src="/flk/js/lil.js?v=7"></script>
+<script src="/flk/js/human.js?v=7"></script>
+<script src="/flk/js/auth.js?v=7"></script>
+<script src="/flk/js/onboarding.js?v=7"></script>
+<script src="/flk/js/goals.js?v=7"></script>
+<script src="/flk/js/witnesses.js?v=7"></script>
+<script src="/flk/js/miss.js?v=7"></script>
+<script src="/flk/js/completion.js?v=7"></script>
+<script src="/flk/js/miss-preview.js?v=7"></script>
+<script src="/flk/js/dashboard.js?v=7"></script>
+<script src="/flk/js/uploads.js?v=7"></script>
+<script src="/flk/js/admin.js?v=7"></script>
+<script src="/flk/js/ui.js?v=7"></script>
+<script src="/flk/js/flockr.js?v=7"></script>
+<script src="/flk/js/form.js?v=7"></script>
+<script src="/flk/js/community.js?v=7"></script>
+<script src="/flk/js/community-admin.js?v=7"></script>
 
 <script src="/flk/js/install.js?v=2"></script>
 </body>

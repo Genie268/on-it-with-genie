@@ -1124,11 +1124,7 @@ async function loadSystemHealth(){
           <span style="font-size:11px;color:#888">${storageFiles} files</span>
           ${bar(storagePct,"#4dc98a")}
         </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          ${statusDot(groqColor)}
-          <span style="font-size:12px;font-weight:600;flex:1">Lil AI (Groq)</span>
-          <span style="font-size:11px;color:${groqColor}">${groqStatus}</span>
-        </div>
+        
         <div style="display:flex;align-items:center;gap:8px">
           ${statusDot("#4dc98a")}
           <span style="font-size:12px;font-weight:600;flex:1">Vercel</span>
@@ -1688,7 +1684,6 @@ function renderChallengerDetail(u){
       <textarea id="fb-ta-${u.id}" rows="2" placeholder="Message ${u.name}..." class="mb8" style="font-size:13px"></textarea>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="bp" style="font-size:12px;padding:8px 14px" onclick="sendFBLive('${u.id}')">Send →</button>
-        <button class="bs" style="font-size:12px;padding:8px 14px" onclick="sendLilDraft('${u.id}')">✦ Lil Draft</button>
         <button class="bs" style="font-size:12px;padding:8px 14px" onclick="openCallSchedule('${u.id}')">📞 Call</button>
       </div>
     </div>
@@ -1924,7 +1919,6 @@ function renderAdminFlagged(c){
           <textarea id="int-ta-${u.id}" rows="2" placeholder="Send ${u.name} a message..." style="font-size:13px;margin-bottom:8px"></textarea>
           <div class="row" style="gap:8px;flex-wrap:wrap">
             <button class="bd" style="font-size:12px;padding:7px 14px" onclick="sendIntervention('${u.id}')">Send Now →</button>
-            <button class="bs" style="font-size:12px;padding:7px 14px" onclick="draftIntervention('${u.id}')">✦ Lil Draft</button>
             <button class="bs" style="font-size:12px;padding:7px 14px;margin-left:auto;color:#888" onclick="dismissAttention('${u.id}')">Dismiss</button>
           </div>
         </div>
