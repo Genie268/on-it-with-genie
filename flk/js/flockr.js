@@ -121,7 +121,7 @@ async function initiatePayment(){
   el("pay-btn").disabled = true; el("pay-btn").textContent = "One moment..."; el("pay-status").textContent = "";
   const inside = async url => {
     fkSetToken(new URL(url).searchParams.get("me"));
-    const r = await fkRpc("fk_setup", { p_token:FK_TOKEN, p:{ ...S.ans, personPhone:String(S.ans.personPhone || "").replace(/\D/g, "").replace(/^0/, "234"), sig:S.ans.sig || S.ans.name, tz:Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => null);
+    const r = await fkRpc("fk_setup", { p_token:FK_TOKEN, p:{ ...S.ans, sig:S.ans.sig || S.ans.name, tz:Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => null);
     FkForm.forget(); document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); el("s-form").classList.add("active"); FkForm.tell(r && r.invite, () => fkEnter("photo"));
   };
   const confirm = async ref => { el("pay-btn").disabled = true; el("pay-btn").textContent = "Confirming your payment...";
