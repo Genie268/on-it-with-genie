@@ -148,6 +148,7 @@ p{margin:0}
 .chip.soon{background:transparent;border:1.5px dashed #9B95B5;color:#4A4466}
 .t-onit{background:#0B0B0A;color:#EDEDED;background-image:radial-gradient(80% 70% at 0% 0%,rgba(196,154,28,.16),transparent 70%)}
 .t-onit .ico{background:#161512}.t-onit .ico svg{width:26px;height:26px;fill:#C49A1C}
+.t-flk{background:#E2492A;color:#121110}.t-flk h3,.t-flk p{color:#121110}.t-flk .ico{background:none;padding:0}.t-flk .ico img{display:block;border-radius:12px;box-shadow:0 0 0 1.5px rgba(18,17,16,.22)}.t-flk .arrow{background:#121110;color:#FFFDF8}.t-flk .chip{background:rgba(18,17,16,.14);color:#121110}.t-flk .chip.dark{background:#121110;color:#FFFDF8}
 .t-onit h3{color:#EDEDED}.t-onit p{color:#A9A9A4}.t-onit .arrow{background:#C49A1C;color:#0B0B0A}
 .t-onit .chip{background:#1A1916;color:#D9D9D4}.t-onit .chip.dark{background:#C49A1C;color:#0B0B0A}
 .card.has-ribbon{position:relative;overflow:hidden}
@@ -1049,6 +1050,7 @@ ${evOn ? evBlock.replace('<div class="sec-head"><h2>Upcoming event</h2></div>', 
 <div class="sec-head" id="services"><h2>Pick where to start</h2></div>
 <div class="grid">
   ${(()=>{ const st=intakeState(); return card("/app","t-onit",ONIT_MARK,"Accountability coaching","Pick one goal and show proof every day. I check every upload, so quitting quietly stops being an option.",[["From ₦15,000","dark"],["15 days to 3 months"],["First call in 48 hrs"]].concat(st.cap?[[`${st.cap} at a time`]]:[]),null,null,st.mode==="off"?null:st.ribbon); })()}
+  ${card("/flockr","t-flk",'<img src="/flockr.svg" alt="" width="46" height="46">',"Flockr","Community accountability. One goal, 28 days, and other people starting and finishing with you.",[["₦15,000","dark"],["28 days"],[new Date()<new Date("2027-01-01T00:00:00+01:00")?"Begins 1 January":"Starts every 1st"]])}
   ${card("coaching","t-sky",I.people,"Coaching session","One hour on the thing you can't shake. You leave with the real problem named and a plan to start the same day.",[[naira(CONFIG.hourRate),"dark"],["1 hour"],["","next",'data-next="mentorship"']])}
   ${card("call","t-mint",I.video,"Clarity session","Ten minutes, free. You leave knowing what's really in the way and your first step.",[["Free","free"],["10 min"],["","next",'data-next="free_call"']])}
   ${card("communication","t-lilac",I.mic,"Communication","Find exactly where your speaking breaks down, then fix it. Start with a free 4-minute test.",[["Free 4-minute test","free"]])}

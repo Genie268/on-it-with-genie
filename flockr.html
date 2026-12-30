@@ -1,608 +1,671 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Flockr</title>
-<meta name="description" content="One goal. One tap a day. People who keep you going.">
-<meta name="robots" content="noindex">
-<meta name="referrer" content="same-origin">
-<meta name="theme-color" content="#17586A">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Flockr">
-<meta property="og:title" content="Flockr">
-<meta property="og:description" content="See how they're doing with their goal.">
-<meta property="og:image" content="https://eugeneobo.com/flockr-512.png">
-<link rel="icon" type="image/svg+xml" href="/flockr.svg"><link rel="icon" type="image/png" sizes="192x192" href="/flockr-192.png"><link rel="apple-touch-icon" href="/flockr-touch.png">
-<link rel="preload" href="/flockr-font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" id="fk-mani" href="/manifest-flockr.json">
+<meta name="description" content="Pick one goal, show proof every day for 28 days, and finish it with other people.">
+<meta property="og:title" content="Flockr"><meta property="og:description" content="One goal. 28 days. Everybody moving together."><meta property="og:image" content="https://www.eugeneobo.com/flockr-512.png">
+<meta name="referrer" content="same-origin">
+<title>Flockr</title>
+<link rel="icon" type="image/svg+xml" href="/flockr.svg">
+<link rel="apple-touch-icon" href="/flockr-touch.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700;800;900&family=Lora:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Bebas+Neue&family=Archivo+Black&family=Syne:wght@400;500;600;700;800&family=Archivo:wght@400;600;700;800;900&family=Spectral:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://js.paystack.co/v2/inline.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-@font-face{font-family:Sch;src:url(/flockr-font.woff2) format("woff2");font-weight:400 900;font-display:swap}
-:root{--sky:#17586A;--sky2:#0F4454;--ink:#0C2831;--soft:#566B72;--line:#DCE4E5;--mist:#EFF4F4;--red:#CF3A1A;--coral:#FF7A5A;--part:#EDB04A;--miss:#B9C6C9;--nav:66px}
-.night{--sky:#123743;--sky2:#0B2630}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#fff;color:var(--ink)}
-body{font:450 16px/1.45 Sch,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
-h1,h2,h3,p{margin:0;overflow-wrap:anywhere}a{color:inherit}[hidden]{display:none!important}
-:where(:focus-visible){outline:3px solid var(--coral);outline-offset:2px;border-radius:10px}
-.shell{max-width:560px;margin:0 auto;min-height:100dvh;padding-bottom:calc(var(--nav) + 20px + env(safe-area-inset-bottom))}
-.shell.bare{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
-.pad{padding:0 20px}
-/* sky */
-.sky{background:var(--sky);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 20px 26px;border-radius:0 0 30px 30px}
-.bar{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:12px}
-.lg{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}.lg img{border-radius:9px;display:block}
-.bar .day{font-weight:600;font-size:15px}
-.flock{display:block;width:100%;height:auto;margin:4px 0 2px;overflow:visible}
-.flock .fly{animation:fly 1.1s cubic-bezier(.2,.8,.25,1) both}
-@keyframes fly{from{transform:translate(-120px,70px) scale(.4);opacity:0}to{transform:none;opacity:1}}
-.flock .now{animation:now 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes now{50%{transform:scale(1.35);opacity:.55}}
-.goal{font-weight:800;font-size:clamp(26px,7.6vw,34px);line-height:1.1;letter-spacing:-.03em;text-wrap:balance}
-.goal.long{font-size:22px;line-height:1.18}
-.sub{color:#D3E3E7;font-size:16px;margin-top:8px}
-.sky .t1{font-size:30px}.sky .nums{margin-top:14px}.sky .nums b{font-size:52px}.sky .nums span{color:#D3E3E7}.sky .nums div+div{border-color:rgba(255,255,255,.2)}
-.pill{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:15.5px;cursor:pointer}
-.me{display:flex;align-items:center;gap:18px;padding:14px 0 4px}.sky .av.xl{background:rgba(255,255,255,.18)}
-.shot{display:block;margin:4px auto 0;height:min(50dvh,440px);aspect-ratio:9/16;border-radius:20px;background:var(--sky)}
-.win{position:fixed;inset:0;z-index:45;background:var(--sky);color:#fff;overflow:auto;animation:win .3s both}@keyframes win{from{opacity:0}}
-.win .in{min-height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom))}.win .up{margin:auto 0;padding:10px 0 24px}
-.win .fly{animation:fly 1.5s .25s cubic-bezier(.2,.8,.25,1) both}.win h1{font-weight:800;font-size:clamp(40px,12.5vw,60px);line-height:1;letter-spacing:-.045em;margin-top:26px;text-wrap:balance;animation:rise .5s .9s both}.win .sub{font-size:19px;margin-top:12px;animation:rise .5s 1.05s both}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
-.win form{display:grid;gap:10px}.win .cmp{border:0}.win .b:not(.red){background:rgba(255,255,255,.14)}.win .sw{padding:4px 2px;min-height:48px;font-size:16px}.win .sw input{background:rgba(255,255,255,.3)}.win .sw input:checked{background:var(--red)}
-/* type */
-.t1{font-weight:800;font-size:28px;letter-spacing:-.03em;line-height:1.12}
-h2{font-weight:750;font-size:20px;letter-spacing:-.02em;line-height:1.2}
-.s{color:var(--soft);font-size:15px}
-.page{padding:calc(22px + env(safe-area-inset-top)) 20px 0}
-.sec{padding:24px 0 0}.sec h2{margin-bottom:4px}
-/* buttons */
-.b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:12px 18px;border-radius:16px;background:var(--ink);color:#fff;font-weight:700;font-size:16.5px;text-decoration:none;text-align:center;transition:transform .12s}
-.b.red{background:var(--red)}.b.wa{background:#157A41}.b.o{background:var(--mist);color:var(--ink)}.b.w{background:#fff;color:var(--ink)}
-.b.sm{width:auto;min-height:44px;font-size:15px;padding:8px 16px;border-radius:13px;flex:none}
-.b:disabled{opacity:.5}.b:active{transform:scale(.98)}
-.lk{font-weight:700;color:var(--red);font-size:15.5px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
-.lk.qt{color:var(--soft)}
-/* check-in */
-.ask{padding:24px 20px 0}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.pick button{min-height:56px;border-radius:18px;background:var(--mist);font-weight:700;font-size:17px;text-align:center;transition:transform .12s}
-.pick .did{grid-column:1/-1;min-height:72px;background:var(--red);color:#fff;font-size:21px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:12px}
-.pick .did svg{width:34px;height:27px}.pick button:active{transform:scale(.98)}
-.pick.sm{grid-template-columns:repeat(3,1fr);gap:8px}.pick.sm button{min-height:48px;font-size:15.5px;border-radius:14px;grid-column:auto;background:var(--mist);color:var(--ink);letter-spacing:0}.pick.sm .on{background:var(--ink);color:#fff}
-.done{display:flex;align-items:center;gap:14px}.done>div{flex:1;min-width:0}
-.st{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;flex:none;background:var(--sky);color:#fff}.st svg{width:32px;height:26px}.st.partly{background:var(--part);color:var(--ink)}.st.missed{background:var(--mist);color:var(--soft)}
-.pic{width:100%;border-radius:18px;margin-top:12px;display:block;max-height:380px;object-fit:cover}
-.miss{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
-/* next step */
-.next{margin:24px 20px 0;padding:18px;border-radius:22px;background:var(--mist)}
-.next .row{display:flex;gap:8px;margin-top:14px;align-items:center}
-.pips{display:flex;gap:5px;margin-bottom:12px}.pips i{height:5px;flex:1;border-radius:5px;background:#CBD8DA}.pips i.on{background:var(--sky)}
-/* rows */
-.li{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;min-height:64px}.li:last-child{border-bottom:0}
-.li>div,.li>span.m{flex:1;min-width:0}.li b{display:block;font-weight:700;font-size:16.5px;overflow-wrap:anywhere;letter-spacing:-.01em}.li small{display:block;color:var(--soft);font-size:14.5px;line-height:1.35}
-.li small.cl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.go{width:9px;height:15px;flex:none;color:#93A5AA}
-.av{width:48px;height:48px;border-radius:50%;flex:none;overflow:hidden;background:var(--sky);color:#fff;font-weight:700;font-size:18px;display:grid;place-items:center}.av img{width:100%;height:100%;object-fit:cover}.av.no{background:var(--mist);color:var(--soft)}
-.bar .av{width:40px;height:40px;font-size:16px;background:rgba(255,255,255,.18)}.av.xl{width:84px;height:84px;font-size:32px}
-.chip{font-size:14px;font-weight:700;padding:5px 11px;border-radius:10px;background:var(--mist);white-space:nowrap;flex:none}.chip.did{background:#D8EAEE;color:#0F4454}.chip.partly{background:#FBE9C6;color:#5C4005}.chip.quiet{background:#FBDDD4;color:#8A2409}
-/* segments */
-.seg{display:flex;background:var(--mist);border-radius:15px;padding:4px;margin-top:16px}.seg button{flex:1;min-height:44px;border-radius:12px;font-weight:700;text-align:center;color:var(--soft)}.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(12,40,49,.14)}
-/* calendar */
-.nums{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px}.nums div+div{border-left:1px solid var(--line);padding-left:16px}.nums b{display:block;font-weight:800;font-size:38px;line-height:1;letter-spacing:-.04em}.nums span{color:var(--soft);font-size:14.5px}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:22px}.cal em{font-style:normal;text-align:center;font-size:13.5px;font-weight:600;color:var(--soft);padding-bottom:2px}
-.cal button,.cal i{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:16px;font-style:normal;color:#7C9096;background:var(--mist);text-align:center;width:100%}.cal i.out{background:none;color:transparent}
-.cal .did{background:var(--sky);color:#fff}.cal .partly{background:var(--part);color:var(--ink)}.cal .missed{background:#fff;color:var(--soft);box-shadow:inset 0 0 0 1.5px var(--miss)}.cal .now{outline:2.5px solid var(--red);outline-offset:1.5px}
-.key{display:flex;gap:18px;margin-top:14px;font-size:14px;font-weight:600;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
-.nt{padding:16px 0;border-bottom:1px solid var(--line)}.nt:last-child{border:0}.nt p+p{margin-top:3px}
-.fd{padding:18px 0;border-bottom:1px solid var(--line)}.fd:last-child{border:0}.fd .h{display:flex;gap:12px;align-items:center}.fd .h>div{flex:1;min-width:0}.fd p.n{margin-top:10px;font-size:17px}
-/* forms */
-label.f{display:block;font-weight:700;font-size:15.5px;margin-top:16px}
-input[type=text],input[type=email],input[type=tel],textarea{width:100%;border:1.5px solid #C6D2D5;border-radius:15px;padding:14px 15px;background:#fff;color:var(--ink);font-size:17px;margin-top:7px;outline:none;resize:none;font-weight:500}
-input:focus,textarea:focus{border-color:var(--ink);outline:none}::placeholder{color:#74888E;opacity:1}
-.er{color:#A92A0A;font-weight:650;font-size:15px;margin-top:10px}
-.sw{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;font-weight:700;font-size:16.5px;cursor:pointer;min-height:60px}.sw small{display:block;font-weight:450;color:var(--soft);font-size:14.5px}
-.sw input{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:32px;background:#B9C6C9;position:relative;flex:none;margin:0;cursor:pointer;transition:background .2s}.sw input:before{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}.sw input:checked{background:var(--sky)}.sw input:checked:before{transform:translateX(20px)}
-video{width:100%;max-height:62vh;border-radius:18px;background:#000;display:block;margin-top:14px}
-/* tabs */
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}.tabs>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--nav)}
-.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:650;color:var(--soft);position:relative}.tabs svg{width:26px;height:24px}.tabs .on{color:var(--red)}
-.tabs u{position:absolute;top:10px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid #fff;box-sizing:content-box}.tabs .lg{display:none}
-.tabs>div{grid-template-columns:repeat(5,1fr)!important}.tabs button{font-size:12.5px}
-/* what you did: words, a photo or your voice */
-.cmp{background:#fff;color:var(--ink);border:1.5px solid #C6D2D5;border-radius:20px;overflow:hidden}.cmp:focus-within{border-color:var(--ink)}.cmp textarea{border:0;margin:0;border-radius:0;padding:16px 16px 6px;display:block}
-.cmp .tools{display:flex;gap:8px;padding:8px 10px 10px}.cmp .tools>*{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:13px;background:var(--mist);font-weight:700;font-size:15px;cursor:pointer}.cmp .tools svg{width:20px;height:20px;flex:none}.cmp .tools .rec{background:var(--red);color:#fff;flex:1}
-.got{display:grid;gap:8px;padding:0 12px}.got:empty{display:none}.got>div{display:flex;align-items:center;gap:10px;padding-top:8px}.got img{width:60px;height:60px;border-radius:12px;object-fit:cover}.got .x{width:40px;height:40px;margin-left:auto}
-.vo{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:7px 16px 7px 7px;border-radius:26px;background:var(--mist);color:var(--ink);font-weight:650;font-size:14.5px}.vo i{width:38px;height:38px;border-radius:50%;background:var(--sky);color:#fff;display:grid;place-items:center;flex:none}.vo i svg{width:15px;height:15px}.vo em{flex:1;height:5px;border-radius:5px;background:#C9D7DA;overflow:hidden;display:block}.vo em:before{content:"";display:block;height:100%;width:var(--p,0%);background:var(--red)}.vo span{font-variant-numeric:tabular-nums}
-.tick{display:inline-flex;align-items:center;gap:5px;color:#0F5E73;font-weight:650}.tick svg{width:18px;height:12px}
-/* community */
-.host{background:var(--sky);color:#fff;border-radius:22px;padding:18px;margin-top:18px}.host b{display:block;font-size:15px;margin-bottom:4px;color:#D3E3E7;font-weight:650}.host p{font-size:18px;font-weight:600;line-height:1.38;white-space:pre-line}
-.strip{display:flex;gap:14px;overflow-x:auto;margin:14px -20px 0;padding:8px 20px 14px;scrollbar-width:none;border-bottom:1px solid var(--line)}.strip::-webkit-scrollbar{display:none}.strip button{flex:none;width:62px;text-align:center;font-size:13px;font-weight:600;color:var(--soft)}.strip .av{width:58px;height:58px;margin:0 auto 6px;font-size:20px;background:#9DB1B7}.strip .in{color:var(--ink)}.strip .in .av{background:var(--sky);box-shadow:0 0 0 2.5px #fff,0 0 0 5px var(--red)}.strip span:last-child{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.post{padding:20px 0 14px;border-bottom:1px solid var(--line)}.post .h{display:flex;gap:12px;align-items:center}.post .h>button.w{display:flex;gap:12px;align-items:center;flex:1;min-width:0}.post .h b{font-weight:700;display:block;font-size:16.5px}.post .h small{color:var(--soft);font-size:14.5px}
-.post .n{font-size:19px;line-height:1.38;margin-top:12px;white-space:pre-line}.post .vo,.post .pic{margin-top:12px}.post .g{color:var(--soft);font-size:15px;margin-top:10px}.more{width:44px;height:44px;display:grid;place-items:center;color:var(--soft);flex:none;margin-right:-10px}
-.re{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}.re button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--mist);font-weight:650;font-size:14.5px}.re button.on{background:var(--sky);color:#fff}.re button b{font-weight:800;margin-left:5px}
-.rp{display:flex;gap:10px;padding:12px 0;align-items:flex-start}.rp .av{width:36px;height:36px;font-size:14px}.rp>div{flex:1;min-width:0}.rp b{font-weight:700;font-size:15px}.rp .lk{min-height:32px;font-size:14px}
-.end{text-align:center;padding:34px 10px 14px}.end svg{width:44px;height:36px;color:var(--sky)}.end h2{margin-top:8px}
-.rules{margin:18px 0 22px;display:grid;gap:16px}.rules b{display:block;font-weight:700;font-size:17px}.rules p{color:var(--soft);font-size:15.5px}
-.nw{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-left:7px;vertical-align:1px}
-/* bottom sheet */
-.shade{position:fixed;inset:0;background:rgba(8,28,35,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .22s}.shade.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;border-radius:28px 28px 0 0;max-width:560px;margin:0 auto;max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}.sheet.on{transform:none;visibility:visible}
-.sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:6px}.x{width:44px;height:44px;border-radius:50%;background:var(--mist);display:grid;place-items:center;flex:none}
-.stack{display:grid;gap:10px;margin-top:18px}.pair{display:flex;gap:22px;flex-wrap:wrap}
-/* one question at a time */
-.q{min-height:100dvh;background:var(--sky);color:#fff;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom))}
-.q .in{width:100%;max-width:520px;margin:0 auto;flex:1;display:flex;flex-direction:column}.q .pips{margin:14px 0 0}.q .pips i{background:rgba(255,255,255,.25)}.q .pips i.on{background:#fff}
-.q h1{font-weight:800;font-size:clamp(32px,9vw,42px);line-height:1.06;letter-spacing:-.035em;margin-top:34px;text-wrap:balance}.q .sub{margin-top:10px}
-.q textarea,.q input{margin-top:24px;border:0;border-radius:20px;font-size:20px;padding:18px;font-weight:600}.q .er{color:#FFD3C6}.q .ft{margin-top:auto;padding-top:24px;display:flex;gap:10px}.q label.f{margin-top:22px}.q label.f input{margin-top:8px;font-size:18px}.q .lk{color:#fff}
-.jq{position:relative;overflow:hidden}.jq .in{position:relative;z-index:1}.jbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.jold{margin-top:38px;padding-top:24px;border-top:1px solid rgba(255,255,255,.3)}.jold h2{font-size:20px;font-weight:800}
-.ov{position:fixed;inset:0;background:#081C23;color:#fff;z-index:50;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
-.ov video{flex:1;min-height:0;max-height:none;object-fit:cover;margin:0}.ov .b{margin-top:10px}.ov p{text-align:center;font-weight:700;font-size:18px;margin:12px 0 2px}
-.ts{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-16px);background:var(--ink);color:#fff;font-weight:650;padding:13px 20px;border-radius:16px;box-shadow:0 0 0 1.5px rgba(255,255,255,.35);opacity:0;transition:.2s;pointer-events:none;z-index:60;width:max-content;max-width:90vw;text-align:center}.ts.on{opacity:1;transform:translate(-50%,0)}
-.load{height:100dvh;display:grid;place-items:center;background:var(--sky)}.load img{border-radius:20px}
-@media (min-width:900px){
- body.home .shell{max-width:660px;margin-left:max(280px,calc(50vw - 230px));padding-bottom:60px}
- .shell .sky{border-radius:30px;margin-top:24px;padding:18px 32px 32px}.goal{font-size:38px}
- .tabs{top:0;right:auto;width:240px;border-top:0;border-right:1px solid var(--line);padding:28px 16px}.tabs>div{display:flex;flex-direction:column;height:auto;gap:4px}
- .tabs .lg{display:flex;padding:0 12px 24px;color:var(--ink)}.tabs button{flex-direction:row;justify-content:flex-start;gap:14px;font-size:16.5px;min-height:52px;padding:0 14px;border-radius:14px}.tabs .on{background:var(--mist)}.tabs u{left:32px;top:12px}
- body.home .sky .lg{display:none}.sheet{bottom:auto;top:50%;border-radius:28px;max-width:500px;transform:translateY(-46%);opacity:0;transition:.2s}.sheet.on{transform:translateY(-50%);opacity:1}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* On It splash: the app's own front door. Paints before anything else. */
+#oi-splash{position:fixed;inset:0;z-index:100000;background:#060606;display:grid;place-items:center;transition:opacity .4s ease}
+#oi-splash.out{opacity:0;pointer-events:none}
+.oi-sp-in{display:flex;flex-direction:column;align-items:center;gap:22px}
+#oi-splash .oi-mark{width:72px;height:72px;fill:#E2492A;overflow:visible}
+#oi-splash .oi-mark rect{transform-box:fill-box;transform-origin:center;animation:oiTile .42s cubic-bezier(.2,.9,.3,1.25) both}
+#oi-splash .oi-mark rect:nth-child(1){animation-delay:.10s}#oi-splash .oi-mark rect:nth-child(2){animation-delay:.16s}#oi-splash .oi-mark rect:nth-child(3){animation-delay:.22s}
+#oi-splash .oi-mark rect:nth-child(4){animation-delay:.28s}#oi-splash .oi-mark rect:nth-child(5){animation-delay:.34s}#oi-splash .oi-mark rect:nth-child(6){animation-delay:.40s}
+#oi-splash .oi-mark rect:nth-child(7){animation-delay:.46s}#oi-splash .oi-mark rect:nth-child(8){animation-delay:.52s}#oi-splash .oi-mark rect:nth-child(9){animation-delay:.62s}
+#oi-splash .oi-tick{fill:none;stroke:#060606;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:9;stroke-dashoffset:9;animation:oiTick .3s .86s ease-out forwards}
+.oi-sp-word{font-family:"Archivo",Helvetica,Arial,sans-serif;font-weight:900;font-size:26px;letter-spacing:.2em;color:#ededed;text-align:center;line-height:1;animation:oiWord .5s .78s ease-out both;padding-left:.2em}
+.oi-sp-word small{display:block;font-family:"DM Sans",system-ui,sans-serif;font-weight:600;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#8a8a8a;margin-top:10px}
+@keyframes oiTile{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+@keyframes oiTick{to{stroke-dashoffset:0}}
+@keyframes oiWord{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#oi-splash *{animation:none!important;stroke-dashoffset:0!important}}
+html[data-route="admin"] #oi-splash,html[data-route="witness"] #oi-splash{display:none}
+.oi-intake{margin-top:16px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 0;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ededed}
+.oi-intake i{font-style:normal;color:#E2492A;margin:0 8px}
+.oi-intake .oi-dot{width:8px;height:8px;border-radius:50%;background:#E5432F;margin-right:10px;box-shadow:0 0 0 4px rgba(229,67,47,.18)}
+.oi-intake.closed{display:block;text-transform:none;letter-spacing:0;font-weight:600;font-size:14px;color:#cfcfcf;line-height:1.5}
+.oi-intake.closed .oi-dot{display:inline-block;vertical-align:1px}
+.oi-intake.closed a{color:#E2492A;text-decoration:underline}
+#s-land .kl-cta:disabled{opacity:.55;cursor:not-allowed}
 </style>
+<link rel="stylesheet" href="/flk/styles.css?v=1">
 </head>
-<body><main id="app"><div class="load"><img src="/flockr.svg" alt="Loading" width="84" height="84"></div></main><nav class="tabs" id="tabs" aria-label="Sections" hidden></nav><div class="shade" id="shade" data-shade></div><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div><div class="ts" id="ts" role="status"></div>
+<body>
 <script>
-const API = 'https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/flockr-api';
-/* price and renewal window, set in admin (public_settings "flockr") */
-const RPC = (fn, body) => fetch('https://vbafqulhbskaswkyjjdn.supabase.co/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiYWZxdWxoYnNrYXN3a3lqamRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwODE3NDcsImV4cCI6MjA4MTY1Nzc0N30.cg7zCIJN9cPd1XUO29BVDjxDlOxcTzY1p6ndDThWr4Q', Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiYWZxdWxoYnNrYXN3a3lqamRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwODE3NDcsImV4cCI6MjA4MTY1Nzc0N30.cg7zCIJN9cPd1XUO29BVDjxDlOxcTzY1p6ndDThWr4Q', 'Content-Type':'application/json'}, body:JSON.stringify(body || {})}).then(r => r.json()).catch(() => null);
-let PLAN = {price:15000, free_until:'2027-01-28', window_from:28, window_to:1};
-RPC('flockr_plan').then(p => { if(p && p.price){ PLAN = p; try{ if(D && tab === 'you') draw(); }catch(_){} } });
-const naira = n => '\u20A6' + Number(n).toLocaleString('en-NG');
-const ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
-const renewLine = N => `${N || 'Next month'} is ${naira(PLAN.price)}. Payment opens on the ${ord(PLAN.window_from)} and closes on the ${ord(PLAN.window_to)}.`;
-const VAPID = 'BIsYpRrSeUjZSz9RK_6Y3ueIvrEI4C_jl2A91UL_GR93H4-bLHQUxJIm-ZduQJEK9XORRRyYe4Hyf2HesuOC_fI';
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], app = $('#app');
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const parts = location.pathname.split('/').filter(Boolean), qs = new URLSearchParams(location.search);
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const PAGE = parts[1] === 'p' ? 'person' : parts[1] === 'coach' ? 'coach' : parts[2] === 'm' ? 'public' : 'home';
-const CODE = PAGE === 'home' || PAGE === 'public' ? (parts[1] || 'FWG07').toUpperCase() : '';
-let TOKEN = qs.get('me') || '', D = null;
-const mem = { get(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }, set(k, v){ try{ v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }catch(e){} } };
-if(PAGE === 'home'){ if(TOKEN) mem.set('flockr', TOKEN); else TOKEN = mem.get('flockr'); if(qs.get('me') && !IOS) history.replaceState(null, '', location.pathname); }
-
-async function api(a, body){
-  try{ const r = await fetch(API, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({a, token:TOKEN, ...body})}); return await r.json(); }
-  catch(e){ return {ok:false, error:'network'}; }
-}
-const SAY = {network:"Couldn't connect. Check your data and try again.", early:"We haven't opened yet.", over:'This month is closed.', locked:'Your goal is locked now. Ask your coach if it needs to change.', goal:'Write your goal first.', soon:'Already nudged today. Give them time.', taken:'One of you already has a buddy.', not_found:"We can't find that ticket. Use the email and phone number you bought it with.", details:'Enter your email and phone number.', too_many:'Too many tries. Wait an hour and try again.', type:"That file won't work. Try another one."};
-const say = r => SAY[r && r.error] || 'Something went wrong. Try again.';
-let tt; function toast(m){ const t = $('#ts'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2800); }
-async function busy(b, fn){ const o = b.innerHTML; b.disabled = true; try{ return await fn(); } finally{ if(b.isConnected){ b.disabled = false; b.innerHTML = o; } } }
-const nice = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
-const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
-const LAB = {did:'Did it', partly:'Partly', missed:'Missed'};
-
-const BIRD = '<path d="M-118,44C-70,34-52,-4-4,-14C26,-20 44,-34 70,-34C88,-34 98,-24 122,-18C98,-10 92,2 78,20C54,52 6,62-34,50C-62,46-88,58-126,72C-112,60-108,52-118,44Z"/><path d="M44,-24C30,-74-18,-112-86,-122C-72,-72-50,-30-12,2C10,4 36,-4 44,-24Z"/>';
-const BIRD1 = '<path d="M-118,44C-70,34-50,4-12,-6C-50,-34-72,-72-86,-122C-18,-112 30,-74 44,-30C54,-35 62,-34 70,-34C88,-34 98,-24 122,-18C98,-10 92,2 78,20C54,52 6,62-34,50C-62,46-88,58-126,72C-112,60-108,52-118,44Z"/>';
-const bird = (c = '') => `<svg viewBox="-130 -126 256 202" fill="currentColor" aria-hidden="true" class="${c}"><g transform="rotate(-10)">${BIRD}</g></svg>`;
-const go = '<svg class="go" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l6 6-6 6"/></svg>';
-const X = '<button class="x" data-x aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>';
-const TICK = {partly:'<svg viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M7 13h18"/></svg>', missed:'<svg viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="13" r="8"/></svg>'};
-const stat = s => `<span class="st ${s}">${s === 'did' ? bird() : TICK[s]}</span>`;
-const av = (p, c = '') => `<span class="av ${c}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc((p.first || p.name || '?')[0].toUpperCase())}</span>`;
-const none = s => `<span class="av no" aria-hidden="true">${s}</span>`;
-const LG = '<span class="lg"><img src="/flockr.svg" alt="" width="36" height="36">Flockr</span>';
-const when = g => g.over ? (g.monthly ? 'Closed' : 'Finished') : g.day < 1 ? 'Starts ' + short(g.starts_on) : `Day ${g.day} of ${g.days}`;
-const short = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {day:'numeric', month:'short', timeZone:'UTC'});
-const dayN = (g, d) => Math.round((Date.parse(d) - Date.parse(g.starts_on)) / 864e5) + 1;
-const goalH = t => `<h1 class="goal ${t.length > 75 ? 'long' : ''}">${esc(t)}</h1>`;
-const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
-{ const h = new Date().getHours(); if(h >= 18 || h < 6) document.body.classList.add('night'); }
-
-/* the flock: one place in the sky for each day. Did it is a full bird, partly a faint one, missed an empty ring. */
-const wa = t => 'https://wa.me/?text=' + encodeURIComponent(t);
-let fresh = false;
-function spot(i, n){ const cols = Math.ceil(n / 3), step = 332 / cols, c = Math.floor(i / 3), r = i % 3; return {x:14 + (c + .5 + (r - 1) * .24) * step, y:134 - c / Math.max(1, cols - 1) * 60 - r * 27 + Math.sin(i * 2.4) * 6, z:(.112 + Math.sin(i * 1.7) * .016) * Math.min(1.25, step / 33), a:-10 + Math.sin(i * 3.1) * 7}; }
-function flock(g, cal){
-  const n = g.days; let h = '', last = -1;
-  for(let i = 0; i < n; i++) if(['did', 'partly'].includes(cal[plus(g.starts_on, i)])) last = i;
-  for(let i = 0; i < n; i++){
-    const d = plus(g.starts_on, i), s = cal[d], {x, y, z, a} = spot(i, n);
-    if(s === 'did' || s === 'partly') h += `<g class="${fresh && d === g.today ? 'fly' : ''}"><g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)}) scale(${z.toFixed(3)})" fill="${i === last ? 'var(--coral)' : '#fff'}" opacity="${s === 'partly' ? .5 : 1}">${BIRD}</g></g>`;
-    else if(d === g.today) h += `<circle class="now" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#fff"/>`;
-    else h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s ? 3.4 : 1.9}" ${s ? 'fill="none" stroke="#fff" stroke-width="1.4" opacity=".6"' : 'fill="#fff" opacity=".38"'}/>`;
-  }
-  const v = Object.values(cal), did = v.filter(x => x === 'did').length, p = v.filter(x => x === 'partly').length; fresh = false;
-  return `<svg class="flock" viewBox="0 0 360 152" role="img" aria-label="Did it ${did}, partly ${p}, out of ${n} days">${h}</svg>`;
-}
-/* you and your three, flying together */
-function trio(has){
-  const P = [[232, 40, .34], [138, 44, .25], [168, 96, .25], [82, 92, .25]];
-  return `<svg class="flock" viewBox="0 0 360 132" role="img" aria-label="${has.filter(Boolean).length} of 3 people with you">${P.map(([x, y, z], i) => `<g transform="translate(${x} ${y}) rotate(-10) scale(${z})" ${i === 0 ? 'fill="var(--coral)"' : has[i - 1] ? 'fill="#fff"' : 'fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="16 13" opacity=".65"'}>${i && !has[i - 1] ? BIRD1 : BIRD}</g>`).join('')}</svg>`;
-}
-/* everyone in the group: a bird for each person who is in today */
-function crowd(n, inn){
-  let h = ''; for(let i = 0; i < Math.min(n, 220); i++){ const k = (i * 29) % n, q = Math.sqrt((k + .6) / n), an = k * 2.39996, x = 180 + Math.cos(an) * 158 * q, y = 66 + Math.sin(an) * 54 * q - (x - 180) * .09;
-    h += i < inn ? `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-12 + Math.sin(i * 3) * 8).toFixed(0)}) scale(${(Math.min(.1, .62 / Math.sqrt(n)) + Math.sin(i * 1.7) * .008).toFixed(3)})" fill="${i || !D.me.today ? '#fff' : 'var(--coral)'}">${BIRD}</g>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.9" fill="#fff" opacity=".4"/>`; }
-  return `<svg class="flock" viewBox="0 0 360 132" role="img" aria-label="${inn} of ${n} in today">${h}</svg>`;
-}
-/* a picture for WhatsApp Status and Instagram Stories */
-async function poster(goal){
-  const g = D.group, m = D.me, cal = calOf(m), W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px Sch, system-ui, sans-serif`;
-  try{ await Promise.all([document.fonts.load(F(800, 90)), document.fonts.load(F(600, 40))]); }catch(e){}
-  x.fillStyle = '#17586A'; x.fillRect(0, 0, W, H); const B = BIRD.match(/ d="([^"]+)"/g).map(s => new Path2D(s.slice(4, -1))); let last = -1;
-  for(let i = 0; i < g.days; i++) if(['did', 'partly'].includes(cal[plus(g.starts_on, i)])) last = i;
-  for(let i = 0; i < g.days; i++){ const s = cal[plus(g.starts_on, i)], p = spot(i, g.days), X = 66 + p.x * 2.62, Y = 260 + p.y * 5.4; x.save(); x.translate(X, Y);
-    if(s === 'did' || s === 'partly'){ x.rotate(p.a * Math.PI / 180); x.scale(p.z * 3.9, p.z * 3.9); x.fillStyle = i === last ? '#FF7A5A' : s === 'partly' ? '#8BABB4' : '#fff'; B.forEach(q => x.fill(q)); }
-    else { x.globalAlpha = .4; x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 6, 0, 7); x.fill(); } x.restore(); }
-  const wrap = (s, max) => { const o = []; let l = ''; for(const w of s.split(/\s+/)){ const q = l ? l + ' ' + w : w; if(x.measureText(q).width > max && l){ o.push(l); l = w; } else l = q; } if(l) o.push(l); return o; };
-  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = F(800, 300); try{ x.letterSpacing = '-12px'; }catch(e){} const N = String(m.did + m.partly); x.fillText(N, 80, 1370); const nw = x.measureText(N).width;
-  try{ x.letterSpacing = '-1px'; }catch(e){} x.font = F(700, 58); x.fillText(`of ${g.days} days`, 110 + nw, 1290); x.fillText('and counting'.slice(0, g.over ? 0 : 12), 110 + nw, 1362);
-  if(goal){ let z = m.goal.length > 70 ? 54 : 74; x.font = F(700, z); let L = wrap(m.goal, W - 170); if(L.length > 4){ L = L.slice(0, 4); L[3] += '...'; } L.forEach((l, i) => x.fillText(l, 84, 1500 + i * z * 1.16)); }
-  const im = new Image(); im.src = '/flockr-192.png'; try{ await im.decode(); x.drawImage(im, 80, 90, 96, 96); }catch(e){} x.font = F(800, 58); x.fillText('Flockr', 200, 158); x.font = F(600, 42); x.textAlign = 'right'; x.fillText(m.first, W - 80, 154);
-  return await new Promise(r => c.toBlob(r, 'image/png'));
-}
-let shot = null, showGoal = true;
-async function shoot(){ const i = $('#pi'); if(!i) return; $('#pg1').disabled = true; shot = await poster(showGoal); if(!i.isConnected) return; i.src = URL.createObjectURL(shot); $('#pg1').disabled = false; }
-async function sendShot(){ const f = new File([shot], 'my-flock.png', {type:'image/png'}); try{ if(navigator.canShare && navigator.canShare({files:[f]})) return await navigator.share({files:[f]}); }catch(e){ if(e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(shot); a.download = 'my-flock.png'; a.click(); toast('Picture saved to your phone.'); }
-const mon = (d, y) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {month:'long', ...(y ? {year:'numeric'} : {}), timeZone:'UTC'});
-const IC = {cam:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 6.500h3l1.300-2h6.400l1.300 2h3v9.500h-15z"/><circle cx="10" cy="11" r="3"/></svg>', mic:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="6" height="10" rx="3"/><path d="M4 9.500a6 6 0 0012 0M10 15.500V18"/></svg>', play:'<svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.500 1l8.500 5-8.500 5z"/></svg>', stop:'<svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>', seen:'<svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6.500l3.500 3.500L11 2M8 8.500l1.500 1.500L17 2"/></svg>', x:'<svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg>'};
-/* voice notes: one player for the whole page */
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const voice = (u, s) => `<button type="button" class="vo" data-play="${esc(u)}" data-len="${s || 0}" aria-label="Play voice note"><i>${IC.play}</i><em></em><span>${mmss(s || 0)}</span></button>`;
-let au = null, ab = null;
-function hush(){ if(au){ au.pause(); au = null; } if(ab){ ab.querySelector('i').innerHTML = IC.play; ab.style.setProperty('--p', '0%'); ab = null; } }
-document.addEventListener('click', e => { const b = e.target.closest('[data-play]'); if(!b) return; if(ab === b) return hush(); hush(); ab = b; au = new Audio(b.dataset.play); const len = +b.dataset.len || 1, me = au; b.querySelector('i').innerHTML = IC.stop;
-  au.ontimeupdate = () => { if(au !== me) return; b.style.setProperty('--p', Math.min(100, me.currentTime / len * 100) + '%'); b.querySelector('span').textContent = mmss(me.currentTime); }; au.onended = () => { if(au === me){ b.querySelector('span').textContent = mmss(len); hush(); } };
-  const bad = () => { if(au === me){ hush(); toast("This phone can't play that voice note."); } }; au.onerror = bad; au.play().catch(x => x.name !== 'AbortError' && bad()); });
-/* the box for what you did: words, a photo, a voice note */
-let PF = {};
-function composer(v, ph){ PF = {photo:null, voice:null, s:0, drop:[], had:v || {}}; return `<div class="cmp"><textarea id="nt" rows="2" maxlength="400" placeholder="${ph}" aria-label="${ph}">${esc((v && v.note) || '')}</textarea><div class="got" id="got"></div><div class="tools"><label>${IC.cam}Photo<input type="file" id="np" accept="image/*" hidden></label><button type="button" id="mic">${IC.mic}<span>Voice note</span></button></div></div>`; }
-const canShow = v => D.me.goal_public ? `<label class="sw"><span>Show it in the community</span><input type="checkbox" id="pub" ${v && v.hidden ? '' : 'checked'}></label>` : '';
-function got(){
-  const g = $('#got'); if(!g) return; const p = PF.photo ? URL.createObjectURL(PF.photo) : PF.had.photo, v = PF.voice ? URL.createObjectURL(PF.voice) : PF.had.voice, x = k => `<button type="button" class="x" data-rm="${k}" aria-label="Remove">${IC.x}</button>`;
-  g.innerHTML = (p ? `<div><img src="${esc(p)}" alt="Your photo">${x('photo')}</div>` : '') + (v ? `<div>${voice(v, PF.voice ? PF.s : PF.had.voice_s)}${x('voice')}</div>` : '');
-  g.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const k = b.dataset.rm; if(PF[k]) PF[k] = null; else { PF.had = {...PF.had, [k]:null}; PF.drop.push(k); } hush(); got(); });
-}
-function compose(){
-  got(); $('#np').onchange = e => { if(e.target.files[0]){ PF.photo = e.target.files[0]; got(); } };
-  let rec = null; const m = $('#mic'), idle = () => { m.className = ''; m.innerHTML = `${IC.mic}<span>Voice note</span>`; };
-  m.onclick = async () => {
-    if(rec){ rec.stop(); return; } hush(); if(!navigator.mediaDevices || !window.MediaRecorder) return toast('This browser cannot record. Open Flockr in Chrome or Safari.');
-    m.disabled = true; let st; try{ st = await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ return toast('Allow your microphone, then try again.'); }finally{ m.disabled = false; }
-    const type = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(x => MediaRecorder.isTypeSupported(x)), ch = [], t0 = Date.now(); let tm;
-    rec = new MediaRecorder(st, {...(type ? {mimeType:type} : {}), audioBitsPerSecond:32000}); const me = rec; rec.ondataavailable = e => e.data.size && ch.push(e.data);
-    rec.onstop = () => { clearInterval(tm); st.getTracks().forEach(x => x.stop()); rec = null; if(!m.isConnected) return; idle(); const s = Math.round((Date.now() - t0) / 1000); if(s < 1) return toast('Too short. Try again.'); PF.voice = new Blob(ch, {type:(me.mimeType || type || 'audio/mp4').split(';')[0]}); PF.s = Math.min(60, s); got(); };
-    rec.start(); m.className = 'rec'; const tick = () => { const s = (Date.now() - t0) / 1000; if(!m.isConnected || s >= 60) return me.state !== 'inactive' && me.stop(); m.innerHTML = `<svg viewBox="0 0 12 12" fill="currentColor" style="width:15px;height:15px" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="2"/></svg><span>Stop ${mmss(s)}</span>`; }; tick(); tm = setInterval(tick, 500);
-  };
-}
-async function saveProof(status){
-  const mic = $('#mic'); if(mic && mic.className === 'rec'){ mic.click(); await new Promise(r => setTimeout(r, 400)); }
-  const b = {status, note:$('#nt').value}, pub = $('#pub'); if(pub) b.hidden = !pub.checked;
-  if(PF.photo){ const p = await send(PF.photo, 'day'); if(!p) return false; b.photo_path = p; } if(PF.voice){ const p = await send(PF.voice, 'voice'); if(!p) return false; b.voice_path = p; b.voice_s = PF.s; }
-  const calls = [b]; if(PF.drop.includes('photo') && !PF.photo) calls.push({status, drop:'photo'}); if(PF.drop.includes('voice') && !PF.voice) calls.push({status, drop:'voice'});
-  for(const x of calls){ const q = await api('checkin', x); if(!q.ok){ toast(say(q)); return false; } } hush(); C = null; return true;
-}
-/* back after 2 or more quiet days? */
-function cameBack(){ const g = D.group, d = D.me.days, off = n => { const x = d[plus(g.today, -n)]; return !x || x.status === 'missed'; }; return g.day > 3 && off(1) && off(2) && Object.entries(d).some(([k, v]) => k < g.today && v.status !== 'missed'); }
-/* the moment after a check-in */
-let win = false;
-function celebrate(s, n){
-  const g = D.group, m = D.me, o = document.createElement('div'); o.className = 'win'; o.id = 'win'; $('#sheet').innerHTML = ''; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); fresh = true;
-  const all = m.did + m.partly, back = cameBack(), big = back ? 'You came back' : s === 'partly' ? 'Partly still counts' : all === 1 ? 'Your first bird' : g.day >= g.days ? 'You finished' : n > 1 ? `${n} days in a row` : 'You did it';
-  const sm = back ? 'Coming back is the hard part. You just did it.' : s === 'partly' ? 'You showed up. Finish the rest tomorrow.' : all === 1 ? `${g.days - 1} more places in the sky to fill.` : g.day >= g.days ? `${all} of ${g.days} days. Look at that sky.` : n === 7 ? 'One full week.' : n === 14 ? 'Two full weeks.' : n === 21 ? 'Three full weeks.' : `Day ${g.day} is in. ${g.days - g.day} to go.`;
-  o.innerHTML = `<div class="in"><div class="up">${flock(g, calOf(m))}<h1>${big}</h1><p class="sub">${sm}</p></div><form id="wf">${composer(m.days[g.today], 'What did you do?')}${canShow(m.days[g.today])}<button class="b red">Done</button><button type="button" class="b" id="ws">Share my flock</button></form></div>`;
-  document.body.append(o); document.body.style.overflow = 'hidden'; win = true; history.pushState({tab, s:1}, ''); compose(); const save = async () => { const had = m.days[g.today] || {}; if(!$('#nt').value.trim() && !PF.photo && !PF.voice && !had.note) return true; const r = await saveProof(s); if(r) load(); return r; };
-  $('#wf').onsubmit = async e => { e.preventDefault(); if(await busy($('#wf .red'), save)) await close(); };
-  $('#ws').onclick = async () => { if(!await busy($('#ws'), save)) return; await close(); open('share'); };
-}
-function calendar(g, cal, tap){
-  const pad = (new Date(g.starts_on + 'T12:00:00Z').getUTCDay() + 6) % 7; let h = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<em>${x}</em>`).join('') + '<i class="out"></i>'.repeat(pad);
-  for(let i = 0; i < g.days; i++){ const d = plus(g.starts_on, i), s = cal[d], t = `${short(d)}${s ? ': ' + LAB[s] : ''}`, c = `${s || ''} ${d === g.today ? 'now' : ''}`; h += tap && s ? `<button class="${c}" data-day="${d}" aria-label="${t}">${i + 1}</button>` : `<i class="${c}" aria-label="${t}">${i + 1}</i>`; }
-  return `<div class="cal">${h}</div><div class="key"><span><i style="background:var(--sky)"></i>Did it</span><span><i style="background:var(--part)"></i>Partly</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--miss)"></i>Missed</span></div>`;
-}
-const nums = (g, t) => `<div class="nums"><div><b>${t.streak}</b><span>${t.streak === 1 ? 'day' : 'days'} in a row</span></div><div><b>${t.did}</b><span>did it</span></div><div><b>${g.over ? 0 : Math.max(0, g.days - Math.max(g.day, 1) + 1)}</b><span>days left</span></div></div>`;
-const calOf = m => Object.fromEntries(Object.entries(m.days).map(([k, v]) => [k, v.status]));
-const on = (s, e, f) => $$(s).forEach(x => x.addEventListener(e, ev => f(x, ev)));
-function dead(t, s, retry){ app.className = ''; $('#tabs').hidden = true; app.innerHTML = `<div class="q"><div class="in"><div class="bar">${LG}</div><h1>${esc(t)}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}${retry ? '<div class="ft"><button class="b w" onclick="location.reload()">Try again</button></div>' : ''}</div></div>`; }
-
-/* ---------- sign up / open profile ---------- */
-const JOIN = 'https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/flockr-join';
-const jpost = async b => { try{ const r = await fetch(JOIN, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}); return await r.json(); }catch(e){ return {ok:false, error:'network'}; } };
-const JSAY = {name:'Add your name.', email:'Check your email address.', phone:'Add your phone number.', code:"That code isn't right. Check it, or leave it empty to pay.", code_used:'That code has already been used.', have:'You already have a profile. Open it below with your email and phone.', network:"Couldn't connect. Check your data and try again.", closed:"Sign-up isn't open right now."};
-const BG = `<svg class="jbg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-  <g stroke-width="2.2" opacity=".22"><path d="M300 80q10-9 20 0q10-9 20 0"/><path d="M250 170q8-7 16 0q8-7 16 0"/><path d="M330 520q12-10 24 0q12-10 24 0"/><path d="M30 610q9-8 18 0q9-8 18 0"/><path d="M90 700q7-6 14 0q7-6 14 0"/></g>
-  <g stroke-width="1.6" opacity=".12"><circle cx="360" cy="300" r="90"/><circle cx="360" cy="300" r="60"/><path d="M0 760q100-40 200 0t200 0"/></g>
-  <g fill="#D7401C" stroke="none" opacity=".55"><circle cx="318" cy="210" r="5"/><circle cx="62" cy="540" r="4"/><circle cx="352" cy="660" r="6"/></g></svg>`;
-const script = u => new Promise((ok, no) => { const x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = no; document.head.append(x); });
-const loadPay = () => Promise.all([window.PaystackPop || script('https://js.paystack.co/v2/inline.js'), window.openPay || script('/js/human.js?v=20261230a')]);
-function find(msg){
-  app.className = ''; $('#tabs').hidden = true;
-  app.innerHTML = `<div class="q jq">${BG}<form class="in" id="jf"><div class="bar">${LG}</div><h1>Join Flockr</h1><p class="sub">28 days at a time, everyone moving together. ${naira(PLAN.price)} a month. January starts on the 1st.</p>
-    <label class="f">Your name<input type="text" id="jn" autocomplete="name"></label>
-    <label class="f">Email<input type="email" id="je" autocomplete="email" inputmode="email"></label>
-    <label class="f">Phone number<input type="tel" id="jp" autocomplete="tel" inputmode="tel"></label>
-    <label class="f">Code <span style="font-weight:500;opacity:.8">(if you have one, January is free)</span><input type="text" id="jc" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
-    <p class="er" id="jr" hidden></p><button class="b red" id="jb" style="margin-top:22px">Join for ${naira(PLAN.price)}</button>
-    <div class="jold"><h2>Came to Forward 07?</h2><p class="sub">Your profile is already made. Open it with the email and phone on your ticket.</p>
-    <label class="f">Email<input type="email" id="fe" autocomplete="email" inputmode="email"></label><label class="f">Phone number<input type="tel" id="fp" autocomplete="tel" inputmode="tel"></label><p class="er" id="fr" ${msg ? '' : 'hidden'}>${esc(msg || '')}</p>
-    <button type="button" class="b" id="fb" style="margin-top:16px">Open my profile</button></div></form></div>`;
-  const label = () => $('#jb').textContent = $('#jc').value.trim() ? 'Join free for January' : `Join for ${naira(PLAN.price)}`;
-  $('#jc').oninput = label;
-  const err = t => { $('#jr').textContent = t; $('#jr').hidden = false; };
-  $('#jf').onsubmit = e => { e.preventDefault(); $('#jr').hidden = true; busy($('#jb'), async () => {
-    const code = $('#jc').value.trim(); let cf_token = '';
-    if(!code){ try{ await loadPay(); cf_token = await humanToken(); }catch(e){ return err("Payment couldn't load. Check your data and try again."); } }
-    const r = await jpost({action:'join', cf_token, name:$('#jn').value, email:$('#je').value, phone:$('#jp').value, code:$('#jc').value});
-    if(r.ok && r.url){ location.href = r.url; return; }
-    if(!(r.ok && r.pay)) return err(JSAY[r.error] || (window.gateMessage && gateMessage(r.error)) || 'Something went wrong. Try again.');
-    const no = () => err("Payment couldn't open. Check your data and try again.");
-    await new Promise(done => openPay({ reference:r.pay.reference }, { onCancel: () => done(), onError: () => { no(); done(); },
-      onSuccess: async res => { $('#jb').textContent = 'Confirming payment...'; let c = {ok:false};
-        for(let i = 0; i < 5 && !c.ok; i++){ c = await jpost({action:'confirm', reference:res.reference || r.pay.reference}); if(!c.ok) await new Promise(z => setTimeout(z, 2500)); }
-        if(c.ok && c.url){ location.href = c.url; return; }
-        err('Your payment is being confirmed. Try again in a minute with the same email. Reference: ' + (res.reference || r.pay.reference)); done(); } }).catch(() => { no(); done(); }));
-    label();
-  }); };
-  $('#fb').onclick = () => busy($('#fb'), async () => { const r = await api('find', {email:$('#fe').value, phone:$('#fp').value}); if(r.ok){ location.href = r.url; return; } $('#fr').textContent = say(r); $('#fr').hidden = false; });
-}
-
-/* ---------- member ---------- */
-let busyPick = false, tab = 'today', seg = 'three', cur = null, arg = null, step = 0, W = null, editing = false;
-const lagos = () => new Date(Date.now() + 36e5).toISOString().slice(0, 10);
-function quick(){ /* last copy on this phone, so it opens at once even on weak data */
-  try{ const c = JSON.parse(mem.get('flk-copy2')); if(!c || c.k !== TOKEN) return; const old = Date.now() - c.t > 5 * 36e5; D = JSON.parse(c.d, (k, v) => old && typeof v === 'string' && v.includes('/storage/v1/') ? null : v);
-    const g = D.group; if(g.today !== lagos()){ g.today = lagos(); g.day = dayN(g, g.today); g.over = g.day > g.days; g.in_today = 0; D.me.today = null; } if(D.me.goal) draw(); else D = null; }catch(e){ D = null; } }
-/* photo links change on every load. Reuse the ones this phone already has, so pictures don't download again. */
-function keep(r){
-  let t = Date.now(), old = null; try{ old = JSON.parse(mem.get('flk-copy2')); }catch(e){}
-  if(old && old.k === TOKEN && Date.now() - old.t < 5 * 36e5){ t = old.t; const had = {}; JSON.parse(old.d, (k, v) => { if(typeof v === 'string' && v.includes('/storage/v1/')) had[v.split('?')[0]] = v; return v; });
-    const swap = o => { for(const k in o){ if(typeof o[k] === 'string'){ if(o[k].includes('/storage/v1/')) o[k] = had[o[k].split('?')[0]] || o[k]; } else if(o[k] && typeof o[k] === 'object') swap(o[k]); } }; swap(r); }
-  mem.set('flk-copy2', JSON.stringify({k:TOKEN, t, d:JSON.stringify(r)}));
-}
-async function load(soft){
-  if(!TOKEN) return find();
-  const r = await api('home');
-  if(!r.ok){ if(r.error === 'link'){ D = null; mem.set('flk-copy2', ''); mem.set('flockr', ''); TOKEN = ''; return find("That link isn't working. Find your profile here."); }
-    if(!D) dead("Couldn't open your profile", say(r), true); else toast(say(r)); return; }
-  keep(r); const same = D && JSON.stringify(D) === JSON.stringify(r); D = r;
-  if(!(soft === true && (cur || win || editing || busyPick || same))) draw();
-  if(!$('link[rel=manifest]')){ const l = document.createElement('link'); l.rel = 'manifest'; l.href = `/flockr-app/${TOKEN}`; document.head.append(l); }
-}
-/* first visit: one question at a time */
-const Q = [['goal', 'What will you finish in 28 days?', 'One thing. Not a list.', 'Get my first 5 orders'], ['proof', "How will you know it's done?", 'Something another person could check.', '5 people have paid me'], ['daily', 'What will you do every day?', 'Small enough to do on a bad day.', 'Message 5 people about my products'], ['cue', 'When will you do it?', 'Tie it to something you already do every day.', 'After breakfast, before I open WhatsApp']];
-function ask(){
-  W = W || {goal:D.me.goal || '', proof:D.me.proof || '', daily:D.me.daily || '', cue:D.me.cue || ''}; const [k, h0, s, p] = Q[step], h = h0.replace('28', D.group.days);
-  $('#tabs').hidden = true; app.className = '';
-  app.innerHTML = `<div class="q"><form class="in" id="qf"><div class="bar">${LG}<span class="day">${step + 1} of 4</span></div><div class="pips">${Q.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
-    <h1>${step ? '' : esc(D.me.first) + ', '}${step ? h : h[0].toLowerCase() + h.slice(1)}</h1><p class="sub">${s}</p><textarea id="qa" rows="3" maxlength="220" aria-label="${esc(h)}" placeholder="e.g. ${esc(p)}">${esc(W[k])}</textarea><p class="er" id="qe" hidden></p>
-    <div class="ft">${step ? '<button type="button" class="b sm" id="qb" style="background:rgba(255,255,255,.14);min-height:54px">Back</button>' : ''}<button class="b red" style="flex:1">${step === 3 ? 'Save my goal' : 'Next'}</button></div></form></div>`;
-  const a = $('#qa'); if(step) a.focus(); on('#qb', 'click', () => { W[k] = a.value; step--; ask(); });
-  $('#qf').onsubmit = async e => { e.preventDefault(); W[k] = a.value.trim(); const er = t => { $('#qe').textContent = t; $('#qe').hidden = false; }; if(W[k].length < 3) return er('Write a few words first.');
-    if(step < 3){ step++; ask(); scrollTo(0, 0); return; } const r = await busy($('#qf .red'), () => api('goal', W)); if(!r.ok) return er(say(r)); W = null; step = 0; await load(); scrollTo(0, 0); };
-}
-const canPush = () => !pushOn && !(IOS && !APP) && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window && Notification.permission !== 'denied';
-function nextUp(){
-  const m = D.me, p = D.person, f = p.name ? p.name.split(' ')[0] : '', L = [
-    ['cue', !!m.cue || !m.can_goal, 'When will you do it?', 'Tie it to something you already do every day. You are far more likely to do it.', 'Choose a moment'],
-    ['person', !!p.name, 'Pick your person', 'Someone you respect, who is not in this group. They follow your progress from their own link.', 'Pick them'],
-    ['share', !!p.shared, `Send ${f || 'them'} the link`, `${f || 'They'} can't follow you until you send it.`, 'Send it'],
-    ['video', !!m.video, 'Say your goal on video', '30 seconds. Only your coach and your person can watch it.', 'Record it'],
-    ['remind', pushOn || (!canPush() && !(IOS && !APP)), 'Get a daily reminder', "One notification a day, only when you haven't checked in.", 'Set it up']];
-  if(D.group.over) return ''; const x = L.find(([k, ok]) => !ok && mem.get('flk-later-' + k) !== D.group.today); if(!x) return '';
-  return `<section class="next"><div class="pips" aria-label="${L.filter(l => l[1]).length} of ${L.length} set up">${L.map((l, i) => `<i class="${i < L.filter(q => q[1]).length ? 'on' : ''}"></i>`).join('')}</div><h2>${esc(x[2])}</h2><p class="s" style="margin-top:4px">${esc(x[3])}</p><div class="row"><button class="b sm" data-open="${{share:'person', cue:'goal'}[x[0]] || x[0]}">${x[4]}</button><button class="lk qt" data-later="${x[0]}" style="padding:0 10px">Later</button></div></section>`;
-}
-const PICK = (id, sm, s) => `<div class="pick ${sm ? 'sm' : ''}" data-for="${id}">${Object.keys(LAB).map(k => `<button class="${k} ${s === k ? 'on' : ''}" data-s="${k}">${k === 'did' && !sm ? bird() : ''}${LAB[k]}</button>`).join('')}</div>`;
-const nextMonth = () => { const g = D.group, m = D.me; if(!g.next_on || g.day < g.days - 1) return ''; const N = mon(g.next_on); return m.next ? `<section class="next"><h2>You're in for ${N}</h2><p style="margin-top:6px;font-size:17px">${esc(m.next.goal)}</p><p class="s" style="margin-top:6px">${renewLine(N)}</p><div class="row"><button class="b o sm" style="background:#fff" data-open="nextgoal">Change it</button></div></section>` : `<section class="next"><h2>Set your ${N} goal</h2><p class="s" style="margin-top:4px">We open again on ${esc(nice(g.next_on))}. Choose it now, while you remember what worked.</p><p class="s" style="margin-top:6px">${renewLine(N)}</p><div class="row"><button class="b sm" data-open="nextgoal">I'm in for ${N}</button></div></section>`; };
-const missedYest = () => { const g = D.group; return D.me.gap < 2 && g.day > 1 && g.day <= g.days + 1 && !D.me.days[plus(g.today, -1)]; };
-function today(){
-  const g = D.group, m = D.me, t = m.days[g.today], few = m.did + m.partly < 3; let c;
-  if(g.day < 1) c = `<h2>We open on ${esc(nice(g.starts_on))}</h2><p class="s" style="margin-top:4px">Then it's one check-in a day until ${esc(nice(plus(g.starts_on, g.days - 1)))}.</p>`;
-  else if(g.over) c = `<h2>${g.monthly ? mon(g.starts_on) + ' is closed' : `Your ${g.days} days are done`}</h2><p class="s" style="margin-top:4px">You did it ${times(m.did)}${m.partly ? `, and partly ${times(m.partly)}` : ''}.</p><button class="b red" data-open="share" style="margin-top:18px">Share my flock</button>`;
-  else if(!t && m.gap >= 2) c = `<h2>You went quiet for ${m.gap} days</h2><p class="s" style="margin-top:4px">What got in the way? One honest line. Your coach will see it.</p><form id="cb"><textarea id="cw" rows="2" maxlength="300" aria-label="What got in the way" style="margin-top:14px" placeholder="e.g. I travelled and lost my routine"></textarea><button class="b red" style="margin-top:12px">Start again today</button></form>`;
-  else if(!t || editing) c = `<h2>${editing ? 'Change today' : 'How did today go?'}</h2>${m.daily ? `<p class="s" style="margin-top:4px">You said: ${esc(m.cue ? m.cue + ', ' + m.daily[0].toLowerCase() + m.daily.slice(1) : m.daily)}</p>` : ''}${PICK('today')}${editing ? '<button class="lk qt" id="ec">Cancel</button>' : ''}`;
-  else c = `<div class="done">${stat(t.status)}<div><h2>${{did:'You did it today', partly:'Partly done today', missed:'You missed today'}[t.status]}</h2><p class="s">${t.cheers ? `${t.cheers} ${t.cheers === 1 ? 'person' : 'people'} cheered you.` : t.status === 'missed' ? 'Tomorrow is a new day.' : m.streak > 1 ? `${m.streak} days in a row.` : 'Come back tomorrow.'}</p>${t.seen && D.coach ? `<p class="s tick">${IC.seen}${esc(D.coach.name.split(' ')[0])} saw this</p>` : ''}</div></div>
-    ${t.note ? `<p style="margin-top:14px;font-size:17px">${esc(t.note)}</p>` : ''}${t.photo ? `<img class="pic" src="${esc(t.photo)}" alt="Your photo today">` : ''}${t.voice ? `<div style="margin-top:12px">${voice(t.voice, t.voice_s)}</div>` : ''}<div class="pair" style="margin-top:6px"><button class="lk" data-open="note">${t.note || t.photo || t.voice ? 'Edit' : 'Add what you did'}</button>${t.replies ? `<button class="lk" data-goto="community">${t.replies} ${t.replies === 1 ? 'reply' : 'replies'}</button>` : ''}<button class="lk" data-open="share">Share</button><button class="lk qt" id="ed">Change</button></div>`;
-  return `<header class="sky"><div class="bar">${LG}<span class="day">${when(g)}</span></div>${flock(g, calOf(m))}${goalH(m.goal)}${few && g.day >= 1 && !g.over ? '<p class="sub">Every day you do it, a bird joins your flock.</p>' : ''}</header>
-    <section class="ask">${c}${missedYest() ? `<div class="miss"><h2>And yesterday?</h2><p class="s" style="margin-top:2px">You didn't check in.</p>${PICK('yesterday', true)}</div>` : ''}</section>${nextMonth() || nextUp()}`;
-}
-function progress(){
-  const g = D.group, m = D.me, N = Object.entries(m.days).filter(([, v]) => v.note || v.photo || v.voice || v.why).sort((a, b) => b[0].localeCompare(a[0]));
-  return `<header class="sky"><div class="bar"><h1 class="t1">Progress</h1><button class="pill" data-open="share">Share</button></div>${nums(g, m)}</header><div class="pad">${calendar(g, calOf(m), true)}<section class="sec" style="padding-top:30px"><h2>Your notes</h2>${N.length ? N.map(([d, v]) => `<div class="nt"><p class="s">Day ${dayN(g, d)}, ${LAB[v.status].toLowerCase()}</p>${v.note ? `<p>${esc(v.note)}</p>` : ''}${v.photo ? `<img class="pic" src="${esc(v.photo)}" alt="" loading="lazy">` : ''}${v.voice ? `<div style="margin-top:8px">${voice(v.voice, v.voice_s)}</div>` : ''}${v.why ? `<p>What got in the way: ${esc(v.why)}</p>` : ''}</div>`).join('') : '<p class="s">What you write, snap or record when you check in shows here.</p>'}</section>${m.past.length ? `<section class="sec"><h2>Past months</h2>${m.past.map(p => `<div class="nt"><p class="s">${mon(p.starts_on, true)}, ${p.did + p.partly} of 28 days</p><p>${esc(p.goal || '')}</p></div>`).join('')}</section>` : ''}</div>`;
-}
-function ago(iso){ const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; }
-function three(){
-  const g = D.group, p = D.person, c = D.coach, b = D.buddy;
-  const L = (k, a, t, s) => `<button class="li" data-open="${k}">${a}<div><b>${esc(t)}</b><small>${esc(s)}</small></div>${go}</button>`;
-  const three = `<div style="padding-top:10px">${L('person', p.name ? av({name:p.name}) : none('1'), p.name || 'Someone you respect', !p.name ? 'Pick one person from your life' : p.seen ? `Your person. Last looked ${ago(p.seen)}.` : p.shared ? "Your person. Hasn't opened the link yet." : 'Your person. Send them the link.')}
-    ${L('coach', c ? av({name:c.name}) : none('2'), c ? c.name : 'Your accountability coach', c ? 'Your accountability coach' : "Genie's team is matching you")}
-    ${L('buddy', b ? av(b) : none('3'), b ? b.name : 'Someone from the community', b ? `${b.streak} in a row. ${b.today ? 'Today: ' + LAB[b.today].toLowerCase() + '.' : 'Not in yet today.'}` : D.asks.length ? `${D.asks.length} ${D.asks.length === 1 ? 'person has' : 'people have'} asked you` : g.buddies ? (D.me.buddy_ok ? 'Pick someone to pair with' : 'Only if you want one') : g.buddies_from ? `Opens ${short(g.buddies_from)}` : 'Not open yet')}</div>`;
-  const w = [p.name, c, b], k = w.filter(Boolean).length; return `<header class="sky">${trio(w)}<h1 class="t1">${['Fly with three people', 'One person with you', 'Two people with you', 'All three with you'][k]}</h1><p class="sub">They will notice if you go quiet.</p></header><div class="pad">${three}</div>`;
-}
-/* ---------- community ---------- */
-let C = null, PR = null, cBusy = false;
-async function loadC(){ if(cBusy) return; cBusy = true; const r = await api('community'); cBusy = false; if(!r.ok){ if(!C) toast(say(r)); return; } C = r; D.me.news = 0; if(tab === 'community') draw(); }
-const RE = {well:'Well done', respect:'Respect', same:'Same here'};
-function post(p){
-  const n = p.replies.length, last = p.replies[n - 1];
-  return `<article class="post"><div class="h"><button class="w" data-who="${p.who}">${av(p)}<div><b>${esc(p.name)}${p.own ? ' (you)' : ''}</b><small>${p.today ? '' : 'Day ' + p.day + '. '}${p.back ? `Back after ${p.back} quiet days` : p.birds === 1 ? 'First bird' : p.status === 'partly' ? `Partly, ${p.birds} birds so far` : `${p.birds} birds so far`}</small></div></button><button class="more" data-more="${p.id}" aria-label="More"><svg width="20" height="6" viewBox="0 0 20 6" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="2.200"/><circle cx="10" cy="3" r="2.200"/><circle cx="17" cy="3" r="2.200"/></svg></button></div>
-    ${p.note ? `<p class="n">${esc(p.note)}</p>` : ''}${p.voice ? voice(p.voice, p.voice_s) : ''}${p.pic ? `<img class="pic" src="${esc(p.pic)}" alt="Photo from ${esc(p.name)}" loading="lazy">` : ''}${p.goal ? `<p class="g">Goal: ${esc(p.goal)}</p>` : ''}
-    ${p.own ? (p.from.length ? `<p class="s" style="margin-top:12px">${esc(p.from.join(', '))} ${p.from.length === 1 ? 'has' : 'have'} your back.</p>` : '') : `<div class="re">${Object.keys(RE).map(k => `<button class="${p.my === k ? 'on' : ''}" data-re="${k}" data-id="${p.id}" aria-pressed="${p.my === k}">${RE[k]}${p.re[k] ? `<b>${p.re[k]}</b>` : ''}</button>`).join('')}</div>`}
-    ${last ? `<div class="rp" style="padding:12px 0 0">${av(last)}<div><b>${esc(last.name)}</b><p>${esc(last.body)}</p></div></div>` : ''}<button class="lk" data-rep="${p.id}">${n > 1 ? `See all ${n} replies` : 'Reply'}</button></article>`;
-}
-function community(){
-  const g = D.group, live = g.day >= 1 && !g.over, S1 = (h, s) => `<header class="sky">${crowd(g.size, live ? g.in_today : 0)}<h1 class="t1">${h}</h1><p class="sub">${s}</p></header>`, end = plus(g.starts_on, g.days - 1);
-  if(!C){ setTimeout(loadC, 0); return S1('Community', 'Opening...'); }
-  const note = C.note ? `<div class="host"><b>From Genie</b><p>${esc(C.note.text)}</p></div>` : '';
-  if(!C.joined) return S1(live ? `${g.in_today} of ${g.size} in today` : `${g.size} people, one goal each`, live ? 'A bird for everyone who has checked in.' : 'See who is doing this with you.') + `<div class="pad"><div class="rules"><div><b>Posts come from doing</b><p>What you write, snap or record at check-in is your post. There is nothing else to post.</p></div><div><b>They see your name, goal and days</b><p>Never your phone number or email. You can keep any day to yourself.</p></div><div><b>It closes on ${esc(nice(end))}</b><p>${g.monthly ? 'We rest, then open again on the 1st.' : 'Then we rest.'}</p></div></div><button class="b red" id="join">Join the community</button></div>`;
-  const strip = `<div class="strip">${C.people.map(p => `<button class="${p.in ? 'in' : ''}" data-who="${p.id}" aria-label="${esc(p.name)}${p.in ? ', in today' : ''}">${av(p)}<span>${p.me ? 'You' : esc(p.name.split(' ')[0])}</span></button>`).join('')}</div>`;
-  if(g.day < 1) return S1(`Opens ${esc(nice(g.starts_on))}`, `${C.joined_count} of ${g.size} have joined so far.`) + `<div class="pad">${note}<div style="padding-top:8px">${C.people.map(p => `<button class="li" data-who="${p.id}">${av(p)}<div><b>${esc(p.name)}${p.me ? ' (you)' : ''}</b><small>${esc(p.goal || 'Still choosing a goal')}</small></div>${go}</button>`).join('')}</div></div>`;
-  if(g.over) return S1('Closed for the month', g.next_on ? `We open again on ${esc(nice(g.next_on))}.` : 'Thank you for doing this together.') + `<div class="pad">${note}${g.next_on ? nextMonth().replace('class="next"', 'class="next" style="margin:18px 0 0"') : ''}</div>`;
-  if(C.locked) return S1(`${g.in_today} of ${g.size} in today`, 'A bird for everyone who has checked in.') + `<div class="pad">${note}<section class="sec"><h2>${C.waiting ? `${C.waiting} ${C.waiting === 1 ? 'post is' : 'posts are'} waiting for you` : 'Be the first in today'}</h2><p class="s" style="margin-top:4px">Check in and the community opens for the day. If you missed, say so. That opens it too.</p><button class="b red" data-goto="today" style="margin-top:16px">Check in</button></section></div>`;
-  const others = C.posts.filter(p => !p.own).length;
-  return S1(`${g.in_today} of ${g.size} in today`, 'A bird for everyone who has checked in.') + `<div class="pad">${note}${strip}${C.posts.map(post).join('')}<div class="end">${bird()}<h2>${others ? "That's everyone" : 'Nobody else has posted yet'}</h2><p class="s">${others ? 'Go and do your thing. See you tomorrow.' : 'Check back this evening.'}</p></div></div>`;
-}
-function you(){
-  const m = D.me, r = (k, t, s) => `<button class="li" data-open="${k}"><div><b>${t}</b><small class="cl">${esc(s)}</small></div>${go}</button>`;
-  return `<header class="sky"><div class="me">${av(m, 'xl')}<div style="min-width:0"><h1 class="t1">${esc(m.name)}</h1><label class="pill" style="margin-top:10px">${m.photo ? 'Change photo' : 'Add your photo'}<input type="file" id="ph" accept="image/*" hidden></label></div></div></header><div class="pad"><div style="margin-top:10px">${r('goal', 'Your goal', m.goal)}${r('video', 'Your video', m.video ? (m.video_public ? 'Public' : 'Private') : 'Not recorded yet')}<label class="sw" style="border-bottom:1px solid var(--line)"><span>Show me in the community<small>Name, goal and days. Never your number.</small></span><input type="checkbox" data-tog="goal_public" ${m.goal_public ? 'checked' : ''}></label>${r('remind', 'Reminders', [pushOn && 'phone', m.email_on && 'email'].filter(Boolean).join(' and ').replace(/^./, c => c.toUpperCase()) || 'Off')}
-    <div class="li" style="cursor:default"><div><b>Your plan</b><small class="cl">${PLAN.free_until && lagos() < PLAN.free_until ? `Free until ${esc(nice(PLAN.free_until))}, as a Forward 07 member. Then ${naira(PLAN.price)} a month.` : `${naira(PLAN.price)} a month.`} Renew between the ${ord(PLAN.window_from)} and the ${ord(PLAN.window_to)} of each month.</small></div></div>
-    <a class="li" id="wg" href="/app"><div><b>Work with Genie directly</b><small>${D.wants_genie ? 'Genie knows you want him as your coach' : 'Ask for him as your coach'}</small></div>${go}</a></div></div>`;
-}
-const S = {
-  share(){ return ['Share your flock', `<img id="pi" class="shot" alt="Your flock as a picture" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><label class="sw"><span>Show my goal on it</span><input type="checkbox" id="pg0" ${showGoal ? 'checked' : ''}></label><button class="b red" id="pg1" disabled>Share it</button>`]; },
-  note(){ const t = D.me.days[D.group.today] || {}; return ['What did you do?', `<form id="nf">${composer(t, 'One line is enough')}${canShow(t)}<button class="b" style="margin-top:12px">Save</button></form>`]; },
-  nextgoal(){ const m = D.me, n = m.next || {}, f = (id, l, v) => `<label class="f">${l}<textarea id="${id}" rows="2" maxlength="220">${esc(v || '')}</textarea></label>`; return [`Your ${mon(D.group.next_on)} goal`, `${m.next ? '' : '<button class="b o" id="nsame" style="margin-bottom:4px">Continue with my current goal</button>'}<form id="ng">${f('n1', 'I will', n.goal)}${f('n2', "I'll know it's done when", n.proof)}${f('n3', 'Every day I will', n.daily)}${f('n4', 'When will I do it?', n.cue)}<p class="er" id="ne" hidden></p><button class="b red" style="margin-top:18px">I'm in</button></form>`]; },
-  replies(){ const p = C.posts.find(x => x.id === arg); if(!p) return ['Replies', '<p class="s">This post is gone.</p>']; return [p.own ? 'Your post' : esc(p.name), `${p.note ? `<p style="font-size:18px">${esc(p.note)}</p>` : ''}<div style="margin:8px 0">${p.replies.map(q => `<div class="rp">${av(q)}<div><b>${esc(q.name)}${q.own ? ' (you)' : ''}</b><p>${esc(q.body)}</p></div><button class="lk qt" ${q.own ? `data-del="${q.id}"` : `data-repq="${q.id}"`}>${q.own ? 'Delete' : 'Report'}</button></div>`).join('') || '<p class="s">No replies yet.</p>'}</div><form id="rf"><textarea id="rb" rows="2" maxlength="300" placeholder="${p.own ? 'Reply' : 'Say something useful or kind'}" aria-label="Your reply"></textarea><button class="b" style="margin-top:10px">Send</button></form>`]; },
-  more(){ const p = C.posts.find(x => x.id === arg); if(!p) return ['', '']; return [p.own ? 'Your post' : `${esc(p.name)}'s post`, p.own ? '<p class="s">Only you, your coach and your person will see it.</p><button class="b" id="hide" style="margin-top:16px">Take it out of the community</button>' : '<p class="s">Report anything rude, false or unsafe. It disappears for you now, and Genie\'s team checks it.</p><button class="b" id="rpt" style="margin-top:16px">Report this post</button>']; },
-  profile(){ const x = PR, g = D.group, a = (D.askable || []).find(q => q.id === x.id); return [esc(x.name), `<div class="sky" style="border-radius:22px;padding:14px 18px 18px">${flock(g, x.cal)}<p style="font-size:20px;font-weight:750;line-height:1.2;letter-spacing:-.02em">${esc(x.goal || 'Still choosing a goal')}</p>${x.proof ? `<p class="sub">Done when: ${esc(x.proof)}</p>` : ''}</div>${g.day >= 1 ? nums(g, x) : ''}${a ? `<button class="b" data-ask="${x.id}" ${a.asked ? 'disabled' : ''} style="margin-top:18px">${a.asked ? 'Asked' : 'Ask to check on each other'}</button>` : ''}`]; },
-  day(){ const v = D.me.days[arg] || {}; return [`Day ${dayN(D.group, arg)}`, `<div class="done">${stat(v.status)}<div><h2>${LAB[v.status]}</h2><p class="s">${esc(nice(arg))}</p></div></div>${v.note ? `<p style="margin-top:16px;font-size:17px">${esc(v.note)}</p>` : ''}${v.photo ? `<img class="pic" src="${esc(v.photo)}" alt="">` : ''}${v.voice ? `<div style="margin-top:12px">${voice(v.voice, v.voice_s)}</div>` : ''}${v.why ? `<p style="margin-top:12px">What got in the way: ${esc(v.why)}</p>` : ''}${v.seen && D.coach ? `<p class="s tick" style="margin-top:12px">${IC.seen}${esc(D.coach.name.split(' ')[0])} saw this</p>` : ''}${v.cheers ? `<p class="s" style="margin-top:12px">${v.cheers} ${v.cheers === 1 ? 'person' : 'people'} cheered you.</p>` : ''}`]; },
-  goal(){ const m = D.me; return ['Your goal', m.can_goal ? `<form id="gf"><label class="f" style="margin-top:0">I will<textarea id="g1" rows="2" maxlength="220">${esc(m.goal || '')}</textarea></label><label class="f">I'll know it's done when<textarea id="g2" rows="2" maxlength="220">${esc(m.proof || '')}</textarea></label><label class="f">Every day I will<textarea id="g3" rows="2" maxlength="220">${esc(m.daily || '')}</textarea></label><label class="f">When will I do it?<textarea id="g4" rows="2" maxlength="120" placeholder="e.g. After breakfast, before I open WhatsApp">${esc(m.cue || '')}</textarea></label><p class="er" id="ge" hidden></p><button class="b" style="margin-top:18px">Save</button></form>`
-    : `<p style="font-size:22px;font-weight:750;letter-spacing:-.02em;line-height:1.25">${esc(m.goal)}</p>${m.proof ? `<p class="s" style="margin-top:16px">Done when</p><p>${esc(m.proof)}</p>` : ''}${m.daily ? `<p class="s" style="margin-top:12px">Every day</p><p>${esc(m.daily)}</p>` : ''}${m.cue ? `<p class="s" style="margin-top:12px">When</p><p>${esc(m.cue)}</p>` : ''}<p class="s" style="margin-top:18px">Your goal is locked now. Ask your coach if it needs to change.</p>`]; },
-  person(){ const p = D.person, g = D.group; if(!p.name) return ['Pick your person', `<p class="s">Someone you respect, who is not in this group. Someone you'd hate to let down.</p><form id="prf"><input type="text" id="prn" maxlength="40" placeholder="e.g. My elder sister, Tolu" aria-label="Their name" style="margin-top:16px"><button class="b" style="margin-top:12px">Save</button></form><p class="s" style="margin-top:14px">We never contact them. You send the link yourself.</p>`];
-    const msg = `Hi ${p.name.split(' ')[0]}, I've set a goal for the next ${g.days} days: ${D.me.goal}.\n\nI picked you because I respect you. You can follow how I'm doing here, and nudge me if I go quiet:\n${p.link}`;
-    return [esc(p.name), `<p class="s">${p.seen ? `Last looked ${ago(p.seen)}.` : p.shared ? "Hasn't opened the link yet." : 'Send them their link so they can follow you.'}</p><div class="stack"><a class="b wa" id="prs" href="${esc(wa(msg))}" target="_blank" rel="noopener">${p.shared ? 'Send the link again' : 'Send it on WhatsApp'}</a><a class="b o" href="${esc(p.link)}?preview=1">See what they see</a></div><button class="lk qt" id="prx" style="margin-top:8px">Choose someone else</button>`]; },
-  coach(){ const c = D.coach; return [c ? esc(c.name) : 'Your coach', `<p>${c ? `${esc(c.name.split(' ')[0])} sees when you check in and when you go quiet, and will reach out.` : "Genie's team is matching you with a coach. They'll see when you check in and when you go quiet."}</p>`]; },
-  buddy(){ const b = D.buddy, g = D.group, m = D.me; if(b) return [esc(b.name), `${b.goal ? `<p style="font-size:18px;font-weight:650">${esc(b.goal)}</p>` : ''}${nums(g, b)}${calendar(g, b.cal)}<div class="stack">${b.today ? `<p class="s">Today: ${LAB[b.today].toLowerCase()}.</p>` : `<button class="b" id="bn" ${b.nudged ? 'disabled' : ''}>${b.nudged ? 'Nudge sent' : 'Send a nudge'}</button>`}</div><button class="lk qt" id="bx">Stop checking on each other</button>`];
-    if(!g.buddies) return ['Someone from the community', `<p>${g.buddies_from ? `This opens ${esc(nice(g.buddies_from))}.` : 'This is not open yet.'} You'll be able to pair with someone in the group and check on each other. No phone numbers are shared.</p>`];
-    return ['Someone from the community', `<p class="s">You see each other's goal and days, and can nudge each other. You both have to agree. No phone numbers are shared.</p>${D.asks.map(a => `<div class="li">${av(a)}<div><b>${esc(a.name)} asked you</b>${a.goal ? `<small>${esc(a.goal)}</small>` : ''}<span style="display:flex;gap:8px;margin-top:10px"><button class="b sm" data-ans="${a.ask}" data-y="1">Yes</button><button class="b o sm" data-ans="${a.ask}">No</button></span></div></div>`).join('')}
-      ${m.buddy_ok ? (D.askable.length ? D.askable.slice(0, 40).map(a => `<div class="li">${av(a)}<div><b>${esc(a.name)}</b></div><button class="b o sm" data-ask="${a.id}" ${a.asked ? 'disabled' : ''}>${a.asked ? 'Asked' : 'Ask'}</button></div>`).join('') : '<p style="margin-top:16px">Nobody else is looking yet. Check back tomorrow.</p>') + '<button class="lk qt" data-set="buddy_ok" data-v="0">I don\'t want this</button>' : '<button class="b" data-set="buddy_ok" data-v="1" style="margin-top:18px">Yes, I want someone</button>'}`]; },
-  video(){ const m = D.me; return [m.video ? 'Your video' : 'Say your goal on video', `<p class="s">${m.video ? (m.video_public ? 'Public. Anyone with your page link can watch it.' : 'Private. Only your coach and your person can watch it.') : "30 seconds. Say your name and what you'll finish. Only your coach and your person can watch it."}</p>${m.video ? `<video src="${esc(m.video)}#t=0.1" controls playsinline preload="metadata"></video><label class="sw"><span>Make it public<small>Gives you a page you can share</small></span><input type="checkbox" data-tog="video_public" ${m.video_public ? 'checked' : ''}></label>${m.video_public ? '<button class="b" id="vsh">Share my page</button>' : ''}<div class="pair"><button class="lk" id="vr">Record again</button><button class="lk qt" id="vd">Delete it</button></div>`
-    : `<div class="stack"><button class="b red" id="vr">Record it now</button><label class="b o" style="cursor:pointer">Choose one from my phone<input type="file" id="vf" accept="video/*" hidden></label></div>`}<p id="vu" style="margin-top:14px;font-weight:650" role="status" hidden></p>`]; },
-  remind(){ const m = D.me; return ['Reminders', `<p class="s">One a day, only when you haven't checked in.</p>${pushOn ? '<p style="margin-top:16px;font-weight:700">Phone reminders are on.</p>' : IOS && !APP ? `<p style="margin-top:16px"><b>To get them on your iPhone:</b></p><p style="margin-top:6px">1. Tap Share <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M8 11V1.5M4.8 4.5L8 1.3l3.2 3.2M4 7.5H2.2v9h11.6v-9H12"/></svg> in Safari.<br>2. Tap "Add to Home Screen".<br>3. Open Flockr from your home screen and come back here.</p>` : canPush() ? '<button class="b" id="pn" style="margin-top:16px">Turn on phone reminders</button>' : `<p style="margin-top:16px">${'Notification' in window && Notification.permission === 'denied' ? 'Notifications are blocked. Allow them for this site in your browser settings.' : 'Open this page in Chrome to turn on phone reminders.'}</p>`}
-    <label class="sw" style="margin-top:12px;border-top:1px solid var(--line)"><span>Email reminder</span><input type="checkbox" data-tog="email_on" ${m.email_on ? 'checked' : ''}></label>`]; },
-};
-const TABS = [['today', 'Today', bird()], ['progress', 'Progress', '<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="20" height="17" rx="5"/><path d="M8.5 1.8v4M17.500 1.800v4M8.500 13.500l3 3 6-6"/></svg>'], ['community', 'Community', '<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 4h13a2.500 2.500 0 012.500 2.500v6a2.500 2.500 0 01-2.500 2.500H10l-4 3.500V15H4.500A2.500 2.500 0 012 12.500v-6A2.500 2.500 0 014.500 4z"/><path d="M23.500 9v7.500a2 2 0 01-2 2H20V21l-3-2.500h-3"/></svg>'], ['three', 'Your three', '<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="7.500" r="4.300"/><path d="M2 21c.5-5 3.500-7 8-7s7.500 2 8 7M17.500 3.600a4.300 4.300 0 010 7.800M20.500 15c2 .9 3.200 2.900 3.500 6"/></svg>'], ['you', 'You', '<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="7.500" r="4.700"/><path d="M4 21.500c.6-5 4-7.200 9-7.200s8.400 2.200 9 7.200"/></svg>']];
-function draw(){
-  hush();
-  if(!D.me.goal) return ask();
-  document.body.classList.add('home'); app.className = 'shell'; const T = $('#tabs'); T.hidden = false;
-  T.innerHTML = `<div>${LG}${TABS.map(([k, n, i]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${i}${n}${(k === 'three' && D.asks.length && !D.buddy) || (k === 'community' && D.me.news) ? '<u aria-label="New"></u>' : ''}</button>`).join('')}</div>`;
-  app.innerHTML = {today, progress, community, three, you}[tab](); if(cur) fill(); bind();
-}
-function fill(){ const [t, h] = S[cur](); $('#sheet').innerHTML = `<div class="hd"><h2>${t}</h2>${X}</div>${h}`; }
-/* sheets and tabs follow the phone's back button */
-let back = null;
-function open(k, a){ if(document.activeElement) back = document.activeElement; cur = k; arg = a; fill(); $('#sheet').scrollTop = 0; show(true); history.pushState({tab, s:1}, ''); bindIn('#sheet '); }
-function show(v){ $('#sheet').classList.toggle('on', v); $('#shade').classList.toggle('on', v); document.body.style.overflow = v ? 'hidden' : ''; if(v) $('#sheet').focus({preventScroll:true}); else if(back && back.isConnected) back.focus({preventScroll:true}); }
-function close(){ if(!cur && !win) return Promise.resolve(); return new Promise(r => { addEventListener('popstate', () => r(), {once:true}); history.back(); }); }
-addEventListener('popstate', e => { if(win){ win = false; hush(); $('#win').remove(); document.body.style.overflow = ''; return; } if(cur){ hush(); $$('#sheet video').forEach(v => v.pause()); cur = null; show(false); setTimeout(() => { if(!cur) $('#sheet').innerHTML = ''; }, 300); return; } if(PAGE === 'home' && D){ tab = (e.state && e.state.tab) || 'today'; draw(); scrollTo(0, 0); } });
-addEventListener('keydown', e => { if(e.key === 'Escape' && (cur || win) && !$('.ov')) close(); });
-function to(k){ if(k === tab) return scrollTo({top:0, behavior:'smooth'}); if(tab === 'today') history.pushState({tab:k}, ''); else history.replaceState({tab:k}, ''); tab = k; editing = false; hush(); draw(); scrollTo(0, 0); if(k === 'community' && C) loadC(); }
-async function act(b, a, body, ok){ const r = await busy(b, () => api(a, body)); if(!r.ok){ toast(say(r)); return false; } if(ok) toast(ok); await load(); return true; }
-function bind(){ bindIn(''); }
-/* p is '' for everything on screen, or '#sheet ' when only the sheet was redrawn */
-function bindIn(p){
-  const o = (s, e, f) => on(s.split(',').map(x => p + x).join(','), e, f);
-  o('[data-tab]', 'click', b => to(b.dataset.tab)); o('[data-goto]', 'click', b => { if(b.dataset.goto === 'community') C = null; to(b.dataset.goto); }); o('[data-open]', 'click', b => open(b.dataset.open)); o('[data-day]', 'click', b => open('day', b.dataset.day)); o('[data-x]', 'click', close);
-  o('[data-later]', 'click', b => { mem.set('flk-later-' + b.dataset.later, D.group.today); draw(); }); o('#ed', 'click', () => { editing = true; draw(); }); o('#ec', 'click', () => { editing = false; draw(); });
-  o('.pick button', 'click', async b => { const box = b.closest('.pick'), yest = box.dataset.for === 'yesterday', first = !yest && !D.me.days[D.group.today]; busyPick = true; box.querySelectorAll('button').forEach(x => { x.disabled = true; x.style.opacity = x === b ? 1 : .45; });
-    const r = await api('checkin', {status:b.dataset.s, yesterday:yest}); if(!r.ok) toast(say(r)); else { try{ navigator.vibrate && navigator.vibrate(25); }catch(e){} editing = false; C = null; if(yest) toast('Saved.'); } busyPick = false; await load(); if(r.ok && first && b.dataset.s !== 'missed'){ scrollTo(0, 0); celebrate(b.dataset.s, r.streak); } });
-  if(($('#sheet #nf') && (p || cur === 'note'))) compose();
-  o('#nf', 'submit', (f, e) => { e.preventDefault(); busy($('#nf .b'), async () => { if(!await saveProof(D.me.days[D.group.today].status)) return; await close(); toast('Saved.'); await load(); }); });
-  o('#cb', 'submit', (f, e) => { e.preventDefault(); if($('#cw').value.trim().length < 3) return $('#cw').focus(); act($('#cb .b'), 'comeback', {why:$('#cw').value}); });
-  o('#nsame', 'click', () => { const m = D.me; [['n1', m.goal], ['n2', m.proof], ['n3', m.daily], ['n4', m.cue]].forEach(([i, v]) => { $('#' + i).value = v || ''; }); $('#n1').focus(); });
-  o('#ng', 'submit', async (f, e) => { e.preventDefault(); const r = await busy($('#ng .b'), () => api('next', {goal:$('#n1').value, proof:$('#n2').value, daily:$('#n3').value, cue:$('#n4').value})); if(!r.ok){ $('#ne').textContent = say(r); $('#ne').hidden = false; return; } await close(); toast(`You're in for ${mon(D.group.next_on)}.`); await load(); });
-  o('#join', 'click', async b => { const r = await busy(b, () => api('settings', {goal_public:true})); if(!r.ok) return toast(say(r)); D.me.goal_public = true; C = null; await loadC(); });
-  o('[data-who]', 'click', async b => { if(b.dataset.who === D.me.id) return to('progress'); const r = await busy(b, () => api('profile', {id:b.dataset.who})); if(!r.ok) return toast(say(r)); PR = r.them; open('profile'); });
-  o('[data-re]', 'click', async b => { const q = C.posts.find(x => x.id === b.dataset.id), k = b.dataset.re, was = q.my; if(was) q.re[was]--; q.my = was === k ? null : k; if(q.my) q.re[k]++; const box = b.closest('.re'); box.querySelectorAll('button').forEach(x => { const z = x.dataset.re; x.className = q.my === z ? 'on' : ''; x.setAttribute('aria-pressed', q.my === z); x.innerHTML = RE[z] + (q.re[z] ? `<b>${q.re[z]}</b>` : ''); }); const r = await api('react', {id:q.id, kind:k}); if(!r.ok){ toast(say(r)); loadC(); } });
-  o('[data-rep]', 'click', b => open('replies', b.dataset.rep)); o('[data-more]', 'click', b => open('more', b.dataset.more));
-  o('#rf', 'submit', async (f, e) => { e.preventDefault(); const v = $('#rb').value.trim(); if(!v) return $('#rb').focus(); const r = await busy($('#rf .b'), () => api('reply', {id:arg, body:v})); if(!r.ok) return toast(say(r)); await loadC(); });
-  o('[data-del]', 'click', b => confirmTap(b, 'Sure?', async () => { await api('reply_delete', {reply:b.dataset.del}); await loadC(); })); o('[data-repq]', 'click', b => confirmTap(b, 'Sure?', async () => { const r = await api('report', {reply:b.dataset.repq}); toast(r.ok ? "Reported. Genie's team will check it." : say(r)); await loadC(); }));
-  o('#rpt', 'click', async b => { const r = await busy(b, () => api('report', {id:arg})); if(!r.ok) return toast(say(r)); await close(); toast("Reported. Genie's team will check it."); await loadC(); });
-  o('#hide', 'click', async b => { const q = C.posts.find(x => x.id === arg), d = plus(D.group.starts_on, q.day - 1); const r = await busy(b, () => api('checkin', {status:q.status, yesterday:d !== D.group.today, hidden:true})); if(!r.ok) return toast(say(r)); await close(); toast('Taken out.'); C = null; await load(); });
-  o('#gf', 'submit', async (f, e) => { e.preventDefault(); const r = await busy($('#gf .b'), () => api('goal', {goal:$('#g1').value, proof:$('#g2').value, daily:$('#g3').value, cue:$('#g4').value})); if(!r.ok){ $('#ge').textContent = say(r); $('#ge').hidden = false; return; } await close(); toast('Saved.'); await load(); });
-  o('#prf', 'submit', (f, e) => { e.preventDefault(); if($('#prn').value.trim()) act($('#prf .b'), 'person', {name:$('#prn').value}); else $('#prn').focus(); });
-  o('#prs', 'click', () => { api('person_shared').then(() => { D.person.shared = true; draw(); }); });
-  o('#prx', 'click', b => confirmTap(b, 'Tap again. Their link stops working.', () => act(b, 'person_reset')));
-  o('#bn', 'click', b => act(b, 'nudge', {}, 'Nudge sent.')); o('#bx', 'click', b => confirmTap(b, 'Tap again to stop', () => act(b, 'buddy_end')));
-  o('[data-ask]', 'click', b => act(b, 'buddy_ask', {id:b.dataset.ask}, 'Asked. You both have to agree.')); o('[data-ans]', 'click', b => act(b, 'buddy_answer', {ask:b.dataset.ans, yes:!!b.dataset.y}));
-  o('[data-set]', 'click', b => act(b, 'settings', {[b.dataset.set]:b.dataset.v === '1'}));
-  o('[data-tog]', 'change', async x => { const r = await api('settings', {[x.dataset.tog]:x.checked}); if(!r.ok){ x.checked = !x.checked; return toast(say(r)); } D.me[x.dataset.tog] = x.checked; if(x.dataset.tog === 'video_public') load(); else { toast('Saved.'); if(x.dataset.tog === 'goal_public') C = null; if(x.dataset.tog === 'email_on') draw(); } });
-  o('[data-ch]', 'click', b => act(b, 'cheer', {id:b.dataset.ch}));
-  o('#ph', 'change', async x => { if(!x.files[0]) return; toast('Uploading...'); const q = await send(x.files[0], 'photo'); if(q){ await api('set_media', {kind:'photo', path:q}); load(); } });
-  o('#wg', 'click', () => { api('want_genie'); });
-  o('#vr', 'click', record); o('#vf', 'change', x => x.files[0] && saveVideo(x.files[0]));
-  o('#vd', 'click', b => confirmTap(b, 'Tap again to delete', () => act(b, 'set_media', {kind:'video', path:null}, 'Deleted.')));
-  o('#vsh', 'click', () => share(`${location.origin}/flockr/${D.group.code}/m/${D.me.id}`, 'My goal on Flockr'));
-  o('#pn', 'click', pushEnable); o('#pg0', 'change', x => { showGoal = x.checked; shoot(); }); o('#pg1', 'click', sendShot); if(cur === 'share') shoot();
-}
-let pushOn = false;
-function confirmTap(b, t, f){ if(b.dataset.s) return f(); const o = b.textContent; b.dataset.s = 1; b.textContent = t; setTimeout(() => { if(b.isConnected){ delete b.dataset.s; b.textContent = o; } }, 3500); }
-async function share(url, title){ try{ if(navigator.share) return await navigator.share({title, url}); await navigator.clipboard.writeText(url); toast('Link copied.'); }catch(e){ if(e.name !== 'AbortError') prompt('Copy this link:', url); } }
-
-
-/* ---------- uploads ---------- */
-async function shrink(f){ try{ const i = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(b => r(b || f), 'image/jpeg', .82)); }catch(e){ return f; } }
-function put(url, blob, type, tick){ return new Promise(res => { const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('content-type', type); x.setRequestHeader('x-upsert', 'true'); x.upload.onprogress = e => tick && e.lengthComputable && tick(Math.round(e.loaded * 100 / e.total)); x.onload = () => res(x.status < 300); x.onerror = () => res(false); x.send(blob); }); }
-async function send(file, kind, tick){
-  const blob = kind === 'video' || kind === 'voice' ? file : await shrink(file), type = (blob.type || 'image/jpeg').split(';')[0], u = await api('upload', {kind, type});
-  if(!u.ok){ toast(say(u)); return null; } if(!await put(u.url, blob, type, tick)){ toast("The upload didn't go through. Try again."); return null; } return u.path;
-}
-async function saveVideo(f){
-  const u = $('#vu') || document.createElement('p'); if(f.size > 50 * 1048576){ u.hidden = false; u.textContent = 'That video is too big. Record it here instead, or choose one under 30 seconds.'; return; }
-  u.hidden = false; u.textContent = 'Uploading...'; const p = await send(f, 'video', n => { u.textContent = `Uploading ${n}%. Keep this page open.`; }); if(!p){ u.hidden = true; return; }
-  const r = await api('set_media', {kind:'video', path:p}); toast(r.ok ? 'Your video is saved.' : say(r)); load();
-}
-async function record(){
-  if(!navigator.mediaDevices || !window.MediaRecorder){ const f = $('#vf'); if(f) f.click(); else toast('Your browser cannot record here. Open this page in Chrome or Safari.'); return; }
-  let st; try{ st = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:720}, height:{ideal:1280}}, audio:true}); }catch(e){ toast('Allow your camera and microphone, then try again.'); return; }
-  const type = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
-  const o = document.createElement('div'); o.className = 'ov'; document.body.append(o); let rec, chunks, tm;
-  const close = () => { clearInterval(tm); if(rec && rec.state !== 'inactive'){ rec.onstop = null; rec.stop(); } st.getTracks().forEach(t => t.stop()); o.remove(); };
-  const live = () => { o.innerHTML = `<video muted autoplay playsinline style="transform:scaleX(-1)"></video><p id="rt">Say your name, and what you'll finish this month.</p><button class="b red" id="rg">Start</button><button class="b" id="rc" style="background:rgba(255,255,255,.14)">Cancel</button>`; o.querySelector('video').srcObject = st; o.querySelector('#rc').onclick = close;
-    o.querySelector('#rg').onclick = e => { const b = e.target; if(rec && rec.state === 'recording'){ rec.stop(); return; } chunks = []; rec = new MediaRecorder(st, {...(type ? {mimeType:type} : {}), videoBitsPerSecond:1500000}); rec.ondataavailable = x => x.data.size && chunks.push(x.data); rec.onstop = done; rec.start(1000); b.textContent = 'Stop'; let n = 30; o.querySelector('#rt').textContent = '30'; tm = setInterval(() => { o.querySelector('#rt').textContent = --n; if(n <= 0) rec.stop(); }, 1000); }; };
-  const done = () => { clearInterval(tm); const blob = new Blob(chunks, {type:(rec.mimeType || 'video/mp4').split(';')[0]}), u = URL.createObjectURL(blob); o.innerHTML = `<video src="${u}" controls autoplay playsinline></video><button class="b red" id="ru">Use this one</button><button class="b" id="ra" style="background:rgba(255,255,255,.14)">Record again</button>`; o.querySelector('#ru').onclick = () => { close(); saveVideo(blob); }; o.querySelector('#ra').onclick = live; };
-  live();
-}
-
-/* ---------- phone reminders ---------- */
-const key = () => Uint8Array.from(atob((VAPID + '='.repeat((4 - VAPID.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-async function pushEnable(){
-  await busy($('#pn'), async () => { try{
-    if(await Notification.requestPermission() !== 'granted'){ toast('Reminders are off. You can allow them in your browser settings.'); return; }
-    await navigator.serviceWorker.register('/sw.js'); const reg = await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription(); if(!s) s = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:key()});
-    const r = await api('push_on', {sub:s.toJSON()}); if(!r.ok) return toast(say(r)); pushOn = true; toast('Reminders are on.'); draw();
-  }catch(e){ toast("Couldn't turn reminders on. Try again."); } });
-}
-async function pushCheck(){ try{ if(Notification.permission !== 'granted') return; const reg = await navigator.serviceWorker.getRegistration(), s = reg && await reg.pushManager.getSubscription(); if(s){ const r = await api('push_on', {sub:s.toJSON()}); if(r.ok){ pushOn = true; if(D && D.me.goal && !cur) draw(); } } }catch(e){} }
-
-
-/* ---------- their person, and public page ---------- */
-async function other(kind){
-  const id = kind === 'person' ? parts[2] : parts[3], pre = qs.has('preview'), r = await api(kind + '_page', kind === 'person' ? {token:id, preview:pre} : {id});
-  if(!r.ok) return r.error === 'network' ? dead("Couldn't open this page", say(r), true) : dead(r.error === 'private' ? 'This page is private' : "This link isn't working any more", r.error === 'private' ? '' : 'Ask them to send you a new one.');
-  const t = r.them, g = r.group, f = esc(t.first), live = g.day >= 1; document.title = `${t.first} on Flockr`; app.className = 'shell bare';
-  app.innerHTML = `${pre ? '<div class="pad" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><p class="s">This is what your person sees</p><a class="lk" href="javascript:history.back()">Back</a></div>' : ''}
-    <header class="sky"><div class="bar">${LG}<span class="day">${when(g)}</span></div>${flock(g, t.cal)}<div style="display:flex;gap:12px;align-items:center;margin:6px 0 14px" class="bar">${av(t)}<p style="flex:1;font-weight:650">${esc(t.name)}${kind === 'person' && r.you ? ` picked you, ${esc(r.you.split(' ')[0])}` : ''}</p></div>${goalH(t.goal || `${t.first} is still writing a goal`)}${t.proof ? `<p class="sub">Done when: ${esc(t.proof)}</p>` : ''}</header>
-    <div class="pad">${kind === 'person' && live && !g.over ? `<section class="sec"><div class="done">${t.today ? stat(t.today) : ''}<div><h2>${t.today ? {did:`${f} did it today`, partly:`${f} partly did it today`, missed:`${f} missed today`}[t.today] : `${f} hasn't checked in today`}</h2><p class="s">${t.today === 'did' ? 'Tell them you saw it.' : 'A word from you counts more than any reminder.'}</p></div></div>${t.today === 'did' ? `<a class="b wa" style="margin-top:16px" target="_blank" rel="noopener" href="${esc(wa(`${t.first}, I saw you did it today. Keep going.`))}">Message ${f} on WhatsApp</a>` : `<button class="b red" id="pg" style="margin-top:16px" ${r.nudged || pre ? 'disabled' : ''}>${r.nudged ? 'Nudge sent' : `Send ${f} a nudge`}</button>`}</section>` : ''}
-    ${live ? `<section class="sec">${nums(g, t)}${calendar(g, t.cal)}</section>` : ''}${t.daily ? `<section class="sec"><p class="s">What ${f} does every day</p><p style="font-size:18px;font-weight:650">${esc(t.daily)}</p></section>` : ''}
-    ${t.video ? `<section class="sec"><h2>${f} said it on video</h2><video src="${esc(t.video)}#t=0.1" controls playsinline preload="metadata"></video></section>` : ''}
-    ${(t.notes || []).length ? `<section class="sec"><h2>In ${f}'s words</h2>${t.notes.map(n => `<div class="nt"><p class="s">Day ${n.day}, ${LAB[n.status].toLowerCase()}</p><p>${esc(n.note)}</p></div>`).join('')}</section>` : ''}
-    ${kind === 'person' ? '<p class="s" style="margin-top:24px">Keep this link. It always shows their latest progress.</p>' : '<a class="b" href="/events" style="margin-top:28px">Come to the next Forward</a>'}</div>`;
-  on('#pg', 'click', async b => { const x = await busy(b, () => api('person_page', {token:id, nudge:true})); toast(x.ok ? 'Nudge sent.' : say(x)); if(x.ok) other(kind); });
-}
-
-/* ---------- coach ---------- */
-let CO = null, cseg = null;
-async function coach(){
-  TOKEN = parts[2]; const r = await api('coach_page'); if(!r.ok) return r.error === 'network' ? dead("Couldn't open this page", say(r), true) : dead("This link isn't working any more", "Ask Genie's team for a new one."); CO = r; coachDraw();
-}
-S.member = () => { const x = CO.people.find(p => p.id === arg), g = CO.group; return [esc(x.name), `<p style="font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.3">${esc(x.goal || 'No goal yet')}</p>${x.why ? `<p style="margin-top:10px"><b>What got in the way:</b> ${esc(x.why)}</p>` : ''}${x.proof ? `<p class="s" style="margin-top:6px">Done when: ${esc(x.proof)}</p>` : ''}${x.daily ? `<p class="s">Every day: ${esc(x.daily)}</p>` : ''}<div style="display:flex;gap:10px;margin-top:16px"><button class="b" data-nu="${x.id}" ${x.nudged ? 'disabled' : ''}>${x.nudged ? 'Nudge sent' : 'Send a nudge'}</button>${x.phone ? `<a class="b wa" target="_blank" rel="noopener" href="https://wa.me/${esc(String(x.phone).replace(/\D/g, '').replace(/^0/, '234'))}">WhatsApp</a>` : ''}</div>${nums(g, x)}${calendar(g, x.cal)}${(x.latest || []).map(l => `<div class="nt"><p class="s">Day ${l.day}, ${LAB[l.status].toLowerCase()}</p>${l.note ? `<p>${esc(l.note)}</p>` : ''}${l.voice ? `<div style="margin-top:8px">${voice(l.voice, l.voice_s)}</div>` : ''}${l.pic ? `<img class="pic" src="${esc(l.pic)}" alt="" loading="lazy">` : ''}</div>`).join('')}${x.video ? `<video src="${esc(x.video)}#t=0.1" controls playsinline preload="none"></video>` : ''}`]; };
-function coachDraw(){
-  const r = CO, P = r.people, G = {quiet:P.filter(x => x.quiet), wait:P.filter(x => !x.quiet && !x.today), inn:P.filter(x => x.today)}; if(!cseg) cseg = G.quiet.length ? 'quiet' : G.wait.length ? 'wait' : 'inn';
-  const row = x => `<button class="li" data-m="${x.id}">${av(x)}<div><b>${esc(x.name)}${x.unseen ? '<i class="nw" title="New"></i>' : ''}</b><small class="cl">${esc(x.goal || 'No goal yet')}</small></div><span class="chip ${x.today || (x.quiet ? 'quiet' : '')}">${x.today ? LAB[x.today] : x.quiet ? `${x.since} days quiet` : `${x.streak} in a row`}</span></button>`;
-  const E = {quiet:'Nobody has gone quiet.', wait:'Everyone else has checked in.', inn:'Nobody has checked in yet today.'};
-  app.className = 'shell bare'; app.innerHTML = `<header class="sky"><div class="bar">${LG}<span class="day">${when(r.group)}</span></div><h1 class="goal" style="margin-top:22px">${P.length ? `${G.inn.length} of ${P.length} in today` : 'Nobody is assigned to you yet'}</h1><p class="sub">${esc(r.coach)}, ${P.length ? 'these are your people.' : 'your people will show here.'}</p></header>
-    ${P.length ? `<div class="pad"><div class="seg">${[['quiet', 'Quiet'], ['wait', 'Not in yet'], ['inn', 'In today']].map(([k, n]) => `<button class="${cseg === k ? 'on' : ''}" data-cs="${k}" aria-pressed="${cseg === k}">${n} ${G[k].length}</button>`).join('')}</div><div style="padding-top:8px">${G[cseg].map(row).join('') || `<p class="s" style="padding:24px 0">${E[cseg]}</p>`}</div></div>` : ''}`;
-  on('[data-cs]', 'click', b => { cseg = b.dataset.cs; coachDraw(); });
-  on('[data-m]', 'click', b => { open('member', b.dataset.m); const z = CO.people.find(q => q.id === b.dataset.m); if(z.unseen){ z.unseen = 0; api('coach_page', {seen:z.id}); const d = b.querySelector('.nw'); if(d) d.remove(); } on('[data-nu]', 'click', async n => { const x = await busy(n, () => api('coach_page', {nudge:n.dataset.nu})); toast(x.ok ? 'Nudge sent.' : say(x)); if(x.ok){ n.disabled = true; n.textContent = 'Nudge sent'; CO.people.find(q => q.id === n.dataset.nu).nudged = true; } }); });
-}
-
-if(PAGE === 'home'){ if(TOKEN) quick(); load(true).then(pushCheck); document.addEventListener('visibilitychange', () => { if(!document.hidden && D && D.me.goal && !cur && !$('.ov') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName) && D.group.today !== new Date(Date.now() + 36e5).toISOString().slice(0, 10)) load(); }); }
-else if(PAGE === 'coach') coach(); else other(PAGE);
-$('#shade').onclick = close;
+// Immediate route detection — no DOMContentLoaded wait needed
+if(/^\/flockr\/admin\/?$/.test(window.location.pathname)){document.documentElement.setAttribute('data-route','admin');}
+// Witness invite: accepts /witness/<t>, /?witness=<t>, or /#/witness/<t>
+if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.test(window.location.search)||/witness[\/=]/.test(window.location.hash)){document.documentElement.setAttribute('data-route','witness');}
 </script>
+<div id="oi-splash" aria-hidden="true"><div class="oi-sp-in"><img src="/flockr.svg" width="84" height="84" alt="" style="border-radius:22px"><div class="oi-sp-word">FLOCKR</div></div></div>
+<script>
+(function(){
+  var sp=document.getElementById("oi-splash"), r=document.documentElement.getAttribute("data-route");
+  if(r==="admin"||r==="witness"){ sp.remove(); return; }
+  document.documentElement.classList.add("oi-splashing");
+  function done(){ if(!sp.parentNode) return; sp.classList.add("out"); document.documentElement.classList.remove("oi-splashing"); document.documentElement.classList.add("oi-arrived"); setTimeout(function(){ sp.remove(); }, 420); }
+  var quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(done, quick ? 350 : 1450);
+})();
+</script>
+<div id="grain-overlay"></div>
+<div id="app">
+
+<!-- LANDING -->
+<div id="s-land" class="screen active">
+  <div id="landing-hero" class="dz-hero" style="align-items:flex-start;text-align:left;position:relative">
+    <div class="oi-glow" aria-hidden="true"></div>
+    <div id="landing-canvas-layer" class="dz-canvas-layer"></div>
+    <div class="kl-wrap oi-page">
+      <nav class="kl-nav oi-in" style="--d:0">
+        <span class="oi-brand" style="display:inline-flex;align-items:center;gap:10px"><img src="/flockr.svg" alt="" width="34" height="34" style="border-radius:9px">FLOCKR</span>
+        <span class="kl-signin" onclick="showSignIn()">Sign in <span aria-hidden="true">&rarr;</span></span>
+      </nav>
+      <header class="oi-hero">
+        <div class="oi-hero-text">
+          <h1 class="kl-h1 oi-in" style="--d:1"><span class="kl-h1-line">One goal. 28&nbsp;days.</span><span class="kl-h1-line ac">Finish it with people.</span></h1>
+          <p class="kl-sub oi-in" style="--d:2">Pick the one thing you keep putting off. Show proof every day, next to other people doing the same.</p>
+          <div class="oi-cta-row oi-in" style="--d:3">
+            <button class="bp kl-cta" id="fk-cta" onclick="startOB()">Begins 1 January</button>
+            <span class="oi-cta-note" id="fk-note"></span>
+          </div>
+        </div>
+        <div class="oi-hero-art oi-in" style="--d:2"><svg viewBox="0 0 640 380" role="img" aria-label="Birds flying together towards the sun" xmlns="http://www.w3.org/2000/svg">
+          <defs><g id="fkb"><path d="M-118,44 C-70,34 -52,-4 -4,-14 C26,-20 44,-34 70,-34 C88,-34 98,-24 122,-18 C98,-10 92,2 78,20 C54,52 6,62 -34,50 C-62,46 -88,58 -126,72 C-112,60 -108,52 -118,44Z"/><path d="M44,-24 C30,-74 -18,-112 -86,-122 C-72,-72 -50,-30 -12,2 C10,4 36,-4 44,-24Z"/></g></defs>
+          <circle cx="430" cy="180" r="135" fill="#E2492A"/>
+          <g transform="translate(440 150) rotate(-14) scale(.98)" fill="#FFFDF8"><use href="#fkb"/></g>
+          <g transform="translate(262 232) rotate(-14) scale(.62)" fill="#FFFDF8" opacity=".92"><use href="#fkb"/></g>
+          <g transform="translate(478 292) rotate(-14) scale(.56)" fill="#121110"><use href="#fkb"/></g>
+          <g transform="translate(132 296) rotate(-14) scale(.42)" fill="#FFFDF8" opacity=".6"><use href="#fkb"/></g>
+          <g transform="translate(196 132) rotate(-14) scale(.36)" fill="#FFFDF8" opacity=".5"><use href="#fkb"/></g>
+        </svg></div>
+      </header>
+      <section class="oi-sec oi-how">
+        <p class="oi-label">How it works</p>
+        <div class="oi-how-grid">
+          <div class="oi-steps">
+            <div class="oi-step"><span class="oi-num">01</span><h3>Name one goal</h3><p>Small enough to finish in 28 days. Big enough to scare you a little.</p></div>
+            <div class="oi-step"><span class="oi-num">02</span><h3>Show proof every day</h3><p>A photo, a voice note, a link or a few words. Anything that shows you did the work.</p></div>
+            <div class="oi-step"><span class="oi-num">03</span><h3>Someone is watching</h3><p>Your proof gets checked and you get a reply. You can also invite someone you respect to see whether you showed up.</p></div>
+          </div>
+          <div class="oi-board" aria-label="What your dashboard looks like">
+            <div class="oi-board-top"><div><span class="oi-eyebrow">Your board</span><b>Day 9 of 28</b></div><div class="oi-streak"><b>8</b><span>day streak</span></div></div>
+            <div class="oi-tiles" id="fk-tiles" style="grid-template-columns:repeat(7,minmax(0,1fr))"></div>
+            <div class="oi-key"><span><i class="k-up"></i>&#10003; Uploaded</span><span><i class="k-done"></i>&#10003;&#10003; Checked</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="oi-sec oi-for">
+        <p class="oi-label">What it costs</p>
+        <ul><li><span id="fk-price">₦15,000</span> for the 28 days.</li><li>Got a code? Type it when you join and you get in free.</li><li>Everybody starts on the 1st, so you're never the only one on day 1.</li></ul>
+      </section>
+      <footer class="oi-foot"><span class="oi-brand sm" style="display:inline-flex;align-items:center;gap:8px"><img src="/flockr.svg" alt="" width="24" height="24" style="border-radius:7px">FLOCKR</span><a href="/">Part of Genie's work. See everything &rarr;</a></footer>
+    </div>
+  </div>
+</div>
+
+<!-- ONBOARDING -->
+<div id="s-ob" class="screen">
+  <div class="nav">
+    <div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div>
+    <span id="ob-ct" class="muted" style="font-size:12px"></span>
+  </div>
+  <div style="height:2px;background:#1b1b1b"><div id="ob-bar" style="height:100%;background:#E2492A;transition:width .4s;width:0%"></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px 20px">
+    <div id="ob-body" style="max-width:500px;width:100%"></div>
+  </div>
+</div>
+
+<!-- DURATION SELECTOR -->
+<div id="s-duration" class="screen">
+  <div class="nav"><div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:28px 20px">
+    <div style="max-width:480px;width:100%">
+      <span class="lbl lbl-a" style="display:block;margin-bottom:6px">CHOOSE YOUR CHALLENGE</span>
+      <h2 style="font-size:22px;font-weight:900;margin-bottom:4px">How long are you committing?</h2>
+      <p class="muted mb20" style="font-size:13px">Pick your duration. The grid is your battleground.</p>
+
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:20px">
+        <button class="dur-btn active" id="dur-15" onclick="selectDuration(15)">15 Days</button>
+        <button class="dur-btn" id="dur-30" onclick="selectDuration(30)">30 Days</button>
+        <button class="dur-btn" id="dur-90" onclick="selectDuration(90)">3 Months</button>
+      </div>
+
+      <div style="background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:6px">
+        <div id="dur-grid" class="dur-grid cols-7"></div>
+        <div style="margin-top:12px">
+          <div class="goal-slot active" id="goal-slot-1">GOAL 1</div>
+          <div class="goal-slot" id="goal-slot-2" style="display:none">GOAL 2</div>
+        </div>
+      </div>
+
+      <div id="tier-card-wrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- COMMITMENT -->
+<div id="s-commit" class="screen">
+  <div class="nav"><div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px 20px">
+    <div style="max-width:480px;width:100%">
+      <span class="lbl lbl-a" style="color:#4dc98a">YOU'RE IN</span>
+      <h2 style="font-size:22px;font-weight:900;margin-bottom:6px">Now sign your commitment.</h2>
+      <p class="muted mb16" style="font-size:13px" id="commit-sub">This is the document you are accountable to.</p>
+      <div class="card mb16" style="padding:20px">
+        <div id="cl-text" style="font-size:14px;line-height:1.9;font-style:italic;min-height:60px"></div>
+        <p style="font-size:13px;line-height:1.8;color:#E2492A;margin-top:14px;padding-top:14px;border-top:1px solid rgba(226,73,42,.15)">If you fall off, come back and tell me. I'd rather hear from you than lose you to silence. That door doesn't close here.</p>
+        <div style="height:1px;background:#171717;margin:16px 0"></div>
+        <span class="lbl">YOUR SIGNATURE</span>
+        <input id="sig" type="text" placeholder="Type your full name to sign" style="font-style:italic">
+      </div>
+      <button id="commit-btn" class="bp" style="width:100%;font-size:15px;padding:13px" onclick="doCommit()" disabled>I Commit. Start my 28 days →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT GATE -->
+<div id="s-pay" class="screen">
+  <div class="nav"><div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px 20px">
+    <div style="max-width:420px;width:100%">
+      <span class="lbl lbl-a">SECURE YOUR SPOT</span>
+      <h2 style="font-size:22px;font-weight:900;margin-bottom:6px">Join Flockr</h2>
+      <p class="muted mb20" style="font-size:13px;line-height:1.65">One payment covers your 28 days.</p>
+      
+      <div class="card ca mb16" id="pay-summary">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <div>
+            <p style="font-size:16px;font-weight:900" id="pay-tier-name">Flockr</p>
+            <p class="muted" style="font-size:11px" id="pay-tier-desc">28 days · 1 goal</p>
+          </div>
+          <p style="font-size:22px;font-weight:900;color:#E2492A" id="pay-price">₦15,000</p>
+        </div>
+        <div style="height:1px;background:rgba(226,73,42,.15);margin-bottom:10px"></div>
+        <div class="row mb6" style="gap:6px"><span class="ok" style="font-size:10px">✓</span><span style="font-size:12px;color:var(--mid)">Show proof every day and get a reply</span></div>
+        <div class="row mb6" style="gap:6px"><span class="ok" style="font-size:10px">✓</span><span style="font-size:12px;color:var(--mid)">Progress tracking on your dashboard</span></div>
+        <div class="row mb6" style="gap:6px"><span class="ok" style="font-size:10px">✓</span><span style="font-size:12px;color:var(--mid)" id="pay-call-info">Everybody starts and finishes together</span></div>
+      </div>
+
+      <div class="mb16" id="code-wrap" style="display:none">
+        <p style="font-size:11px;font-weight:700;color:#5a5a5a;margin-bottom:6px">ACCESS CODE</p>
+        <div class="row" style="gap:8px">
+          <input id="access-code-input" type="text" placeholder="Enter code" style="flex:1;text-transform:uppercase;font-size:13px;padding:10px 14px">
+          <button class="bs" style="padding:10px 16px;font-size:13px;flex-shrink:0" onclick="applyAccessCode()">Apply</button>
+        </div>
+        <p id="access-code-msg" style="font-size:11px;margin-top:6px;display:none"></p>
+      </div>
+
+      <div id="pay-email-area" class="mb12">
+        <p style="font-size:11px;font-weight:700;color:#5a5a5a;margin-bottom:6px">YOUR EMAIL</p>
+        <input id="pay-email" type="email" placeholder="your@email.com" style="font-size:13px;padding:10px 14px">
+        <p class="muted" style="font-size:10px;margin-top:4px">Used to sign back in and receive updates</p>
+      </div>
+
+      <div class="mb16">
+        <p style="font-size:11px;font-weight:700;color:#5a5a5a;margin-bottom:6px">YOUR PHONE NUMBER</p>
+        <input id="pay-phone" type="tel" placeholder="+234..." style="font-size:13px;padding:10px 14px">
+        <p class="muted" style="font-size:10px;margin-top:4px">You'll use this with your email to sign in</p>
+      </div>
+
+      <div class="mb16">
+        <p style="font-size:11px;font-weight:700;color:#5a5a5a;margin-bottom:6px">HOW DO YOU WANT TO PAY?</p>
+        <div class="paym">
+          <label class="paym-o"><input type="radio" name="paym" value="transfer" checked><span><b>Bank transfer</b><em>From any Nigerian bank app. Confirms by itself.</em></span></label>
+          <label class="paym-o"><input type="radio" name="paym" value="card"><span><b>Card</b><em>Visa, Mastercard or Verve. Works from abroad.</em></span></label>
+          <label class="paym-o"><input type="radio" name="paym" value="other"><span><b>USSD or bank account</b><em>No card needed.</em></span></label>
+        </div>
+      </div>
+      <button id="pay-btn" class="bp" style="width:100%;font-size:15px;padding:14px" onclick="initiatePayment()">
+        Pay & Start Challenge →
+      </button>
+      <p id="pay-status" class="muted" style="font-size:11px;text-align:center;margin-top:8px"></p>
+      <p style="font-size:11px;color:#8a8a8a;text-align:center;margin-top:6px">🔒 Paid securely through Paystack</p>
+      <p style="font-size:11px;text-align:center;margin-top:10px"><a href="#" onclick="document.getElementById('code-wrap').style.display='block';this.parentNode.style.display='none';return false" style="color:#8a8a8a;text-decoration:underline">Have an access code?</a></p>
+      <style>.paym{display:grid;gap:8px}.paym-o{display:flex;gap:10px;align-items:flex-start;padding:12px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);cursor:pointer}.paym-o input{margin:2px 0 0;accent-color:#E2492A;width:16px;height:16px;flex:none}.paym-o b{display:block;font-size:13.5px}.paym-o em{display:block;font-style:normal;font-size:11.5px;color:#8a8a8a}.paym-o:has(input:checked){border-color:#E2492A}</style>
+      <p style="font-size:10px;color:#5a5a5a;text-align:center;margin-top:12px;line-height:1.5">Need help? Email <a href="mailto:genie@eugeneobo.com" style="color:#E2492A;text-decoration:none">genie@eugeneobo.com</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- PHOTO UPLOAD -->
+<div id="s-photo" class="screen">
+  <div class="nav"><div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px 20px">
+    <div style="max-width:420px;width:100%;text-align:center">
+      <div style="display:flex;align-items:center;justify-content:center;margin-bottom:24px">
+        <div id="photo-preview-circle" style="width:68px;height:68px;border-radius:50%;border:2px solid #E2492A;overflow:hidden;background:var(--s3);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);font-size:18px;z-index:2;position:relative;animation:popIn .5s ease forwards">?</div>
+        <div style="width:68px;height:68px;border-radius:50%;border:2px solid rgba(226,73,42,.4);overflow:hidden;background:#E2492A;margin-left:-18px;z-index:1;position:relative;animation:popIn .5s ease .15s forwards;opacity:0;animation-fill-mode:forwards">
+          <img class="genie-photo-img" src="" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block">
+        </div>
+      </div>
+      <span class="lbl lbl-a" style="display:block;margin-bottom:6px">ONE LAST THING</span>
+      <h2 style="font-size:21px;font-weight:900;margin-bottom:8px">Add your photo</h2>
+      <p class="muted mb24" style="font-size:13px;line-height:1.65">So Genie knows who he's working with. This shows on your dashboard and helps the challenge feel personal.</p>
+      <div class="avatar-upload" id="photo-upload-zone" style="margin:0 auto 20px;width:96px;height:96px" onclick="el('photo-file').click()">
+        <img id="photo-preview-large" style="width:100%;height:100%;object-fit:cover;display:none">
+        <div id="photo-placeholder" style="text-align:center;padding:10px"><p style="font-size:22px;margin-bottom:4px">+</p><p style="font-size:10px;color:var(--muted)">Upload photo</p></div>
+      </div>
+      <input type="file" id="photo-file" accept="image/*" style="display:none" onchange="handlePhoto(this)">
+      <div class="col" style="align-items:center">
+        <button class="bp" id="photo-continue-btn" style="width:100%;max-width:280px;padding:12px;font-size:15px" onclick="goTo('dash')">Continue →</button>
+        <button class="bg" onclick="goTo('dash')" style="font-size:12px;margin-top:4px">Skip for now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GENIE TRANSITION -->
+<div id="s-transition" class="screen">
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:48px 24px;text-align:center">
+    <div style="max-width:420px;width:100%;animation:popIn .5s ease forwards">
+      <div style="width:64px;height:64px;border-radius:50%;border:3px solid #E2492A;overflow:hidden;margin:0 auto 24px;background:#E2492A">
+        <img class="genie-photo-img" src="" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block">
+      </div>
+      <span class="lbl lbl-a" style="display:block;margin-bottom:8px">FROM GENIE</span>
+      <p id="genie-transition-msg" style="font-size:clamp(17px,3vw,22px);font-weight:600;line-height:1.65;color:#ebebeb;margin-bottom:32px"></p>
+      <button class="bp" style="width:100%;max-width:280px;font-size:15px;padding:13px" onclick="goTo('dash')">Open My Dashboard →</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="s-dash" class="screen">
+  <div class="nav" style="padding:10px 18px">
+    <div id="profile-area" style="display:flex;align-items:center;gap:10px;cursor:pointer;position:relative" onclick="openProfile()">
+      <span id="menu-new-dot" style="display:none;position:absolute;top:-2px;left:30px;z-index:5;width:9px;height:9px;border-radius:50%;background:#E2492A;border:2px solid #060606;box-shadow:0 0 0 0 rgba(226,73,42,.5);animation:menuDotPulse 2s infinite"></span>
+      <div class="circles-wrap" style="height:40px;width:72px;flex-shrink:0;position:relative">
+        <div class="circle-img circle-user initials" id="dash-user-circle" style="width:36px;height:36px;left:2px;font-size:11px;z-index:2">?</div>
+        <img class="circle-img circle-genie genie-photo-img" style="width:36px;height:36px;left:20px;z-index:1" src="" alt="Genie">
+      </div>
+      <div>
+        <p style="font-size:11px;font-weight:700;line-height:1.2" id="dash-user-name">Loading...</p>
+        <p style="font-size:10px;color:var(--muted)">with Genie</p>
+      </div>
+    </div>
+    <div class="row" style="gap:10px">
+      <span class="bdg bdg-a" id="day-bdg" onclick="_adminTap()">Day 1 / 15</span>
+    </div>
+  </div>
+  <div class="sb">
+    <div id="miss-gate"></div>
+    <div id="goal-bar"></div>
+    <div class="card mb10" id="goal-c"></div>
+    <div id="coach-notes"></div>
+    <div class="card mb10">
+      <div class="row mb12" style="justify-content:space-between">
+        <span class="lbl m0" id="grid-lbl">CHALLENGE GRID</span>
+        <div class="row" style="gap:10px;font-size:9px;color:#5a5a5a">
+          <span class="row" style="gap:3px"><span style="width:6px;height:6px;border-radius:50%;background:#4dc98a;display:inline-block"></span>Up</span>
+          <span class="row" style="gap:3px"><span style="width:6px;height:6px;border-radius:50%;background:#E0A030;display:inline-block"></span>Miss</span>
+        </div>
+      </div>
+      <div class="g15" id="d-grid"></div>
+      <div class="row mt12" id="day-nav-row" style="display:none">
+        <button class="bs" id="prev-b" style="padding:7px 12px;font-size:11px" onclick="chDay(-1)">← Prev</button>
+        <button class="bs" id="next-b" style="padding:7px 12px;font-size:11px" onclick="chDay(1)">Next →</button>
+        <span class="muted" id="sim-l" style="margin-left:auto;font-size:10px">Sim day 1</span>
+      </div>
+    </div>
+    <div id="completion-slot"></div>
+    <div class="card mb10" id="stats-card" style="display:none"></div>
+    <div id="plan-area"></div>
+    <div id="call-day-banner" style="display:none;margin-bottom:10px;padding:12px 14px;background:rgba(226,73,42,.06);border:1px solid rgba(226,73,42,.18);border-radius:10px">
+      <p style="font-size:12px;font-weight:700;color:#E2492A;margin-bottom:2px">Today is a call day</p>
+      <p style="font-size:12px;color:#888;line-height:1.5">Upload your proof first, then <a id="call-day-link" href="#" target="_blank" style="color:#E2492A;text-decoration:none">book your call with Genie →</a></p>
+    </div>
+    <div id="rec-c"></div>
+  </div>
+  <div class="stk">
+    <button id="up-btn" class="bp" style="width:100%;max-width:320px;font-size:15px;padding:13px" onclick="openMod()">Upload Day 1 Proof ↑</button>
+  </div>
+</div>
+
+<!-- FLOATING CHAT -->
+<div id="chat-fab" onclick="toggleFloatingChat()" style="display:none">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  <span class="chat-fab-label">Message Genie</span>
+  <span id="msg-badge" class="chat-fab-badge" style="display:none">0</span>
+</div>
+<div id="chat-float" class="chat-float" style="display:none">
+  <div class="chat-float-header">
+    <span style="font-weight:700;font-size:14px">Message Genie</span>
+    <button onclick="toggleFloatingChat()" style="background:none;border:none;color:#888;font-size:18px;cursor:pointer;padding:0 4px">✕</button>
+  </div>
+  <div id="chat-container"></div>
+</div>
+
+<!-- DAY COMPLETE -->
+<div id="s-d15" class="screen">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 20px;text-align:center;position:relative;overflow:hidden">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,rgba(226,73,42,.1),transparent 60%);pointer-events:none"></div>
+    <div style="position:relative;z-index:1;width:100%;max-width:400px">
+
+      <div class="proof-card" id="proof-card">
+        <div class="proof-seal pc-anim" style="animation-delay:.2s"><span style="animation:sealSpin .8s ease forwards;display:inline-block">✦</span></div>
+        <span class="lbl lbl-a pc-anim" style="display:block;text-align:center;letter-spacing:.18em;margin-bottom:4px;animation-delay:.4s" id="pf-dur-lbl">CHALLENGE COMPLETE</span>
+        <p id="pf-lbl" class="pc-anim" style="font-size:10px;font-weight:700;letter-spacing:.1em;color:#888;text-align:center;margin-bottom:14px;animation-delay:.5s"></p>
+        
+        <div class="pc-anim" style="display:flex;align-items:center;justify-content:center;gap:-8px;margin-bottom:16px;animation-delay:.6s">
+          <div id="pf-user-photo" style="width:48px;height:48px;border-radius:50%;border:2px solid #E2492A;overflow:hidden;background:var(--s3);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);font-size:14px;z-index:2">?</div>
+          <div style="width:48px;height:48px;border-radius:50%;border:2px solid rgba(226,73,42,.4);overflow:hidden;background:#E2492A;margin-left:-12px;z-index:1">
+            <img id="genie-avatar-1" class="genie-photo-img" src="" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block">
+          </div>
+        </div>
+
+        <h2 class="hero-title pc-anim" style="font-size:clamp(32px,7vw,44px);font-weight:400;line-height:1.1;margin-bottom:12px;animation-delay:.7s">You proved it.</h2>
+        
+        <div class="pc-anim" style="display:flex;justify-content:center;gap:4px;margin-bottom:16px;animation-delay:.8s">
+          <div class="proof-stat"><div class="proof-stat-num" id="pf-days">15</div><div class="proof-stat-lbl">DAYS</div></div>
+          <div style="width:1px;background:rgba(226,73,42,.15);margin:6px 12px"></div>
+          <div class="proof-stat"><div class="proof-stat-num" id="pf-uploads">15</div><div class="proof-stat-lbl">UPLOADS</div></div>
+          <div style="width:1px;background:rgba(226,73,42,.15);margin:6px 12px"></div>
+          <div class="proof-stat"><div class="proof-stat-num" id="pf-streak">15</div><div class="proof-stat-lbl">STREAK</div></div>
+        </div>
+
+        <p id="pf-goal" class="pc-anim" style="font-size:12px;color:#888;line-height:1.6;margin-bottom:14px;animation-delay:.9s"></p>
+        <p id="pf-txt" class="pc-anim" style="font-size:14px;line-height:1.75;color:#ebebeb;margin-bottom:0;animation-delay:1s"></p>
+        
+        <div class="proof-watermark">FLOCKR</div>
+      </div>
+
+      <div class="proof-share-hint" style="margin-top:12px;animation:heroFadeUp .5s ease 1.2s forwards;opacity:0"><span>↑</span> Screenshot this</div>
+
+      <div class="col mt12" style="opacity:0;animation:heroFadeUp .5s ease 1.5s forwards">
+        <button class="bp" style="width:100%;font-size:15px;padding:14px" onclick="_startNewChallenge()">Start a New Challenge</button>
+        <button class="bs" style="width:100%;font-size:14px;padding:12px;margin-top:8px" onclick="openFinishedDash()">View my dashboard</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="s-admin" class="screen">
+  <div class="nav" style="flex-shrink:0">
+    <div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div>
+    <div class="row" style="gap:12px">
+      <span class="lbl lbl-a m0" style="letter-spacing:.08em">ADMIN</span>
+      <button class="bs" style="padding:5px 11px;font-size:11px" onclick="adminDataLoaded=false;renderAdmin()">↻</button>
+      <button class="bs" style="padding:5px 11px;font-size:11px" onclick="window.location='/'">← Home</button>
+    </div>
+  </div>
+
+  <!-- Tab bar -->
+  <div class="admin-tabs" id="admin-tab-bar">
+    <button id="tab-overview" class="admin-tab active" onclick="adminTab('overview')">Overview</button>
+    <button id="tab-messages" class="admin-tab" onclick="adminTab('messages')">Messages</button>
+    <button id="tab-challengers" class="admin-tab" onclick="adminTab('challengers')">Challengers</button>
+    <button id="tab-flagged" class="admin-tab" onclick="adminTab('flagged')">Attention</button>
+    <button id="tab-inbox" class="admin-tab" onclick="adminTab('inbox')">Reviews</button>
+    <button id="tab-notifications" class="admin-tab" onclick="adminTab('notifications')">Notifications</button>
+    <button id="tab-analytics" class="admin-tab" onclick="adminTab('analytics')">Analytics</button>
+    <button id="tab-settings" class="admin-tab" onclick="adminTab('settings')">Settings</button>
+  </div>
+
+  <!-- Tab content -->
+  <div id="admin-content" style="flex:1;overflow-y:auto;padding:18px;max-width:720px;margin:0 auto;width:100%">
+    <div id="admin-pin-static" style="max-width:300px;margin:60px auto;text-align:center">
+      <span class="lbl lbl-a" style="display:block;margin-bottom:12px">ADMIN ACCESS</span>
+      <h3 style="font-size:18px;font-weight:800;margin-bottom:16px;color:#ebebeb">Enter PIN</h3>
+      <input id="admin-pin-input" type="tel" inputmode="numeric" pattern="[0-9]*" placeholder="····" maxlength="6" autocomplete="off" style="text-align:center;font-size:28px;letter-spacing:8px;padding:14px;width:100%;max-width:200px;display:block;margin:0 auto 14px;background:#1a1a1a;border:1px solid #2a2a2a;border-radius:10px;color:#ebebeb" onkeydown="if(event.key==='Enter')checkAdminPin()">
+      <button class="bp" style="width:100%;max-width:200px;padding:12px;font-size:15px" onclick="checkAdminPin()">Enter →</button>
+      <p id="admin-pin-msg" style="font-size:12px;margin-top:12px;min-height:18px"></p>
+    </div>
+  </div>
+</div>
+
+<!-- WAITING: signed in, but Flockr isn't open yet -->
+<div id="s-wait" class="screen">
+  <div class="nav"><div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px 22px;text-align:center">
+    <div style="max-width:400px;width:100%">
+      <img src="/flockr.svg" alt="" width="84" height="84" style="border-radius:22px;margin:0 auto 26px;display:block">
+      <h2 id="wait-h" style="font-size:32px;font-weight:900;line-height:1.1;letter-spacing:-.02em;margin-bottom:12px"></h2>
+      <p id="wait-p" class="muted" style="font-size:15px;line-height:1.6;margin-bottom:22px"></p>
+      <div id="wait-goal" class="card" style="padding:16px;text-align:left;margin-bottom:22px" hidden><span class="lbl">YOUR GOAL</span><p id="wait-goal-t" style="font-size:15px;font-weight:600;line-height:1.5"></p></div>
+      <button class="bg" style="font-size:13px" onclick="logOut()">Sign out</button>
+    </div>
+  </div>
+</div>
+
+<!-- WITNESS VIEW (landed on from an invite link: /witness/<token>) -->
+<div id="s-witness" class="screen">
+  <div class="nav" style="flex-shrink:0">
+    <div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div>
+    <span class="lbl lbl-a m0" style="letter-spacing:.08em">WITNESS</span>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:24px 20px">
+    <div id="witness-view-body" style="max-width:460px;margin:0 auto;width:100%">
+      <div style="text-align:center;padding:60px 0"><span class="spinner"></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE SHEET -->
+<div class="profile-overlay" id="profile-overlay" onclick="closeProfile(event)">
+  <div class="profile-sheet">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+      <div class="avatar-upload" style="width:64px;height:64px" onclick="el('profile-photo-file').click()">
+        <img id="profile-photo-preview" style="width:100%;height:100%;object-fit:cover;display:none">
+        <div id="profile-photo-placeholder" style="font-size:20px;color:var(--muted)">+</div>
+      </div>
+      <input type="file" id="profile-photo-file" accept="image/*" style="display:none" onchange="handleProfilePhoto(this)">
+      <div>
+        <p style="font-weight:800;font-size:16px" id="profile-name-display">Your Name</p>
+        <p style="font-size:12px;color:var(--muted)">Tap photo to change</p>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <div><p style="font-size:14px;font-weight:600">Light mode</p><p style="font-size:11px;color:var(--muted)">Switch between dark and light</p></div>
+      <div class="toggle-pill" id="theme-toggle" onclick="toggleTheme()"></div>
+    </div>
+    <div class="toggle-row" id="notif-toggle-row" style="margin-top:10px;display:none">
+      <div><p style="font-size:14px;font-weight:600">Notifications</p><p style="font-size:11px;color:var(--muted)" id="notif-toggle-sub">Push alerts for messages</p></div>
+      <div class="toggle-pill" id="notif-toggle" onclick="toggleNotifications()"></div>
+    </div>
+    <!-- Witnesses menu entry (only shows when enabled for this challenger) -->
+    <div id="profile-witness-entry" style="margin-top:10px"></div>
+    <!-- Early completion request (only shows for an active round) -->
+    <div id="profile-completion" style="margin-top:10px"></div>
+
+    <div style="margin-top:16px">
+      <span class="lbl">DISPLAY NAME</span>
+      <input class="profile-input" id="profile-name-input" type="text" placeholder="Your first name">
+    </div>
+    <div style="margin-top:12px">
+      <span class="lbl">EMAIL</span>
+      <input class="profile-input" id="profile-email" type="email" placeholder="your@email.com">
+    </div>
+    <div style="margin-top:12px;margin-bottom:16px">
+      <span class="lbl">PHONE NUMBER</span>
+      <input class="profile-input" id="profile-phone" type="tel" placeholder="+234 000 000 0000">
+    </div>
+
+    <div id="profile-payment-info" style="display:none;margin-bottom:16px;padding:12px 14px;background:rgba(77,201,138,.04);border:1px solid rgba(77,201,138,.12);border-radius:10px">
+      <span class="lbl" style="color:#4dc98a;margin-bottom:8px;display:block">PAYMENT</span>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--muted)">Status</span><span id="profile-pay-status" style="font-weight:700;color:#4dc98a">Paid</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--muted)">Amount</span><span id="profile-pay-amount" style="font-weight:600">-</span></div>
+      <div id="profile-pay-ref-row" style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--muted)">Reference</span><span id="profile-pay-ref" style="font-weight:600;font-size:11px;word-break:break-all;max-width:55%;text-align:right">-</span></div>
+    </div>
+
+    <button class="bp" style="width:100%;padding:12px;font-size:14px" onclick="saveProfile()">Save Changes</button>
+    <button class="bg" style="width:100%;padding:10px;margin-top:8px" onclick="closeProfile()">Close</button>
+    <div style="border-top:1px solid var(--bd);margin-top:16px;padding-top:16px;display:flex;flex-direction:column;gap:8px">
+      <button onclick="logOut()" style="width:100%;padding:10px;background:transparent;border:1px solid var(--bd);border-radius:9px;color:var(--fg,#e8e8e8);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer">Log Out</button>
+      <p style="font-size:11px;color:var(--muted,#5a5a5a);line-height:1.5;margin:-2px 0 6px">Signs you out of this device. Your challenge and progress stay safe, just sign back in anytime.</p>
+      <button onclick="if(confirm('End this challenge? Your grid, uploads and progress will be cleared from this device. Your account stays.'))clearState()" style="width:100%;padding:10px;background:transparent;border:1px solid rgba(224,160,48,.3);border-radius:9px;color:#E0A030;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer">End My Challenge</button>
+      <button onclick="deleteMyAccount()" style="width:100%;padding:10px;background:transparent;border:1px solid rgba(224,160,48,.5);border-radius:9px;color:#E0A030;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer">Delete My Account</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- SHARE CARD MODAL -->
+<div id="share-mod" class="mo">
+  <div class="mb" style="max-width:360px">
+    <div class="row mb16" style="justify-content:space-between;align-items:flex-start">
+      <div><span class="lbl lbl-a">SHARE YOUR PROGRESS</span><h3 style="font-size:18px;font-weight:800">Progress Card</h3></div>
+      <button onclick="el('share-mod').classList.remove('show')" style="background:#232323;border:none;color:#888;width:28px;height:28px;border-radius:7px;font-size:12px;cursor:pointer">✕</button>
+    </div>
+    <div id="share-card-preview" style="margin-bottom:14px;border-radius:10px;overflow:hidden"></div>
+    <button class="bp" style="width:100%;padding:12px;font-size:14px" onclick="downloadShareCard()">Download Image</button>
+    <button class="bg" style="width:100%;padding:10px;margin-top:8px;font-size:13px" onclick="nativeShareCard()">Share...</button>
+  </div>
+</div>
+<canvas id="share-canvas" style="display:none"></canvas>
+
+<!-- VIEW UPLOAD MODAL -->
+<div id="view-mod" class="mo">
+  <div class="mb">
+    <div class="row mb16" style="justify-content:space-between;align-items:flex-start">
+      <div><span class="lbl lbl-o" id="view-mod-dl">DAY 1</span><h3 style="font-size:18px;font-weight:800">Upload Review</h3></div>
+      <button onclick="closeViewMod()" style="background:#232323;border:none;color:#888;width:28px;height:28px;border-radius:7px;font-size:12px;cursor:pointer">✕</button>
+    </div>
+    <div id="view-mod-body"></div>
+    <div id="view-mod-actions" style="margin-top:14px"></div>
+  </div>
+</div>
+
+<!-- WALKTHROUGH -->
+<div id="wt-wrap" style="display:none"></div>
+
+<!-- CONFETTI -->
+<div id="confetti-wrap" style="display:none" class="confetti-wrap"></div>
+
+<!-- WELCOME OVERLAY (first visit) -->
+<div id="welcome-overlay" style="display:none"></div>
+
+<!-- SIGN IN MODAL -->
+<div id="signin-mod" class="mo">
+  <div class="mb" style="max-width:360px">
+    <div class="row mb16" style="justify-content:space-between">
+      <h3 style="font-size:18px;font-weight:800">Welcome back</h3>
+      <button onclick="el('signin-mod').classList.remove('show')" style="background:#232323;border:none;color:#888;width:28px;height:28px;border-radius:7px;font-size:12px;cursor:pointer">✕</button>
+    </div>
+    <p class="muted mb16" style="font-size:13px;line-height:1.6">Use the email and phone number you signed up or bought your ticket with.</p>
+    <input id="signin-email" type="email" inputmode="email" autocomplete="email" placeholder="Email" class="mb12" style="font-size:16px">
+    <input id="signin-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone number" class="mb12" style="font-size:16px" onkeydown="if(event.key==='Enter')attemptSignIn()">
+    <button id="signin-btn" class="bp" style="width:100%;padding:12px;font-size:14px" onclick="attemptSignIn()">Sign in</button>
+    <p id="signin-msg" class="muted" style="font-size:11px;margin-top:8px;text-align:center"></p>
+    <div id="signin-results" style="display:none;margin-top:12px"></div>
+  </div>
+</div>
+
+</div>
+<div id="mod" class="mo">
+  <div class="mb">
+    <div class="row mb16" style="justify-content:space-between;align-items:flex-start">
+      <div><span class="lbl lbl-a" id="mod-dl">DAY 1 UPLOAD</span><h3 style="font-size:18px;font-weight:800">Submit Your Proof</h3><p class="muted" id="mod-pt" style="font-size:12px;margin-top:2px"></p></div>
+      <button onclick="closeMod()" style="background:#232323;border:none;color:#888;width:28px;height:28px;border-radius:7px;font-size:12px;cursor:pointer">✕</button>
+    </div>
+    <div id="mod-form"></div>
+    <div id="mod-ack" style="display:none;text-align:center;padding:8px 0">
+      <div id="mod-ack-icon" style="width:56px;height:56px;background:rgba(77,201,138,.1);border:2px solid #4dc98a;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;color:#4dc98a;animation:popIn .4s ease forwards">✓</div>
+      <span class="lbl lbl-o" style="display:block;margin-bottom:6px">DAY <span id="ack-day">1</span> UPLOADED</span>
+      <p id="ack-t" style="font-size:14px;line-height:1.7;margin-bottom:14px"></p>
+      <p class="muted" style="font-size:12px">Genie will review and respond.</p>
+      <p id="ack-next" class="muted mb14" style="font-size:11px;margin-top:6px"></p>
+      <button class="bs" style="width:100%" onclick="closeMod()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE SLIDE-OVER -->
+<div id="profile-panel-backdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1100" onclick="closeProfilePanel()"></div>
+<div id="profile-panel" style="position:fixed;top:0;right:0;height:100%;width:min(460px,100%);background:#111;border-left:1px solid #1f1f1f;z-index:1101;transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #1a1a1a;flex-shrink:0">
+    <span style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#5a5a5a">CHALLENGER PROFILE</span>
+    <button onclick="closeProfilePanel()" style="background:none;border:none;color:#666;font-size:20px;cursor:pointer;padding:0;line-height:1">×</button>
+  </div>
+  <div id="profile-panel-body" style="flex:1;overflow-y:auto;padding:20px"></div>
+</div>
+
+<!-- UPLOAD DETAIL SLIDE-OVER -->
+<div id="upload-detail-backdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1100" onclick="closeUploadDetail()"></div>
+<div id="upload-detail-panel" style="position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:#111;border-left:1px solid #1f1f1f;z-index:1101;transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #1a1a1a;flex-shrink:0">
+    <span style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#5a5a5a">UPLOAD DETAIL</span>
+    <button onclick="closeUploadDetail()" style="background:none;border:none;color:#666;font-size:20px;cursor:pointer;padding:0;line-height:1">×</button>
+  </div>
+  <div id="upload-detail-body" style="flex:1;overflow-y:auto;padding:20px"></div>
+</div>
+
+<!-- JS Modules: config loads first, ui loads last. ?v= forces browsers to
+     re-download after a deploy instead of serving the cached old build. -->
+<script src="/flk/js/config.js?v=1"></script>
+<script src="/flk/js/theme.js?v=1"></script>
+<script src="/flk/js/lil.js?v=1"></script>
+<script src="/flk/js/human.js?v=1"></script>
+<script src="/flk/js/auth.js?v=1"></script>
+<script src="/flk/js/onboarding.js?v=1"></script>
+<script src="/flk/js/goals.js?v=1"></script>
+<script src="/flk/js/witnesses.js?v=1"></script>
+<script src="/flk/js/miss.js?v=1"></script>
+<script src="/flk/js/completion.js?v=1"></script>
+<script src="/flk/js/miss-preview.js?v=1"></script>
+<script src="/flk/js/dashboard.js?v=1"></script>
+<script src="/flk/js/uploads.js?v=1"></script>
+<script src="/flk/js/admin.js?v=1"></script>
+<script src="/flk/js/ui.js?v=1"></script>
+<script src="/flk/js/flockr.js?v=1"></script>
+
+<!-- Add-to-home-screen prompt: shown on the dashboard to signed-in challengers who opened the app in a browser -->
+<style>
+#a2hs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:460px;margin:0 auto;background:#111;color:#fff;border:1px solid #E2492A;border-radius:18px;padding:14px 14px 14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.45);font-family:"DM Sans",system-ui,sans-serif}
+#a2hs[hidden]{display:none}
+#a2hs .t{flex:1;min-width:0;font-size:14px;line-height:1.35}
+#a2hs .t b{display:block;font-size:15px;margin-bottom:2px}
+#a2hs .go{background:#E2492A;color:#111;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+#a2hs .x{background:none;border:0;color:#999;font-size:22px;line-height:1;padding:4px;cursor:pointer}
+</style>
+<div id="a2hs" hidden role="dialog" aria-label="Add to home screen">
+  <div class="t"><b>Put me on your home screen</b><span id="a2hs-msg">Open your dashboard in one tap next time, no links to find.</span></div>
+  <button class="go" id="a2hs-go" type="button">Add</button>
+  <button class="x" id="a2hs-x" type="button" aria-label="Not now">×</button>
+</div>
+<script>
+(function(){
+  var KEY="flk_a2hs_dismissed", deferred=null;
+  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true;
+  if(standalone) return;
+  try{ var d=+localStorage.getItem(KEY)||0; if(Date.now()-d < 7*864e5) return; }catch(e){}
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var box=document.getElementById("a2hs"), go=document.getElementById("a2hs-go"), msg=document.getElementById("a2hs-msg");
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferred=e; maybeShow(); });
+  function signedIn(){ try{ var s=JSON.parse(localStorage.getItem("flk_state")||"null"); return !!(s&&s.user&&(s.user.supabaseId||s.user.email)); }catch(e){ return false; } }
+  function onDash(){ var d=document.getElementById("s-dash"); return d && d.classList.contains("active"); }
+  function maybeShow(){
+    if(!signedIn() || !onDash()) return;
+    if(!deferred && !ios){ msg.textContent="In your browser menu, tap \"Add to Home screen\" or \"Install app\". Next time, open me in one tap."; go.hidden=true; }
+    if(ios){ msg.textContent="Tap the Share button, then \"Add to Home Screen\". Next time, open me in one tap."; go.hidden=true; }
+    box.hidden=false;
+  }
+  go.onclick=function(){ if(!deferred) return; deferred.prompt(); deferred.userChoice.finally(function(){ box.hidden=true; deferred=null; }); };
+  document.getElementById("a2hs-x").onclick=function(){ box.hidden=true; try{ localStorage.setItem(KEY, String(Date.now())); }catch(e){} };
+  window.addEventListener("appinstalled", function(){ box.hidden=true; });
+  var dash=document.getElementById("s-dash");
+  if(dash && window.MutationObserver) new MutationObserver(function(){ setTimeout(maybeShow, 1500); }).observe(dash,{attributes:true,attributeFilter:["class"]});
+  setTimeout(maybeShow, 2500);
+})();
+</script>
+
 </body>
 </html>

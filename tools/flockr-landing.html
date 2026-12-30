@@ -1,0 +1,52 @@
+<!-- LANDING -->
+<div id="s-land" class="screen active">
+  <div id="landing-hero" class="dz-hero" style="align-items:flex-start;text-align:left;position:relative">
+    <div class="oi-glow" aria-hidden="true"></div>
+    <div id="landing-canvas-layer" class="dz-canvas-layer"></div>
+    <div class="kl-wrap oi-page">
+      <nav class="kl-nav oi-in" style="--d:0">
+        <span class="oi-brand" style="display:inline-flex;align-items:center;gap:10px"><img src="/flockr.svg" alt="" width="34" height="34" style="border-radius:9px">FLOCKR</span>
+        <span class="kl-signin" onclick="showSignIn()">Sign in <span aria-hidden="true">&rarr;</span></span>
+      </nav>
+      <header class="oi-hero">
+        <div class="oi-hero-text">
+          <h1 class="kl-h1 oi-in" style="--d:1"><span class="kl-h1-line">One goal. 28&nbsp;days.</span><span class="kl-h1-line ac">Finish it with people.</span></h1>
+          <p class="kl-sub oi-in" style="--d:2">Pick the one thing you keep putting off. Show proof every day, next to other people doing the same.</p>
+          <div class="oi-cta-row oi-in" style="--d:3">
+            <button class="bp kl-cta" id="fk-cta" onclick="startOB()">Begins 1 January</button>
+            <span class="oi-cta-note" id="fk-note"></span>
+          </div>
+        </div>
+        <div class="oi-hero-art oi-in" style="--d:2"><svg viewBox="0 0 640 380" role="img" aria-label="Birds flying together towards the sun" xmlns="http://www.w3.org/2000/svg">
+          <defs><g id="fkb"><path d="M-118,44 C-70,34 -52,-4 -4,-14 C26,-20 44,-34 70,-34 C88,-34 98,-24 122,-18 C98,-10 92,2 78,20 C54,52 6,62 -34,50 C-62,46 -88,58 -126,72 C-112,60 -108,52 -118,44Z"/><path d="M44,-24 C30,-74 -18,-112 -86,-122 C-72,-72 -50,-30 -12,2 C10,4 36,-4 44,-24Z"/></g></defs>
+          <circle cx="430" cy="180" r="135" fill="#E2492A"/>
+          <g transform="translate(440 150) rotate(-14) scale(.98)" fill="#FFFDF8"><use href="#fkb"/></g>
+          <g transform="translate(262 232) rotate(-14) scale(.62)" fill="#FFFDF8" opacity=".92"><use href="#fkb"/></g>
+          <g transform="translate(478 292) rotate(-14) scale(.56)" fill="#121110"><use href="#fkb"/></g>
+          <g transform="translate(132 296) rotate(-14) scale(.42)" fill="#FFFDF8" opacity=".6"><use href="#fkb"/></g>
+          <g transform="translate(196 132) rotate(-14) scale(.36)" fill="#FFFDF8" opacity=".5"><use href="#fkb"/></g>
+        </svg></div>
+      </header>
+      <section class="oi-sec oi-how">
+        <p class="oi-label">How it works</p>
+        <div class="oi-how-grid">
+          <div class="oi-steps">
+            <div class="oi-step"><span class="oi-num">01</span><h3>Name one goal</h3><p>Small enough to finish in 28 days. Big enough to scare you a little.</p></div>
+            <div class="oi-step"><span class="oi-num">02</span><h3>Show proof every day</h3><p>A photo, a voice note, a link or a few words. Anything that shows you did the work.</p></div>
+            <div class="oi-step"><span class="oi-num">03</span><h3>Someone is watching</h3><p>Your proof gets checked and you get a reply. You can also invite someone you respect to see whether you showed up.</p></div>
+          </div>
+          <div class="oi-board" aria-label="What your dashboard looks like">
+            <div class="oi-board-top"><div><span class="oi-eyebrow">Your board</span><b>Day 9 of 28</b></div><div class="oi-streak"><b>8</b><span>day streak</span></div></div>
+            <div class="oi-tiles" id="fk-tiles" style="grid-template-columns:repeat(7,minmax(0,1fr))"></div>
+            <div class="oi-key"><span><i class="k-up"></i>&#10003; Uploaded</span><span><i class="k-done"></i>&#10003;&#10003; Checked</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="oi-sec oi-for">
+        <p class="oi-label">What it costs</p>
+        <ul><li><span id="fk-price">₦15,000</span> for the 28 days.</li><li>Got a code? Type it when you join and you get in free.</li><li>Everybody starts on the 1st, so you're never the only one on day 1.</li></ul>
+      </section>
+      <footer class="oi-foot"><span class="oi-brand sm" style="display:inline-flex;align-items:center;gap:8px"><img src="/flockr.svg" alt="" width="24" height="24" style="border-radius:7px">FLOCKR</span><a href="/">Part of Genie's work. See everything &rarr;</a></footer>
+    </div>
+  </div>
+</div>
