@@ -28,7 +28,7 @@ function initSupabase(){
   }catch(e){ console.warn("Supabase init failed:", e); }
 }
 const fkRpc = async (fn, p) => { const { data, error } = await sb.rpc(fn, p || {}); if(error) throw error; return data; };
-const fkStart = () => new Date(FK.starts_on + "T12:00:00").toLocaleDateString("en-GB", { day:"numeric", month:"long" });
+const fkStart = () => new Date(FK.starts_on + "T12:00:00").toLocaleDateString("en-GB", { day:"numeric", month:"long" }).replace(" ", "\u00a0");
 const fkNaira = n => "₦" + Number(n).toLocaleString("en-NG");
 
 /* ── start-up ── */
