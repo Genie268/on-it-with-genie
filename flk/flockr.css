@@ -71,3 +71,4 @@ body.light{--page-bg:#f4f2ee}body.light .cmp textarea{background:none;border:0}.
 @media(max-height:640px){#s-form .tl{gap:8px;margin-top:18px}#s-form .tl button{min-height:48px;font-size:16px}#s-form .tl i{width:35px;height:35px}}
 #s-form .bk.up{flex:none;width:44px;height:44px;margin:-5px -8px -5px -12px;display:grid;place-items:center;color:var(--tx)}#s-form header:has(.up){gap:12px}
 #s-form main:has(.tl){padding-bottom:12px}
+.aw{font-size:15px;line-height:1.45;font-weight:600;color:#F0B44C;margin:0 0 10px}

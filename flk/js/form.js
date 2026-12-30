@@ -23,7 +23,7 @@ const FkForm = (function(){
   const WHY = [["I keep starting and stopping", "loop"], ["People depend on me", "people"], ["I need the money", "money"], ["I made myself a promise", "hand"], ["Time is running out", "clock"], ["I know I can do better than this", "up"], ["Something else", "other"]];
   const STOP = [["I get tired", "tired", ["Do the first 5 minutes before I sit down", "Do the smallest version and stop there", "Do it earlier, before the day drains me"]], ["My phone", "phone", ["Put my phone in another room until it's done", "Do it before I open any app", "Set a 20 minute timer and turn the phone over"]], ["I forget", "forget", ["Tie it to something I already do daily", "Set an alarm with the task as its name", "Leave a note where I sleep"]], ["Life gets busy", "busy", ["Do it before anybody needs me", "Do the 5 minute version", "Tell my person today will be tight"]], ["What people will say", "people", ["Do it anyway and show only my coach", "Remember who I'm doing this for, then start", "Start with one person I trust"]], ["Waiting till it's perfect", "perfect", ["Finish a rough one and send it", "Give myself 20 minutes, then submit", "Do it badly first, fix it tomorrow"]], ["No light or data", "light", ["Do the part I can do offline", "Charge up and download what I need the night before", "Write it on paper and snap it"]], ["Something else", "other", []]];
   const TRIED = [["No, this is my first time", "flag"], ["Yes, once", "check"], ["Yes, more than once", "loop"]];
-  const base = () => ["o1"].concat(isNew ? ["name"] : [], ["area", "year", "o2", "avoiding", "goal", "sharp", "o3", "daily", "when", "sure"], A.sure && A.sure < 8 ? ["smaller"] : [], ["o4", "reason", "cost", "tried", "stop", "plan", "o5", "person", "card"]);
+  const base = () => ["o1"].concat(isNew ? ["name"] : [], ["area", "year", "o2", "avoiding", "goal", ...(A.size === "good" ? [] : ["sharp"]), "o3", "daily", "when", "sure"], A.sure && A.sure < 8 ? ["smaller"] : [], ["o4", "reason", "cost", "tried", "stop", "plan", "o5", "person", "card"]);
   const PART = { o1:1, name:1, area:1, year:1, o2:2, avoiding:2, goal:2, sharp:2, o3:3, daily:3, when:3, sure:3, smaller:3, o4:4, reason:4, cost:4, tried:4, stop:4, plan:4, o5:5, person:5, card:6 };
   const LABEL = () => ["", "The year", month(), "Every day", "The honest part", "Your people", "Your word"];
   const TITLES = ["Mr", "Mrs", "Miss", "Dr", "Pastor", "Rev", "Imam", "Alhaji", "Hajia", "Chief", "Engr", "Barr", "Prof", "Coach", "Uncle", "Aunty", "Daddy", "Mummy"];
@@ -33,7 +33,7 @@ const FkForm = (function(){
   /* what opens each part: a picture, one line, one short line */
   const OPEN = {
     o1:() => ({ art:`<path d="M78 196a82 82 0 0 1 164 0z" fill="#FFFDF8"/><path d="M0 196h320" stroke="#121110" stroke-width="6" stroke-linecap="round"/><g stroke="#FFFDF8" stroke-width="7" stroke-linecap="round"><path d="M46 158l-24-9M274 158l24-9M72 116l-18-18"/></g>${bird(186, 78, .66, "#121110")}${bird(96, 60, .3, "#121110")}`, h:`${first() ? first() + ", what" : "What"} do you want from ${year()}?`, p:`A few questions, mostly taps. By the end, you'll know what to do in ${month()}.` }),
-    o2:on2 => ({ art:Array.from({ length:12 }, (_, i) => { const x = 22 + i % 4 * 71, y = 12 + Math.floor(i / 4) * 68, on = i === new Date((on2 || FK.starts_on) + "T12:00:00").getMonth(); return `<rect x="${x}" y="${y}" width="60" height="57" rx="13" fill="${on ? "#E2492A" : "#E6DDCF"}"/><text x="${x + 30}" y="${y + 35}" text-anchor="middle" font-size="17" font-weight="800" fill="${on ? "#121110" : "#9A8F80"}">${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i]}</text>`; }).join(""), h:`Now, only ${month()}.`, p:`28 days. One piece of the big thing.` }),
+    o2:on2 => ({ art:Array.from({ length:12 }, (_, i) => { const x = 22 + i % 4 * 71, y = 12 + Math.floor(i / 4) * 68, on = i === new Date((on2 || FK.starts_on) + "T12:00:00").getMonth(); return `<rect x="${x}" y="${y}" width="60" height="57" rx="13" fill="${on ? "#E2492A" : "#E6DDCF"}"/><text x="${x + 30}" y="${y + 35}" text-anchor="middle" font-size="17" font-weight="800" fill="${on ? "#121110" : "#9A8F80"}">${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i]}</text>`; }).join(""), h:`Now pick one thing for ${month()}.`, p:"Just one. Something that needs the whole 28 days." }),
     o3:() => ({ art:`<path d="M18 200h66v-34h66v-34h66V98h66V64h20" fill="none" stroke="#3a3a3a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 200h66v-34" fill="none" stroke="#E2492A" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><circle cx="110" cy="142" r="17" fill="#E2492A"/>${bird(258, 32, .26, "#FFFDF8")}`, h:"Now make it small.", p:"Something you can do on your worst day." }),
     o4:() => ({ art:`<rect x="104" y="10" width="112" height="200" rx="56" fill="#5A2018"/><rect x="116" y="22" width="88" height="176" rx="44" fill="#F3D9CF"/>${man(160, 128, .72, "#3A1410")}<path d="M134 44c-8 9-12 20-12 32" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>`, h:"Now be honest.", p:"Only Genie and his team read this part." }),
     o5:() => ({ art:`${man(68, 138, .95, "#121110")}${man(252, 138, .95, "#121110")}${man(160, 122, 1.25, "#E2492A")}<path d="M0 198h320" stroke="#121110" stroke-width="5" stroke-linecap="round"/>`, h:"You won't do it alone.", p:`Someone you respect. A coach. The ${month()} Flock.` }) };
@@ -41,7 +41,9 @@ const FkForm = (function(){
   /* our own words, used when the listener doesn't answer in time */
   const PLAIN = {
     goal:() => ({ ask:`${first()}, that's for December. What piece of it will be done by ${lastDay()}?`, eg:"Get my first 5 orders", echo:A.year }),
-    sharp:() => ({ ask:`Read it again. Could someone else check on ${lastDay()} if you did it?`, options:[], hint:"If not, add a number. How many, or how much?" }),
+    avoid:() => ({ ask:"What part of that have you been putting off?", options:OFF[A.area] || [], echo:A.year }),
+    honest:() => ({ why:`Why does it have to be now${first() ? ", " + first() : ""}?`, tried:"Have you tried this before?", last:"What made you stop?", next:"What could stop you this time?" }),
+    sharp:() => ({ size:"", ask:`Read it again. Could someone else check on ${lastDay()} if you did it?`, options:[], hint:"It should have a number, and need the whole 28 days. If you could finish it this weekend, make it bigger." }),
     daily:() => ({ ask:"What one small thing, done every day, would get you there?", options:[], echo:A.goal }),
     smaller:() => ({ ask:`You're ${A.sure} out of 10 sure. What smaller version would you do even on a bad day?`, options:[], echo:A.daily }),
     cost:() => ({ ask:`${first()}, if ${lastDay()} comes and this still isn't done, what will it cost you?`, echo:A.goal }),
@@ -53,20 +55,26 @@ const FkForm = (function(){
   const keep = () => { try{ localStorage.setItem(KEY, JSON.stringify({ A, cur, t:FK_TOKEN })); }catch(e){} };
   const begun = () => { try{ const d = JSON.parse(localStorage.getItem(KEY) || "null"); return !!(d && d.t === FK_TOKEN); }catch(e){ return false; } };
   const forget = () => { try{ localStorage.removeItem(KEY); localStorage.removeItem("flk_form"); }catch(e){} };
-  const USES = { goal:["area", "year", "avoiding"], sharp:["area", "year", "avoiding", "said"], daily:["area", "avoiding", "goal"], smaller:["goal", "daily", "sure"], cost:["avoiding", "goal", "reason"], plan:["goal", "daily", "when", "stop"], summary:["year", "goal", "daily", "when", "reason", "cost", "stop", "plan"] };
+  const USES = { avoid:["area", "year"], goal:["area", "year", "avoiding"], sharp:["area", "year", "avoiding", "said"], daily:["area", "avoiding", "goal"], smaller:["goal", "daily", "sure"], cost:["avoiding", "goal", "reason"], plan:["goal", "daily", "when", "stop"], summary:["year", "goal", "daily", "when", "reason", "cost", "stop", "plan"] };
   const wait = {};
   async function listen(k){
     const a = { name:first() }; USES[k].forEach(x => { if(A[x]) a[x === "said" ? "goal" : x] = A[x]; });
     const sig = JSON.stringify(a), had = (A.ai || {})[k]; if(had && had.sig === sig) return had.r;
     if(wait[k + sig]) return wait[k + sig];
     return wait[k + sig] = (async () => {
-      const c = new AbortController(), t = setTimeout(() => c.abort(), 8500);
+      const c = new AbortController(), t = setTimeout(() => c.abort(), k === "sharp" ? 11500 : 8500);
       try{ const r = await fetch(SUPABASE_URL + "/functions/v1/flockr-form", { method:"POST", signal:c.signal, headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ step:k, a, end:lastDay().replace("\u00a0", " ") }) }), d = await r.json();
-        if(r.ok && (d.care || d.ask || d.say)){ ["ask", "say"].forEach(x => { if(d[x]) d[x] = d[x].replace(/\bmy\b/g, "your").replace(/\bMy\b/g, "Your"); }); A.ai = { ...A.ai, [k]:{ sig, r:d } }; keep(); return d; } }catch(e){} finally{ clearTimeout(t); delete wait[k + sig]; }
+        if(r.ok && (d.care || d.ask || d.say || d.why)){ ["ask", "say", "why", "tried", "last", "next"].forEach(x => { if(d[x]) d[x] = d[x].replace(/\bmy\b/g, "your").replace(/\bMy\b/g, "Your"); }); A.ai = { ...A.ai, [k]:{ sig, r:d } }; keep(); return d; } }catch(e){} finally{ clearTimeout(t); delete wait[k + sig]; }
       return null;
     })();
   }
 
+  /* the listener's words if they come in time, ours if they don't */
+  async function soon(k){ const t = setTimeout(() => thinking(), 150), r = await Promise.race([k === "honest" ? truth() : listen(k), new Promise(z => setTimeout(z, 4000))]); clearTimeout(t); return r ? { options:[], ...r } : { options:[], ...PLAIN[k]() }; }
+  /* the four honest questions come with the daily actions, so they cost nothing extra */
+  const truth = async () => { const h = (A.ai || {}).daily; return h && h.r && h.r.why && h.r.tried && h.r.last && h.r.next ? h.r : null; };
+  const thinking = () => frame(`<div class="lis"><i></i><i></i><i></i><p>${cur === "goal" || cur === "sharp" || cur === "avoiding" ? "Reading what you wrote" : "Thinking about what you said"}</p></div>`);
+  const nextMonth = () => { const d = new Date(FK.starts_on + "T12:00:00"); d.setMonth(d.getMonth() + 1); return d.toLocaleDateString("en-GB", { month:"long" }); };
   function start(row){
     isNew = !row; const f = (row && row.form) || {};
     A = row ? { name:row.name || "", ...f, avoiding:row.avoiding || "", goal:row.goal_raw || "", said:f.said || row.goal_raw || "", daily:row.daily || "", stop:row.threat || "", plan:row.if_then || "", person:row.person_name || "", sig:row.signature || "" } : {};
@@ -91,7 +99,7 @@ const FkForm = (function(){
   }
   const say = t => { el("fn").textContent = t; el("fn").scrollIntoView({ block:"center", behavior:"smooth" }); };
   const go = k => { cur = k; warned = ""; keep(); draw(); };
-  function done(k){ const was = cur; if(edit && !(was === "said")){ const need = { avoiding:0, goal:"sharp", stop:"plan" }[was]; if(was === "sure" && A.sure < 8) return go("smaller"); if(need) return go(need); edit = false; return go("card"); } const a = base(); go(a[a.indexOf(was) + 1]); }
+  function done(k){ const was = cur; if(edit && !(was === "said")){ const need = { avoiding:0, goal:"sharp", stop:"plan" }[was]; if(was === "sure" && A.sure < 8) return go("smaller"); if(need) return go(need); if(was === "sharp" && A.redo){ A.redo = false; return go("daily"); } edit = false; return go("card"); } const a = base(); go(a[a.indexOf(was) + 1]); }
   /* a tap answers the question and moves on; "Something else" opens a box */
   function taps(b, k, own){ b.querySelectorAll(".tl button").forEach(x => x.onclick = () => { const v = x.dataset.v; b.querySelectorAll(".tl button").forEach(y => y.setAttribute("aria-pressed", y === x));
     if(own && v === "Something else"){ el("own").hidden = false; const n = b.querySelector("footer"); n.hidden = false; if(!n.querySelector(".nx")){ n.insertAdjacentHTML("beforeend", '<button class="nx" type="button">Next</button>'); n.querySelector(".nx").onclick = () => { const t = el("ff").value.trim(); if(!t) return say("Write it in a few words."); if(CARE.test(t)) return care(k); if(k === "stop" && t !== A.stop) A.plan = ""; A[k] = t; done(); }; } el("ff").focus(); return; }
@@ -107,19 +115,18 @@ const FkForm = (function(){
     if(k === "area"){ return taps(frame(`<h1>${esc(n)}, what should change most by December ${year()}?</h1>${tiles(AREA.map(a => [a[0], a[2], a[1]]), A.area)}`), "area"); }
     if(k === "year"){ frame(`<h1>What do you want by December ${year()}?</h1><p class="hint">The big one.</p>${box(A.year, "e.g. " + (BIG[A.area] || BIG.life))}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Write the big one, even if it scares you."); A.year = v; if(CARE.test(v)) return care("year"); done(); } }); return; }
     if(k === "avoiding"){
-      const ch = OFF[A.area] || [];
-      const b = frame(`<h1>What part of that have you been putting off?</h1>${echo(A.year)}${ch.length ? `<div class="ch">${ch.map(c => `<button type="button">${esc(c)}</button>`).join("")}</div>` : ""}${box(A.avoiding, "Or say it in your own words")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Pick one, or write it in a few words."); A.avoiding = v; if(CARE.test(v)) return care(); done(); } });
+      const h = await soon("avoid"); if(me !== run) return; if(h.care) return care("year"); const ch = h.options;
+      const b = frame(`<h1>${esc(h.ask)}</h1>${echo(h.echo)}${ch.length ? `<div class="ch">${ch.map(c => `<button type="button">${esc(c)}</button>`).join("")}</div>` : ""}${box(A.avoiding, "Or say it in your own words")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Pick one, or write it in a few words."); A.avoiding = v; if(CARE.test(v)) return care(); done(); } });
       b.querySelectorAll(".ch button").forEach(c => c.onclick = () => { el("ff").value = c.textContent; el("fn").textContent = ""; }); return; }
     if(k === "when") return taps(frame(`<h1>When in the day will you do it?</h1>${echo(A.daily)}${tiles(WHEN, A.when)}`), "when");
     if(k === "sure"){
       const word = v => v < 4 ? "Not sure at all" : v < 6 ? "Maybe" : v < 8 ? "I think so" : v < 10 ? "Very sure" : "Nothing will stop me", v = A.sure || 5;
       const b = frame(`<h1>How sure are you that you'll do this all 28 days?</h1>${echo(`${A.daily}${A.when ? ", " + (WHEN.find(w => w[0] === A.when) || [])[2]?.toLowerCase() : ""}`)}<div class="sure"><output id="so">${v}</output><b id="sw">${word(v)}</b><input id="sr" type="range" min="1" max="10" value="${v}" aria-label="How sure, from 1 to 10"><div><span>1</span><span>10</span></div></div><p class="hint">Be honest. If it's low, we'll make it easier.</p>`, edit ? "Save" : "Next", { next:() => { A.sure = +el("sr").value; done(); } });
       const s = el("sr"), p = () => { el("so").textContent = s.value; el("sw").textContent = word(+s.value); s.style.setProperty("--p", (s.value - 1) / 9 * 100 + "%"); }; s.oninput = p; p(); return; }
-    if(k === "tried") return taps(frame(`<h1>Have you tried this before?</h1>${echo(A.goal)}${tiles(TRIED, A.tried)}`), "tried");
-    if(k === "reason" || k === "stop"){ const list = k === "reason" ? WHY : STOP, v = A[k] && !list.some(x => x[0] === A[k]) ? "Something else" : A[k];
-      return taps(frame(`<h1>${k === "reason" ? `Why does it have to be now${n ? ", " + esc(n) : ""}?` : /^Yes/.test(A.tried || "") ? "What made you stop?" : "What could stop you this time?"}</h1>${k === "stop" ? '<p class="hint">Pick the biggest one.</p>' : ""}${tiles(list.map(x => [x[0], x[1]]), v)}<div id="own" hidden>${box(v === "Something else" ? A[k] : "", "Say it in a few words", 2)}</div>`, "", { focus:false }), k, true); }
-    if(k === "person"){ listen("summary");
-      frame(`<h1>Who would you hate to disappoint?</h1><p class="hint">Someone you look up to. If we accept you, we'll ask them to say yes. Then they hear from us when you miss a day.</p>
+    if(k === "tried"){ const h = await soon("honest"); if(me !== run) return; return taps(frame(`<h1>${esc(h.tried)}</h1>${echo(A.goal)}${tiles(TRIED, A.tried)}`), "tried"); }
+    if(k === "reason" || k === "stop"){ const h = await soon("honest"); if(me !== run) return; const list = k === "reason" ? WHY : STOP, v = A[k] && !list.some(x => x[0] === A[k]) ? "Something else" : A[k];
+      return taps(frame(`<h1>${esc(k === "reason" ? h.why : /^Yes/.test(A.tried || "") ? h.last : h.next)}</h1>${k === "stop" ? '<p class="hint">Pick the biggest one.</p>' : ""}${tiles(list.map(x => [x[0], x[1]]), v)}<div id="own" hidden>${box(v === "Something else" ? A[k] : "", "Say it in a few words", 2)}</div>`, "", { focus:false }), k, true); }
+    if(k === "person"){ frame(`<h1>Who would you hate to disappoint?</h1><p class="hint">Someone you look up to. If we accept you, we'll ask them to say yes. Then they hear from us when you miss a day.</p>
         <label class="fl">Their name<span class="tn"><select id="ft" aria-label="Title"><option value="">Title</option>${TITLES.map(t => `<option${A.title === t ? " selected" : ""}>${t}</option>`).join("")}</select><input id="fp" maxlength="60" placeholder="e.g. Tolu Adeyemi" aria-label="Their name" value="${esc(A.pname)}"></span></label>
         <label class="fl">Their WhatsApp number<input id="fph" type="tel" inputmode="tel" maxlength="20" placeholder="0801 234 5678" value="${esc(A.personPhone)}"></label>
         <label class="fl">Their email<input id="fem" type="email" inputmode="email" autocapitalize="off" autocomplete="off" maxlength="120" placeholder="name@gmail.com" value="${esc(A.personEmail)}"></label>`, edit ? "Save" : "Next", { next:() => {
@@ -131,25 +138,31 @@ const FkForm = (function(){
         A.person = `${t} ${p}`; done(); } }); return; }
     if(k === "card") return card(me);
     /* the steps that listen first */
-    const t = setTimeout(() => { if(me === run) frame(`<div class="lis"><i></i><i></i><i></i><p>${k === "goal" || k === "sharp" ? "Reading what you wrote" : "Thinking about what you said"}</p></div>`); }, 120);
+    const t = setTimeout(() => { if(me === run) thinking(); }, 120);
     const heard = await listen(k); clearTimeout(t); if(me !== run) return;
     if(heard && heard.care) return care();
     const r = heard ? { options:[], ...heard } : PLAIN[k](), key = { goal:"said", sharp:"goal", smaller:"daily" }[k] || k;
     if(k === "goal" || k === "cost" || k === "plan"){
       const tip = ((STOP.find(x => x[0] === A.stop) || [])[2] || [])[0] || "Do the smallest version first";
-      frame(`<h1>${esc(r.ask)}</h1>${echo(r.echo)}${k === "goal" ? '<p class="hint">One thing only.</p>' : ""}${box(A[key], k === "goal" ? "e.g. " + (r.eg || "Get my first 5 orders") : k === "plan" ? "e.g. " + tip : "Say it the way you'd say it to a friend")}`, edit && k !== "goal" ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Write something first. A few words is fine.");
+      frame(`<h1>${esc(r.ask)}</h1>${echo(r.echo)}${k === "goal" ? '<p class="hint">Only one. The rest can wait for ${nextMonth()}.</p>' : ""}${box(A[key], k === "goal" ? "e.g. " + (r.eg || "Get my first 5 orders") : k === "plan" ? "e.g. " + tip : "Say it the way you'd say it to a friend")}`, edit && k !== "goal" ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Write something first. A few words is fine.");
         if(k === "goal" && warned !== v && v.split(/\n|;| and also | plus /i).filter(x => x.trim().length > 6).length > 1){ warned = v; say("That sounds like two goals. Which one would change more for you? Keep that one."); el("s-form").querySelector(".nx").textContent = "Keep it as it is"; return; }
-        if(k === "goal" && v !== A.said) A.goal = ""; A[key] = v; if(CARE.test(v)) return care(k); done(); } }); return; }
+        if(k === "goal" && v !== A.said){ A.goal = ""; A.size = ""; A.checks = 0; A.redo = edit; } A[key] = v; if(CARE.test(v)) return care(k); done(); } }); return; }
+    if(k === "sharp" && r.size === "good" && !r.body){ A.goal = r.clean || A.said; A.size = "good"; if(edit){ if(A.redo){ A.redo = false; return go("daily"); } edit = false; return go("card"); } return go("o3"); }
     pick(k, key, r);
   }
   /* choose one of the suggestions, change its words, or write your own */
   function pick(k, key, r){
-    const mine = k === "sharp" ? (r.body ? "" : A.said) : k === "smaller" ? A.daily : "", opts = r.options.filter(o => o.toLowerCase() !== String(mine).toLowerCase()); let val = k === "smaller" ? "" : A[key] || "";
+    const mine = k === "sharp" ? (r.body ? "" : r.clean || A.said) : k === "smaller" ? A.daily : "", opts = r.options.filter(o => o.toLowerCase() !== String(mine).toLowerCase()); let val = k === "smaller" ? "" : A[key] || "";
     if(!opts.length){ frame(`<h1>${esc(r.ask)}</h1>${r.hint ? `<p class="hint">${esc(r.hint)}</p>` : ""}${k === "sharp" ? "" : echo(r.echo)}${box(val || mine, k === "daily" ? "e.g. Message 5 people about my products" : "")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Write it in a few words."); A[key] = v; done(); } }); return; }
     const row = (v, tag) => `<button type="button" data-v="${esc(v)}" aria-pressed="${val === v}"><i>${svg(I.check, 18)}</i><span>${tag ? `<small>${tag}</small>` : ""}${esc(v)}</span></button>`;
-    const b = frame(`<h1>${esc(r.ask)}</h1>${heardEcho(k, r)}<div class="op">${opts.map(o => row(o)).join("")}${mine ? row(mine, "Keep mine") : ""}</div><button type="button" class="own">Write it my way</button><div id="own" hidden>${box("", "Your own words", 2)}</div>`, edit ? "Save" : "Next", { focus:false, next:() => { const o = el("own"), v = o.hidden ? val : el("ff").value.trim(); if(!v) return say("Tap one, or write your own."); A[key] = v; done(); } });
+    const b = frame(`<h1>${esc(r.ask)}</h1>${heardEcho(k, r)}<div class="op">${opts.map(o => row(o)).join("")}${mine ? row(mine, "Keep mine") : ""}</div><button type="button" class="own">Write it my way</button><div id="own" hidden>${box("", "Your own words", 2)}</div>`, edit ? "Save" : "Next", { focus:false, next:() => { const o = el("own"), v = o.hidden ? val : el("ff").value.trim(); if(!v) return say("Tap one, or write your own.");
+      if(k === "sharp"){
+        if(v === mine && (r.size === "easy" || r.size === "big") && warned !== v){ warned = v; say(r.size === "easy" ? "This one can be finished in a day or two. Is it really enough for your 28 days?" : "This is a lot for 28 days. Are you sure you can finish it?"); b.querySelector(".nx").textContent = "Keep it as it is"; return; }
+        if(v !== mine && !opts.includes(v) && (A.checks = (A.checks || 0) + 1) < 3){ if(CARE.test(v)) return care("goal"); A.said = v; A.goal = ""; keep(); return draw(); }   // their own words get read again too
+        A.size = opts.includes(v) ? "picked" : r.size || ""; }
+      A[key] = v; done(); } });
     const open = v => { el("own").hidden = false; b.querySelector(".own").hidden = true; el("ff").value = v; el("ff").focus(); b.querySelectorAll(".op button").forEach(y => y.setAttribute("aria-pressed", false)); };
-    b.querySelectorAll(".op button").forEach(x => x.onclick = () => { val = x.dataset.v; el("fn").textContent = ""; el("own").hidden = true; b.querySelector(".own").hidden = false; b.querySelector(".own").textContent = "Change the words"; b.querySelectorAll(".op button").forEach(y => y.setAttribute("aria-pressed", y === x)); });
+    b.querySelectorAll(".op button").forEach(x => x.onclick = () => { val = x.dataset.v; el("fn").textContent = ""; b.querySelector(".nx").textContent = edit ? "Save" : "Next"; el("own").hidden = true; b.querySelector(".own").hidden = false; b.querySelector(".own").textContent = "Change the words"; b.querySelectorAll(".op button").forEach(y => y.setAttribute("aria-pressed", y === x)); });
     b.querySelector(".own").onclick = () => open(val); if(val && val !== mine && !opts.includes(val)) open(val);
   }
   const heardEcho = (k, r) => r.echo ? echo(r.echo) : "";
@@ -159,7 +172,7 @@ const FkForm = (function(){
   /* the Goal Card, also used on the profile page */
   function goalCard(d, ed){
     const r = (k, i, t, v) => v ? `<${ed ? `button type="button" data-ed="${k}"` : "div"} class="r"><i>${svg(I[i], 24)}</i><span><small>${t}</small>${esc(v)}</span></${ed ? "button" : "div"}>` : "";
-    return `<section class="gcard"><div class="gt"><img src="/flockr.svg" alt="" width="26" height="26"><span>Done by ${lastDay()}</span></div><${ed ? 'button type="button" data-ed="goal"' : "div"} class="big">${esc(d.goal)}</${ed ? "button" : "div"}>${r("year", "up", `For my ${year()}`, d.year)}${r("daily", "check", (WHEN.find(w => w[0] === d.when) || [])[2] || "Every day", d.daily)}${r("reason", "flag", "Why now", d.reason)}${r("cost", "clock", "What it costs me if I don't", d.cost)}${r("stop", "light", d.stop ? `When this shows up: ${esc(lowI(d.stop))}` : "When it gets hard", d.plan)}${r("person", "eye", "Watching me", d.person ? `${d.person}, my coach and the ${month()} Flock` : "")}</section>`; }
+    return `<section class="gcard"><div class="gt"><img src="/flockr.svg" alt="" width="26" height="26"><span>My one thing by ${lastDay()}</span></div><${ed ? 'button type="button" data-ed="goal"' : "div"} class="big">${esc(d.goal)}</${ed ? "button" : "div"}>${r("year", "up", `For my ${year()}`, d.year)}${r("daily", "check", (WHEN.find(w => w[0] === d.when) || [])[2] || "Every day", d.daily)}${r("reason", "flag", "Why now", d.reason)}${r("cost", "clock", "What it costs me if I don't", d.cost)}${r("stop", "light", d.stop ? `When this shows up: ${esc(lowI(d.stop))}` : "When it gets hard", d.plan)}${r("person", "eye", "Watching me", d.person ? `${d.person}, my coach and the ${month()} Flock` : "")}</section>`; }
   const fromRow = x => ({ goal:x.goal_raw, daily:x.daily, stop:x.threat, plan:x.if_then, person:x.person_name, ...(x.form ? { year:x.form.year, when:x.form.when, reason:x.form.reason, cost:x.form.cost } : { reason:x.why }) });
   function card(me){
     const b = frame(`<h1>${esc(first())}, this is what you're going to do.</h1><p class="sum" id="fsum" hidden></p>${goalCard(A, true)}<p class="hint c">Tap anything to change it.</p><p class="seen">${svg(I.eye, 20)}<span>Members will see your name, photo, goal and daily proof. Your number, your email and the honest part stay hidden.</span></p><label class="two sig">If it's true, sign your name<input id="fs" autocomplete="off" maxlength="80" placeholder="${esc(A.name || "Your name")}" value="${esc(A.sig)}"></label>`, "Sign it", { next:() => {
@@ -174,7 +187,7 @@ const FkForm = (function(){
     const r = await save(); if(!r || !r.ok){ b.disabled = false; b.textContent = "Sign it"; if(r && (r.error === "self" || r.error === "person")){ edit = true; go("person"); return say(r.error === "self" ? "Use someone else's number and email, not yours." : "Check their name, number and email."); } return say("That didn't save. Check your data and try again."); }
     forget(); fkEnter();
   }
-  const payload = () => ({ name:A.name, goal:A.goal, daily:A.daily, why:[A.reason, A.cost].filter(Boolean).join(". "), avoiding:A.avoiding, threat:A.stop, ifThen:A.plan, person:A.person, personPhone:String(A.personPhone || "").replace(/\D/g, "").replace(/^0/, "234"), personEmail:A.personEmail, sig:A.sig, tz:Intl.DateTimeFormat().resolvedOptions().timeZone, form:{ year:A.year, title:A.title, pname:A.pname, personPhone:A.personPhone, personEmail:A.personEmail, area:A.area, said:A.said, when:A.when, sure:A.sure, reason:A.reason, cost:A.cost, tried:A.tried, summary:A.summary } });
+  const payload = () => ({ name:A.name, goal:A.goal, daily:A.daily, why:[A.reason, A.cost].filter(Boolean).join(". "), avoiding:A.avoiding, threat:A.stop, ifThen:A.plan, person:A.person, personPhone:String(A.personPhone || "").replace(/\D/g, "").replace(/^0/, "234"), personEmail:A.personEmail, sig:A.sig, tz:Intl.DateTimeFormat().resolvedOptions().timeZone, form:{ year:A.year, title:A.title, pname:A.pname, personPhone:A.personPhone, personEmail:A.personEmail, area:A.area, said:A.said, size:A.size, when:A.when, sure:A.sure, reason:A.reason, cost:A.cost, tried:A.tried, summary:A.summary } });
   const save = () => fkRpc("fk_setup", { p_token:FK_TOKEN, p:payload() }).catch(() => null);
   return { start, begun, save, forget, month, art:(k, d) => OPEN[k](d).art, say, goalCard, fromRow, data:() => A };
 })();
