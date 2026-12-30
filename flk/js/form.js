@@ -32,7 +32,7 @@ const FkForm = (function(){
   const man = (x, y, s, f) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${f}"><circle cy="-34" r="24"/><path d="M-46 58c0-36 18-56 46-56s46 20 46 56z"/></g>`;
   /* what opens each part: a picture, one line, one short line */
   const OPEN = {
-    o1:() => ({ art:`<circle cx="220" cy="96" r="70" fill="#FFFDF8"/><path d="M0 172h320v48H0z" fill="#121110"/>${bird(150, 92, .62, "#121110")}${bird(74, 134, .34, "#121110")}`, h:`${first() ? first() + ", start" : "Start"} with the year.`, p:`What do you want ${year()} to give you?` }),
+    o1:() => ({ art:`<path d="M78 196a82 82 0 0 1 164 0z" fill="#FFFDF8"/><path d="M0 196h320" stroke="#121110" stroke-width="6" stroke-linecap="round"/><g stroke="#FFFDF8" stroke-width="7" stroke-linecap="round"><path d="M46 158l-24-9M274 158l24-9M72 116l-18-18"/></g>${bird(186, 78, .66, "#121110")}${bird(96, 60, .3, "#121110")}`, h:`${first() ? first() + ", what" : "What"} do you want from ${year()}?`, p:`A few questions, mostly taps. By the end, you'll know what to do in ${month()}.` }),
     o2:on2 => ({ art:Array.from({ length:12 }, (_, i) => { const x = 22 + i % 4 * 71, y = 12 + Math.floor(i / 4) * 68, on = i === new Date((on2 || FK.starts_on) + "T12:00:00").getMonth(); return `<rect x="${x}" y="${y}" width="60" height="57" rx="13" fill="${on ? "#E2492A" : "#E6DDCF"}"/><text x="${x + 30}" y="${y + 35}" text-anchor="middle" font-size="17" font-weight="800" fill="${on ? "#121110" : "#9A8F80"}">${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i]}</text>`; }).join(""), h:`Now, only ${month()}.`, p:`28 days. One piece of the big thing.` }),
     o3:() => ({ art:`<path d="M18 200h66v-34h66v-34h66V98h66V64h20" fill="none" stroke="#3a3a3a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 200h66v-34" fill="none" stroke="#E2492A" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><circle cx="110" cy="142" r="17" fill="#E2492A"/>${bird(258, 32, .26, "#FFFDF8")}`, h:"Now make it small.", p:"Something you can do on your worst day." }),
     o4:() => ({ art:`<rect x="104" y="10" width="112" height="200" rx="56" fill="#5A2018"/><rect x="116" y="22" width="88" height="176" rx="44" fill="#F3D9CF"/>${man(160, 128, .72, "#3A1410")}<path d="M134 44c-8 9-12 20-12 32" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>`, h:"Now be honest.", p:"Only Genie and his team read this part." }),
@@ -96,7 +96,7 @@ const FkForm = (function(){
     if(k === "stop" && v !== A.stop) A.plan = ""; A[k] = v; keep(); setTimeout(() => done(), 220); }); }
 
   function opener(k){
-    const o = OPEN[k](), b = frame(`<svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${o.art}</svg><h1>${esc(o.h)}</h1><p class="hint">${esc(o.p)}</p>`, k === "o1" ? "Start" : "Continue"); b.dataset.open = "1"; b.querySelector("h1").classList.remove("lg");
+    const o = OPEN[k](), b = frame(`<svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${o.art}</svg><h1>${esc(o.h)}</h1><p class="hint">${esc(o.p)}</p>`, k === "o1" ? "Let's go" : "Continue"); b.dataset.open = "1"; b.querySelector("h1").classList.remove("lg");
   }
   async function draw(){
     const me = ++run, k = cur, n = first();

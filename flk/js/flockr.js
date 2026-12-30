@@ -45,7 +45,7 @@ async function fkBoot(){
   fkPaint();
   try{ FK = { ...FK, ...(await fkRpc("fk_app")) }; }catch(e){}
   fkPaint();
-  if(FK_TOKEN) return fkEnter();
+  if(FK_TOKEN){ try{ await fkEnter(); } finally{ requestAnimationFrame(() => window.fkReady && window.fkReady()); } return; }
   if(FK.signups && loadState() && S.user && S.user.paymentStatus !== "paid" && S.user.paymentStatus !== "free") _activateScreen("pay");
 }
 /* opens the person's dashboard, their goal questions, or the waiting page */
