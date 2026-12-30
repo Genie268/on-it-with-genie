@@ -37,7 +37,6 @@ function trackEvent(event,data){
 /* ══════════════════════════════════════════════
    CONFIGURATION
    ══════════════════════════════════════════════ */
-const PAYSTACK_PUBLIC_KEY = "pk_live_e68832aeb38271278b021a3bcfbf5aa2e4c579a9";
 const SUPABASE_URL = "https://vbafqulhbskaswkyjjdn.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiYWZxdWxoYnNrYXN3a3lqamRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwODE3NDcsImV4cCI6MjA4MTY1Nzc0N30.cg7zCIJN9cPd1XUO29BVDjxDlOxcTzY1p6ndDThWr4Q";
 const GROQ_PROXY_URL = "https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/groq-proxy";

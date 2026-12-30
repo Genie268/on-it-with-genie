@@ -309,14 +309,15 @@ const on = (s, e, f) => $$(s).forEach(x => x.addEventListener(e, ev => f(x, ev))
 function dead(t, s, retry){ app.className = ''; $('#tabs').hidden = true; app.innerHTML = `<div class="q"><div class="in"><div class="bar">${LG}</div><h1>${esc(t)}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}${retry ? '<div class="ft"><button class="b w" onclick="location.reload()">Try again</button></div>' : ''}</div></div>`; }
 
 /* ---------- sign up / open profile ---------- */
-const JOIN = 'https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/flockr-join', PSK = 'pk_live_e68832aeb38271278b021a3bcfbf5aa2e4c579a9';
+const JOIN = 'https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/flockr-join';
 const jpost = async b => { try{ const r = await fetch(JOIN, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}); return await r.json(); }catch(e){ return {ok:false, error:'network'}; } };
 const JSAY = {name:'Add your name.', email:'Check your email address.', phone:'Add your phone number.', code:"That code isn't right. Check it, or leave it empty to pay.", code_used:'That code has already been used.', have:'You already have a profile. Open it below with your email and phone.', network:"Couldn't connect. Check your data and try again.", closed:"Sign-up isn't open right now."};
 const BG = `<svg class="jbg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
   <g stroke-width="2.2" opacity=".22"><path d="M300 80q10-9 20 0q10-9 20 0"/><path d="M250 170q8-7 16 0q8-7 16 0"/><path d="M330 520q12-10 24 0q12-10 24 0"/><path d="M30 610q9-8 18 0q9-8 18 0"/><path d="M90 700q7-6 14 0q7-6 14 0"/></g>
   <g stroke-width="1.6" opacity=".12"><circle cx="360" cy="300" r="90"/><circle cx="360" cy="300" r="60"/><path d="M0 760q100-40 200 0t200 0"/></g>
   <g fill="#D7401C" stroke="none" opacity=".55"><circle cx="318" cy="210" r="5"/><circle cx="62" cy="540" r="4"/><circle cx="352" cy="660" r="6"/></g></svg>`;
-function loadPay(){ return window.PaystackPop ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'https://js.paystack.co/v2/inline.js'; x.onload = ok; x.onerror = no; document.head.append(x); }); }
+const script = u => new Promise((ok, no) => { const x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = no; document.head.append(x); });
+const loadPay = () => Promise.all([window.PaystackPop || script('https://js.paystack.co/v2/inline.js'), window.openPay || script('/js/human.js?v=20261230a')]);
 function find(msg){
   app.className = ''; $('#tabs').hidden = true;
   app.innerHTML = `<div class="q jq">${BG}<form class="in" id="jf"><div class="bar">${LG}</div><h1>Join Flockr</h1><p class="sub">28 days at a time, everyone moving together. ${naira(PLAN.price)} a month. January starts on the 1st.</p>
@@ -332,16 +333,17 @@ function find(msg){
   $('#jc').oninput = label;
   const err = t => { $('#jr').textContent = t; $('#jr').hidden = false; };
   $('#jf').onsubmit = e => { e.preventDefault(); $('#jr').hidden = true; busy($('#jb'), async () => {
-    const r = await jpost({action:'join', name:$('#jn').value, email:$('#je').value, phone:$('#jp').value, code:$('#jc').value});
+    const code = $('#jc').value.trim(); let cf_token = '';
+    if(!code){ try{ await loadPay(); cf_token = await humanToken(); }catch(e){ return err("Payment couldn't load. Check your data and try again."); } }
+    const r = await jpost({action:'join', cf_token, name:$('#jn').value, email:$('#je').value, phone:$('#jp').value, code:$('#jc').value});
     if(r.ok && r.url){ location.href = r.url; return; }
-    if(!(r.ok && r.pay)) return err(JSAY[r.error] || 'Something went wrong. Try again.');
-    try{ await loadPay(); }catch(e){ return err("Payment couldn't load. Check your data and try again."); }
-    await new Promise(done => PaystackPop.setup({ key:PSK, email:r.pay.email, amount:r.pay.amount_kobo, currency:'NGN', ref:r.pay.reference,
-      onClose: () => done(),
-      callback: async res => { $('#jb').textContent = 'Confirming payment...'; let c = {ok:false};
+    if(!(r.ok && r.pay)) return err(JSAY[r.error] || (window.gateMessage && gateMessage(r.error)) || 'Something went wrong. Try again.');
+    const no = () => err("Payment couldn't open. Check your data and try again.");
+    await new Promise(done => openPay({ reference:r.pay.reference }, { onCancel: () => done(), onError: () => { no(); done(); },
+      onSuccess: async res => { $('#jb').textContent = 'Confirming payment...'; let c = {ok:false};
         for(let i = 0; i < 5 && !c.ok; i++){ c = await jpost({action:'confirm', reference:res.reference || r.pay.reference}); if(!c.ok) await new Promise(z => setTimeout(z, 2500)); }
         if(c.ok && c.url){ location.href = c.url; return; }
-        err('Your payment is being confirmed. Try again in a minute with the same email. Reference: ' + (res.reference || r.pay.reference)); done(); } }).openIframe());
+        err('Your payment is being confirmed. Try again in a minute with the same email. Reference: ' + (res.reference || r.pay.reference)); done(); } }).catch(() => { no(); done(); }));
     label();
   }); };
   $('#fb').onclick = () => busy($('#fb'), async () => { const r = await api('find', {email:$('#fe').value, phone:$('#fp').value}); if(r.ok){ location.href = r.url; return; } $('#fr').textContent = say(r); $('#fr').hidden = false; });

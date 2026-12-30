@@ -3,8 +3,9 @@
  * POST { action:"join", name, email, phone, code? }
  *   code valid  -> profile made now, January free -> { ok, url }
  *   code used by this same email -> { ok, url } (opens their profile)
- *   no code     -> { ok, pay:{ reference, amount_kobo, email } } (FLK_ reference, pending row)
+ *   no code     -> bot check (cf_token) and limits, then { ok, pay:{ reference, amount_kobo, email } } (FLK_ reference, pending row)
  * POST { action:"confirm", reference } -> checks Paystack, makes the profile -> { ok, url }
+ * The page opens the payment through pay-start.
  * paystack-webhook also calls confirm for FLK_ references.
  * Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PAYSTACK_SECRET_KEY
  */
@@ -16,6 +17,26 @@ const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const clean = (v: unknown, n = 120) => String(v ?? "").trim().slice(0, n);
 const url = (t: string) => `${SITE}/flockr?me=${t}`;
+
+/* Bot check (Cloudflare Turnstile) and limits, same as the other checkouts. */
+async function gate(req: Request, email: string, token: unknown): Promise<string> {
+  const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+  const secret = Deno.env.get("TURNSTILE_SECRET") ?? "", t = clean(token, 4096);
+  if (!secret || !t) return "human_check";
+  const fd = new FormData();
+  fd.append("secret", secret); fd.append("response", t);
+  if (ip !== "unknown") fd.append("remoteip", ip);
+  const v = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: fd }).then((r) => r.json()).catch(() => null);
+  if (v?.success !== true) return "human_check";
+  const since = new Date(Date.now() - 30 * 60_000).toISOString();
+  const [a, b] = await Promise.all([
+    sb.from("checkout_attempts").select("id", { count: "exact", head: true }).eq("ip", ip).gte("created_at", since),
+    sb.from("checkout_attempts").select("id", { count: "exact", head: true }).eq("email", email).gte("created_at", since),
+  ]);
+  if ((a.count ?? 0) >= 30 || (b.count ?? 0) >= 6) return "too_many";
+  await sb.from("checkout_attempts").insert({ ip, email, scope: "flockr" });
+  return "";
+}
 
 async function group() {
   const { data } = await sb.from("flockr_groups").select("id,starts_on,days").neq("code", "PRACTICE").order("starts_on", { ascending: false }).limit(1).maybeSingle();
@@ -59,7 +80,9 @@ Deno.serve(async (req) => {
       }
       const { data: had } = await sb.from("flockr_members").select("id").eq("group_id", g.id).ilike("email", email).is("left_at", null).maybeSingle();
       if (had) return json({ ok: false, error: "have" });
-      const amount = await price(), reference = `FLK_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 6)}`;
+      const no = await gate(req, email, p.cf_token);
+      if (no) return json({ ok: false, error: no }, no === "too_many" ? 429 : 403);
+      const amount = await price(), reference = `FLK_${Date.now().toString(36)}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
       await sb.from("flockr_joins").insert({ ref: reference, group_id: g.id, name, email, phone, amount });
       return json({ ok: true, pay: { reference, amount_kobo: amount * 100, email } });
     }

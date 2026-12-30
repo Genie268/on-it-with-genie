@@ -262,16 +262,14 @@ async function initiatePayment(){
   }
   el("pay-btn").textContent="Opening payment...";
   let tok1=""; try{tok1=await window.humanToken();}catch(_){return payStop("We couldn't run a quick check. Refresh the page and try again.");}
-  const st=await verifyPaymentServerside({method:"card_start",challenger_id:S.user.supabaseId,email,cf_token:tok1});
-  if(!st.ok||!st.data?.reference) return payStop(window.gateMessage(st.data?.error)||"Couldn't start the payment. Try again in a moment.");
   try{
-    const h=PaystackPop.setup({
-      key:PAYSTACK_PUBLIC_KEY,email,amount:fk,currency:"NGN",
-      channels:({transfer:["bank_transfer"],card:["card","apple_pay"],other:["ussd","bank"]})[document.querySelector("[name=paym]:checked")?.value||"transfer"],
-      ref:st.data.reference,
-      metadata:{challenger_id:S.user.supabaseId,access_code:S._accessCode||undefined,custom_fields:[{display_name:"Challenger",variable_name:"name",value:S.user?.name||""},{display_name:"Tier",variable_name:"tier",value:TIERS[dur].name}]},
-      onClose:()=>{trackEvent("payment_closed",{duration:dur,method:document.querySelector("[name=paym]:checked")?.value||"transfer"});el("pay-btn").disabled=false;el("pay-btn").textContent="Pay & Start →";el("pay-status").textContent="Payment cancelled";el("pay-status").style.color="#d9503a";},
-      callback:async(r)=>{
+    await window.openPay({
+      challenge:true,challenger_id:S.user.supabaseId,email,access_code:S._accessCode||undefined,cf_token:tok1,
+      channels:({transfer:["bank_transfer"],card:["card","apple_pay"],other:["ussd","bank"]})[payMethod],
+    },{
+      onError:()=>payStop("Payment couldn't open. Check your data and try again."),
+      onCancel:()=>{trackEvent("payment_closed",{duration:dur,method:document.querySelector("[name=paym]:checked")?.value||"transfer"});el("pay-btn").disabled=false;el("pay-btn").textContent="Pay & Start →";el("pay-status").textContent="Payment cancelled";el("pay-status").style.color="#d9503a";},
+      onSuccess:async(r)=>{
         el("pay-btn").textContent="Verifying payment...";
         /* Paystack's client-side callback is NOT trustworthy on its own —
            we re-verify the reference against Paystack's API server-side
@@ -290,11 +288,10 @@ async function initiatePayment(){
         return finishPaystack(result,r.reference,email,fk);
       }
     });
-    h.openIframe();
     trackEvent("payment_opened",{duration:dur,method:payMethod});
   }catch(e){
     trackEvent("payment_error",{duration:dur,msg:String(e&&e.message||e).slice(0,120)});
-    payError("Payment failed. Check connection.");
+    payStop(window.gateMessage(e&&e.code)||"Couldn't start the payment. Try again in a moment.");
   }
 }
 

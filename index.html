@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap">
 <script src="https://js.paystack.co/v2/inline.js" defer></script>
-<script src="/js/human.js?v=20261222a"></script>
+<script src="/js/human.js?v=20261230a"></script>
 <style>
 @font-face{font-family:"Kalam";src:url("/fonts/kalam-latin-300-normal.woff2") format("woff2");font-weight:300;font-display:swap}
 @font-face{font-family:"Kalam";src:url("/fonts/kalam-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
@@ -821,7 +821,6 @@ p{margin:0}
 const CONFIG = {
   api: "https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/booking-api",
   intlCards: true,
-  paystackKey: "pk_live_e68832aeb38271278b021a3bcfbf5aa2e4c579a9",
   hourRate: 25000,
   prices: { 1:25000, 2:50000, 4:90000, 8:170000 },   // must match PACK_PRICE_NAIRA in booking-api
   photo: "/img/forward-session06.jpg",   // homepage photo
@@ -2041,19 +2040,18 @@ async function startEvent(opt){
     if(r.ok && r.pass) return done(r);
     if(r.ok && r.pay){
       if(typeof PaystackPop==="undefined"){ reset(); return show("Payment couldn't load. Refresh the page and try again."); }
-      PaystackPop.setup({
-        key: CONFIG.paystackKey, email: r.pay.email, amount: r.pay.amount_kobo, currency:"NGN", ref: r.pay.reference,
-        ...(PAY_ABROAD ? { channels:["card","apple_pay","bank_transfer","ussd","bank"] } : {}),
-        metadata:{ custom_fields:[{ display_name:"Event", variable_name:"event", value:`${E.name} ${E.session}` },{ display_name:"Ticket", variable_name:"ticket", value: only ? "Sponsor only" : mode==="online"?"Online":"In the room" },{ display_name:"Seats for others", variable_name:"sponsored_seats", value: seats ? `${seats} ${sm==="online"?"online":"in the room"}` : "0" },{ display_name:"Friends' tickets", variable_name:"guests", value: gNames.length ? gNames.join(", ") : "0" }] },
-        onClose: ()=>{ reset(); evPayHelp(body.name, "closed"); },
-        callback: async (res)=>{
+      const evErr = ()=>{ reset(); show("Payment couldn't open. Check your data and try again."); };
+      window.openPay({ reference: r.pay.reference, ...(PAY_ABROAD ? { channels:["card","apple_pay","bank_transfer","ussd","bank"] } : {}) }, {
+        onError: evErr,
+        onCancel: ()=>{ reset(); evPayHelp(body.name, "closed"); },
+        onSuccess: async (res)=>{
           btn.innerHTML = '<span class="spin"></span> Confirming payment';
           let c = { ok:false };
           for(let i=0;i<4 && !c.ok;i++){ c = await post({ action:"confirm", reference: res.reference || r.pay.reference }); if(!c.ok) await new Promise(z=>setTimeout(z, 2500)); }
           if(c.ok) return done(c);
           reset(); show((only ? "Your payment is being confirmed. Your receipt will land in your email in a few minutes. Reference: " : "Your payment is being confirmed. Your pass will land in your email in a few minutes. Reference: ") + (res.reference || r.pay.reference));
         }
-      }).openIframe();
+      }).catch(evErr);
       return;
     }
     reset();
@@ -2966,20 +2964,18 @@ async function submitBooking(){
   }
   if(typeof PaystackPop==="undefined"){ B.busy=false; setBusy(false, payLabel); return showErr("Payment couldn't load. Refresh the page and try again."); }
   setBusy(true, "Opening payment");
-  const handler = PaystackPop.setup({
-    key: CONFIG.paystackKey, email: h.email, amount: h.amount_kobo, currency:"NGN", ref: h.reference,
-    channels: PAY_CHANNELS[B.payMethod||(PAY_ABROAD ? "card" : "transfer")],
-    metadata:{ custom_fields:[{ display_name:"Service", variable_name:"service", value:"Coaching" },{ display_name:"Hours", variable_name:"hours", value:String(B.hours) }] },
-    onClose: ()=>{ B.busy=false; setBusy(false, payLabel); showErr("Payment closed before it finished. You haven't been charged. " + (window.inAppName && inAppName() ? `Paying inside ${inAppName()} often cuts off. Open this page in your browser (menu at the top, "Open in browser") and try again.` : "Tap pay to try again.")); setHold(null); api("POST",{ action:"release", reference:h.reference }); },
-    callback: async (res)=>{
+  const payErr = ()=>{ B.busy=false; setBusy(false, payLabel); setHold(null); api("POST",{ action:"release", reference:h.reference }); showErr("Payment couldn't open. You haven't been charged. Check your data and try again."); };
+  window.openPay({ reference: h.reference, channels: PAY_CHANNELS[B.payMethod||(PAY_ABROAD ? "card" : "transfer")] }, {
+    onError: payErr,
+    onCancel: ()=>{ B.busy=false; setBusy(false, payLabel); showErr("Payment closed before it finished. You haven't been charged. " + (window.inAppName && inAppName() ? `Paying inside ${inAppName()} often cuts off. Open this page in your browser (menu at the top, "Open in browser") and try again.` : "Tap pay to try again.")); setHold(null); api("POST",{ action:"release", reference:h.reference }); },
+    onSuccess: async (res)=>{
       setBusy(true, "Confirming payment");
       const c = await api("POST", { action:"confirm", reference: res.reference || h.reference });
       B.busy = false;
       if(c.ok) return coachingDone(c, f);
       setBusy(false, payLabel); showErr(errMsg(c.error) + " Reference: " + (res.reference||h.reference));
     }
-  });
-  handler.openIframe();
+  }).catch(payErr);
 }
 function coachingDone(c, f){
   setHold(null);

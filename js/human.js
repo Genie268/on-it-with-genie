@@ -77,3 +77,16 @@ window.gateMessage = function(err){
   if(err === "human_check") return app ? `This page couldn't load properly inside ${app}. Tap the menu at the top and choose "Open in browser", then try again.` : "We couldn't confirm you're not a bot. Refresh the page and try again.";
   return "";
 };
+
+/* Opens Paystack for an order our server already has. The server creates the payment (pay-start) and
+   sends back a one-time code, so the Paystack key is never on the page. order is {reference} or {challenge:true,...}.
+   Throws an Error with .code when the payment can't be opened. */
+window.openPay = async function(order, { onSuccess, onCancel, onError }){
+  const fail = c => Object.assign(new Error(c), { code: c });
+  if(typeof PaystackPop === "undefined") throw fail("load");
+  let r;
+  try{ r = await fetch("https://vbafqulhbskaswkyjjdn.supabase.co/functions/v1/pay-start", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(order) }).then(x=>x.json()); }
+  catch(_){ throw fail("network"); }
+  if(!r || !r.ok || !r.access_code) throw fail((r && r.error) || "pay_unavailable");
+  new PaystackPop().resumeTransaction(r.access_code, { onSuccess: t => onSuccess(Object.assign({}, t, { reference: (t && t.reference) || r.reference })), onCancel, onError });
+};
