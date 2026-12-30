@@ -6,7 +6,7 @@ const CI = {
   upd:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15z"/><path d="M10 20.500a2.200 2.200 0 0 0 4 0"/>', me:'<circle cx="12" cy="8.500" r="3.800"/><path d="M4.500 20c.7-4.400 3.600-6.500 7.500-6.500s6.800 2.100 7.500 6.500"/>',
   cheer:'<path d="M12 20C6.500 16 4 12.800 4 9.400 4 6.700 6 5 8.200 5c1.700 0 3 .9 3.800 2.400C12.800 5.900 14.100 5 15.800 5 18 5 20 6.700 20 9.400c0 3.400-2.500 6.600-8 10.600z"/>', reply:'<path d="M20 11.500c0 4-3.600 7-8 7-1 0-2-.1-2.900-.4L4.500 20l1.300-3.700A6.600 6.600 0 0 1 4 11.500c0-4 3.600-7 8-7s8 3 8 7z"/>',
   img:'<rect x="4" y="5" width="16" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.500"/><path d="M5 17l4.500-4 3 2.500 3-3L20 16"/>', more:'<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>', gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2.100 2.100M15.900 15.900L18 18M18 6l-2.100 2.100M8.100 15.900L6 18"/>',
-  check:'<path d="M4 12.500l4 4 8-9M11.500 16l.5.500 8-9"/>', back:'<path d="M15 5l-7 7 7 7"/>', play:'<path d="M9 6.500v11l9-5.500z" fill="currentColor"/>', pin:'<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>' };
+  check:'<path d="M4 12.500l4 4 8-9M11.500 16l.5.500 8-9"/>', back:'<path d="M15 5l-7 7 7 7"/>', play:'<path d="M9 6.500v11l9-5.500z" fill="currentColor"/>', mic:'<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', poll:'<path d="M5 20v-7M12 20V4M19 20v-10"/>', send:'<path d="M12 19.500V5M6 11l6-6 6 6"/>', pause:'<path d="M9 6.500v11M15 6.500v11" stroke-width="3"/>', pin:'<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>' };
 const ci = (k, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CI[k]}</svg>`;
 const ce = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const link = s => ce(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener nofollow">${u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)}</a>`).replace(/\n/g, "<br>");
@@ -33,96 +33,231 @@ function fkTab(t){
   fkNav(t); if(t === "comm") commLoad(); if(t === "upd") updLoad(); if(t === "me") meLoad(); trackEvent("tab", { tab:t });
 }
 const _fkAct = window._activateScreen;
-window._activateScreen = function(s){ _fkAct(s); fkNav(s === "dash" ? "dash" : null); if(s === "dash"){ fkDot(); if(!window._fkDotT) window._fkDotT = setInterval(() => { if(!document.hidden && fkTabNow) fkDot(); }, 45000); } };
-async function fkDot(){ try{ const n = await fkRpc("fk_unseen"), d = el("fk-dot"); d.hidden = !n; d.textContent = n > 9 ? "9+" : n; }catch(e){} }
+window._activateScreen = function(s){ _fkAct(s); fkNav(s === "dash" ? "dash" : null); if(s === "dash"){ if(fkGoPost){ const g = fkGoPost; fkGoPost = null; history.replaceState(null, "", location.pathname); setTimeout(() => { fkTab("comm"); thread(g, "end"); }, 60); } fkDot(); if(!window._fkDotT) window._fkDotT = setInterval(() => { if(!document.hidden && fkTabNow) fkDot(); }, 25000); } };
+/* the number on Updates, the number on the app icon, and old phone notifications all go together */
+function setDot(n){ const d = el("fk-dot"); if(d){ d.hidden = !n; d.textContent = n > 9 ? "9+" : n || ""; } try{ if(n) navigator.setAppBadge?.(n)?.catch?.(() => {}); else { navigator.clearAppBadge?.()?.catch?.(() => {}); navigator.serviceWorker?.getRegistration?.().then(r => r?.getNotifications?.({ tag:"flockr" })).then(l => l?.forEach(x => x.close())).catch(() => {}); } }catch(e){} }
+async function fkDot(){ try{ const r = await fkRpc("fk_pulse", { p_since:CF.since || null }); if(!r.ok) return; setDot(r.unseen); const c = el("cnew"); if(c && r.fresh && !CF.topic){ c.hidden = false; c.textContent = r.fresh === 1 ? "1 new post" : `${r.fresh} new posts`; } }catch(e){} }
+document.addEventListener("visibilitychange", () => { if(!document.hidden && fkTabNow) fkDot(); });
+/* a tapped phone notification opens the exact post */
+let fkGoPost = (new URLSearchParams(location.search).get("post") || "").match(/^[0-9a-f-]{36}$/i)?.[0];
 
 /* ── community ── */
 const COVER = `<svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="260" fill="#17110F"/><circle cx="430" cy="214" r="128" fill="#E2492A"/><path d="M0 214h600v46H0z" fill="#0B0908"/><g stroke="#E2492A" stroke-width="5" stroke-linecap="round" opacity=".8"><path d="M350 228h160M382 241h96M408 253h44"/></g><defs><g id="cvb"><path d="M-118,44 C-70,34 -52,-4 -4,-14 C26,-20 44,-34 70,-34 C88,-34 98,-24 122,-18 C98,-10 92,2 78,20 C54,52 6,62 -34,50 C-62,46 -88,58 -126,72 C-112,60 -108,52 -118,44Z"/><path d="M44,-24 C30,-74 -18,-112 -86,-122 C-72,-72 -50,-30 -12,2 C10,4 36,-4 44,-24Z"/></g></defs><g fill="#FFFDF8"><use href="#cvb" transform="translate(446 104) rotate(-14) scale(.5)"/><use href="#cvb" transform="translate(344 128) rotate(-14) scale(.32)" opacity=".85"/><use href="#cvb" transform="translate(526 62) rotate(-14) scale(.27)" opacity=".85"/><use href="#cvb" transform="translate(276 92) rotate(-14) scale(.2)" opacity=".6"/></g></svg>`;
 const coverHTML = t => `<div class="cover">${t.image ? `<img src="${ce(t.image)}" alt="">` : COVER}<div class="ct"><small>${new Date(Math.max(Date.now(), Date.parse(FK.starts_on))).toLocaleDateString("en-GB", { month:"long", year:"numeric" })}</small><h1>${ce(t.title)}</h1><p>${ce(t.line)}</p></div></div>`;
-let CF = { posts:[], more:false };
+const RX = { love:["❤️", "Love"], fire:["🔥", "Fire"], clap:["👏", "Well done"], strong:["💪", "Strong"], laugh:["😂", "Funny"] };
+const TOPIC = { win:["A win", "🏆"], help:["I need help", "🙋"], learned:["I learned", "💡"] };
+const TAG = { win:"Win", help:"Needs help", learned:"Learned" };
+const FILT = [["", "All"], ["win", "Wins"], ["help", "Needs help"], ["learned", "Learned"], ["proof", "Daily proof"]];
+let CF = { posts:[], more:false, topic:"" }, PS = {};          // PS: every post on screen, by id
+const meId = () => S.user?.supabaseId, buzz = n => { try{ navigator.vibrate && navigator.vibrate(n); }catch(e){} }, first1 = n => String(n || "").split(" ")[0];
+const keep = l => (l.forEach(p => PS[p.id] = p), l);
 const err = (id, f) => { el(id).innerHTML = `<div class="none"><b>Couldn't load this</b><p>Check your data and try again.</p><button class="pb">Try again</button></div>`; el(id).querySelector("button").onclick = f; };
 const wait = '<div class="none"><span class="spinner"></span></div>';
+const ghost = '<div class="gh"><i></i><div><u></u><u></u><u></u></div></div>'.repeat(3);
+
 async function commLoad(){
-  if(!CF.posts.length && !el("s-comm").children.length) el("s-comm").innerHTML = wait;
-  let r; try{ r = await fkRpc("fk_feed"); }catch(e){} if(!r || !r.ok) return CF.theme ? 0 : err("s-comm", commLoad);
-  const typed = el("cp-t")?.value || ""; CF = { ...r, more:r.posts.length === 20 };
-  const pct = r.total ? Math.round(r.today / r.total * 100) : 0;
-  el("s-comm").innerHTML = `${coverHTML(r.theme)}<div class="wrap">
-    <div class="tdy"><div><b>${r.today}</b> of ${r.total} showed up today</div><span class="fcs">${r.faces.map(f => face(f, 28)).join("")}</span><div class="barx"><i style="width:${pct}%"></i></div></div>
-    <form class="cmp" id="cmp">${face({ name:S.user?.name, photo:S.user?.photo }, 38)}<div><textarea id="cp-t" rows="1" maxlength="1500" placeholder="Share a win, or ask for help" aria-label="Write a post">${ce(typed)}</textarea><div id="cp-i"></div><div class="ca" hidden><label class="ib">${ci("img")}<span>Photo</span><input type="file" id="cp-f" accept="image/*" hidden></label><button class="pb red">Post</button></div></div></form>
-    <div id="cfeed"></div></div>`;
-  const f = el("cmp"), t = el("cp-t"), a = f.querySelector(".ca"); let blob = null;
-  const grow = () => { a.hidden = !(t.value || blob || document.activeElement === t); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 220) + "px"; }; t.onfocus = t.oninput = grow; grow();
-  el("cp-f").onchange = async e => { const x = e.target.files[0]; if(!x) return; const p = await _compressProofImage(x, 1280, .82); blob = p.blob; el("cp-i").innerHTML = `<div class="pv"><img src="${p.dataUrl || URL.createObjectURL(x)}" alt=""><button type="button" aria-label="Remove photo">×</button></div>`; el("cp-i").querySelector("button").onclick = () => { blob = null; el("cp-i").innerHTML = ""; grow(); }; grow(); };
-  f.onsubmit = async e => {
-    e.preventDefault(); if(!t.value.trim() && !blob) return; const b = f.querySelector(".pb"); b.disabled = true; b.textContent = "Posting...";
-    const url = blob ? await uploadToStorage("uploads", `${S.user.supabaseId}/post-${Date.now()}.jpg`, blob, "image/jpeg") : null; let r2;
-    if(!blob || url) try{ r2 = await fkRpc("fk_post", { p_body:t.value, p_image:url }); }catch(x){}
-    if(!r2 || !r2.ok){ b.disabled = false; b.textContent = "Post"; return showToast(r2?.error === "many" ? "That's a lot of posts for one day. Come back tomorrow." : "That didn't post. Try again.", "error"); }
-    t.value = ""; blob = null; showToast("Posted", "success"); commLoad();
-  };
-  feed(el("cfeed"), CF.posts, true);
+  const s = el("s-comm"); if(!s.children.length) s.innerHTML = `<div class="cover"></div><div class="wrap">${ghost}</div>`;
+  let r; try{ r = await fkRpc("fk_feed", CF.topic ? { p_topic:CF.topic } : {}); }catch(e){} if(!r || !r.ok) return CF.theme ? showToast("Couldn't refresh. Check your data.", "error") : err("s-comm", commLoad);
+  CF = { ...r, topic:CF.topic, more:r.posts.length === 20, since:r.posts.reduce((a, p) => p.at > a ? p.at : a, CF.since || "2026-01-01") }; keep(r.posts);
+  if(!el("cfeed")){
+    s.innerHTML = `<div id="ccov"></div><div class="wrap"><div id="cppl"></div><div id="cask"></div>
+      <div class="cbar"><button class="cw" data-new>${face({ name:S.user?.name, photo:S.user?.photo }, 40)}<span>Share something</span></button><button data-new="photo" aria-label="Post a photo">${ci("img", 24)}</button><button data-new="voice" aria-label="Post a voice note">${ci("mic", 24)}</button><button data-new="poll" aria-label="Ask with a poll">${ci("poll", 24)}</button></div>
+      <div id="ctip"></div><div class="flt" id="cflt" role="group" aria-label="Show">${FILT.map(f => `<button data-f="${f[0]}">${f[1]}</button>`).join("")}</div>
+      <button id="cnew" hidden></button><div id="cfeed"></div></div>`;
+    s.querySelector(".cbar").onclick = e => { const b = e.target.closest("[data-new]"); if(b) compose({ open:b.dataset.new }); };
+    el("cflt").onclick = e => { const b = e.target.closest("[data-f]"); if(!b || b.dataset.f === CF.topic) return; CF.topic = b.dataset.f; chips(); el("cfeed").innerHTML = ghost; commLoad(); };
+    el("cnew").onclick = () => { el("cnew").hidden = true; el("cfeed").scrollIntoView({ behavior:"smooth", block:"start" }); commLoad(); };
+    el("cppl").onclick = e => { const b = e.target.closest("[data-who]"); if(b) person(b.dataset.who); }; tip();
+  }
+  chips(); el("cnew").hidden = true; el("ccov").innerHTML = coverHTML(r.theme); people(); askCard(); feed(el("cfeed"), CF.posts, true);
+}
+const chips = () => el("cflt").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === CF.topic));
+function people(){
+  const P = CF.people || [], here = P.filter(x => x.here).length, up = P.filter(x => x.up).length;
+  const line = CF.total ? `<b>${CF.today}</b> of ${CF.total} showed up today` : `<b>${P.length}</b> ${P.length === 1 ? "person" : "people"} here so far`;
+  el("cppl").innerHTML = `<div class="hl"><span>${line}</span>${here > 1 ? `<span class="on">${here} online</span>` : ""}</div><div class="ppl">${P.slice(0, 60).map(x => `<button data-who="${x.w.id}" aria-label="${ce(x.w.name)}${x.up ? ", showed up today" : ""}"><span class="rg ${x.up ? "up" : ""}">${face(x.w, 58)}${x.here && x.w.id !== meId() ? "<i></i>" : ""}</span><small>${x.w.id === meId() ? "You" : ce(first1(x.w.name))}</small></button>`).join("")}</div>${up ? '<p class="lg"><i></i>Red ring: showed up today</p>' : ""}`;
+}
+function askCard(){
+  const a = CF.ask, b = el("cask"); if(!a){ b.innerHTML = ""; return; }
+  b.innerHTML = a.mine ? `<button class="askd" data-s>${ci("check", 20)}<span>You answered today's question</span><em>${a.n} ${a.n === 1 ? "answer" : "answers"}</em></button>` : `<div class="askc"><small>Today's question</small><h2>${ce(a.q)}</h2><div><button class="pb">Answer</button><span>${a.n ? `${a.n} ${a.n === 1 ? "person has" : "people have"} answered` : "Be the first to answer"}</span></div></div>`;
+  b.querySelector(".pb")?.addEventListener("click", () => compose({ ask:a.q })); b.querySelector("[data-s]")?.addEventListener("click", () => el("cfeed").scrollIntoView({ behavior:"smooth" }));
+}
+function tip(){
+  if(fkSeen("flk_tip_comm")) return;
+  el("ctip").innerHTML = `<div class="tipc"><b>How this works</b><ul><li><span>❤️</span>Tap to cheer. Hold it for 🔥 👏 💪 😂</li><li><span>💬</span>Tap Reply to talk under a post</li><li><span>🔴</span>A red ring means they showed up today</li></ul><button class="pb">Got it</button></div>`;
+  el("ctip").querySelector("button").onclick = () => { fkOnce("flk_tip_comm"); el("ctip").innerHTML = ""; };
 }
 function feed(box, posts, more){
-  box.innerHTML = posts.length ? posts.map(postHTML).join("") + (more && CF.more ? '<button class="pb wide" id="cf-m">Show older posts</button>' : "") : `<div class="none">${ci("comm", 44)}<b>Nothing here yet</b><p>Be the first. Tell everybody what you're finishing in these 28 days.</p></div>`;
-  wire(box); if(el("cf-m")) el("cf-m").onclick = async e => { e.target.disabled = true; try{ const r = await fkRpc("fk_feed", { p_before:CF.posts[CF.posts.length - 1].at }); CF.posts.push(...r.posts); CF.more = r.posts.length === 20; feed(box, CF.posts, true); }catch(x){ e.target.disabled = false; } };
+  const e0 = { win:"No wins yet. Post the first one, however small.", help:"Nobody has asked for help yet. If you're stuck, ask.", learned:"Nothing here yet. Share one thing that worked for you.", proof:"Daily proof shows here once people start uploading." }[more ? CF.topic : ""] || "Be the first. Tell everybody what you're finishing.";
+  box.innerHTML = posts.length ? posts.map(p => postHTML(p)).join("") + (more && CF.more ? '<button class="pb wide" id="cf-m">Show older posts</button>' : "") : `<div class="none">${ci("comm", 44)}<b>Nothing here yet</b><p>${e0}</p><button class="pb red" data-new>Write a post</button></div>`;
+  wire(box); box.querySelector("[data-new]")?.addEventListener("click", () => compose({ topic:CF.topic in TOPIC ? CF.topic : "" }));
+  if(more && el("cf-m")) el("cf-m").onclick = async e => { e.target.disabled = true; try{ const l = CF.posts.filter(p => !p.pinned), r = await fkRpc("fk_feed", { p_before:l[l.length - 1].at, ...(CF.topic ? { p_topic:CF.topic } : {}) }); CF.posts.push(...keep(r.posts)); CF.more = r.posts.length === 20; feed(box, CF.posts, true); }catch(x){ e.target.disabled = false; } };
 }
 const vid = p => p.video ? `<button class="yt" data-yt="${ce(p.video)}" aria-label="Play ${ce(p.title || "video")}"><img src="https://i.ytimg.com/vi/${ce(p.video)}/hqdefault.jpg" alt="" loading="lazy"><span>${ci("play", 34)}</span></button>` : "";
-function postHTML(p){
-  return `<article class="po" data-id="${p.id}"><button class="av" data-who="${p.who.id}" aria-label="${ce(p.who.name)}">${face(p.who)}</button><div class="pm"><header><button data-who="${p.who.id}"><b>${ce(p.who.name)}</b></button>${p.who.host ? '<span class="tg">Host</span>' : p.kind === "proof" ? `<span class="tg d">Day ${p.day}</span>` : ""}<time>${ago(p.at)}</time><button class="mo3" data-more aria-label="More">${ci("more", 20)}</button></header>
-    ${p.goal ? `<p class="gl">${ce(p.goal)}</p>` : ""}${p.body ? `<p class="ptx">${link(p.body)}</p>` : ""}${p.image ? `<button class="im" data-im="${ce(p.image)}" aria-label="Open photo"><img src="${ce(p.image)}" alt="" loading="lazy"></button>` : ""}${p.voice ? `<audio controls preload="none" src="${ce(p.voice)}"></audio>` : ""}${acts(p)}</div></article>`;
+const voiceHTML = u => `<div class="vn"><button data-au aria-label="Play voice note">${ci("play", 26)}</button><div class="wv">${[8,14,22,12,18,26,16,10,20,28,18,12,24,16,9,19,25,13,21,11,17,23,10,15].map(h => `<i style="height:${h}px"></i>`).join("")}</div><time>0:00</time><audio preload="none" src="${ce(u)}"></audio></div>`;
+function pollHTML(p){
+  const t = p.poll.o.reduce((a, o) => a + o.n, 0), my = p.poll.my, done = my !== null;
+  return `<div class="pl ${done ? "dn" : ""}">${p.poll.o.map((o, i) => { const c = t ? Math.round(o.n / t * 100) : 0; return `<button data-v="${i}" aria-pressed="${my === i}">${done ? `<i style="width:${c}%"></i>` : ""}<span>${ce(o.t)}</span>${done ? `<b>${c}%</b>` : ""}</button>`; }).join("")}<small>${t} ${t === 1 ? "vote" : "votes"}${done ? ". Tap another to change yours." : ""}</small></div>`;
 }
-const acts = p => `<footer><button data-ch aria-pressed="${p.cheered}">${ci("cheer")}<span>${p.cheers || "Cheer"}</span></button><button data-th>${ci("reply")}<span>${p.replies || "Reply"}</span></button></footer>`;
+function postHTML(p, full){
+  const long = !full && (p.body || "").length > 420, body = long ? p.body.slice(0, 360).replace(/\s+\S*$/, "") + "..." : p.body;
+  return `<article class="po" data-id="${p.id}"><button class="av" data-who="${p.who.id}" aria-label="${ce(p.who.name)}">${face(p.who, 44)}</button><div class="pm"><header><button data-who="${p.who.id}"><b>${ce(p.who.name)}</b></button>${p.who.host ? '<span class="tg">Host</span>' : ""}${p.kind === "proof" ? `<span class="tg d">Day ${p.day}</span>` : ""}<time>${ago(p.at)}${p.edited ? ", edited" : ""}</time><button class="mo3" data-more aria-label="More">${ci("more", 20)}</button></header>
+    ${p.pinned || p.topic ? `<p class="mk">${p.pinned ? `<span>${ci("pin", 14)}Pinned</span>` : ""}${p.topic ? `<span class="${p.topic}">${TOPIC[p.topic][1]} ${TAG[p.topic]}</span>` : ""}</p>` : ""}${p.goal ? `<p class="gl">${ce(p.goal)}</p>` : ""}${p.ask ? `<p class="qa">${ce(p.ask)}</p>` : ""}${body ? `<p class="ptx ${!p.image && !p.voice && !p.poll && !p.ask && body.length < 70 && !/https?:/.test(body) ? "shrt" : ""}">${link(body)}${long ? ' <button class="rm" data-th>Read more</button>' : ""}</p>` : ""}${p.image ? `<button class="im" data-im="${ce(p.image)}" aria-label="Open photo"><img src="${ce(p.image)}" alt="" loading="lazy"></button>` : ""}${p.voice ? voiceHTML(p.voice) : ""}${p.poll ? `<div data-poll>${pollHTML(p)}</div>` : ""}${acts(p)}${full ? "" : lastHTML(p)}</div></article>`;
+}
+const lastHTML = p => `<div class="lr" data-lr>${(p.last || []).length ? `<button data-th>${p.replies > p.last.length ? `<small>See all ${p.replies} replies</small>` : ""}${p.last.map(x => `<span><b>${ce(x.n)}</b> ${ce(x.b)}</span>`).join("")}</button>` : ""}</div>`;
+const actIn = p => `<button data-ch aria-pressed="${!!p.cheered}" aria-label="Cheer. Hold for more">${p.my && p.my !== "love" ? `<em>${RX[p.my][0]}</em>` : ci("cheer")}<span>${p.my ? RX[p.my][1] : "Cheer"}</span></button><button data-th>${ci("reply")}<span>${p.replies ? p.replies + (p.replies === 1 ? " reply" : " replies") : "Reply"}</span></button>${p.cheers ? `<button class="rx" data-rx aria-label="${p.cheers} cheers. See who">${(p.rx?.length ? p.rx : ["love"]).slice(0, 3).map(k => `<em>${RX[k][0]}</em>`).join("")}<b>${p.cheers}</b></button>` : ""}`;
+const acts = p => `<footer>${actIn(p)}</footer>`;
+/* one post can be on screen twice (feed and open post): refresh both */
+function repaint(id){ const p = PS[id]; if(!p) return; document.querySelectorAll(`[data-id="${id}"]`).forEach(a => { const f = a.querySelector("footer"), v = a.querySelector("[data-poll]"), l = a.querySelector("[data-lr]"); if(f) f.innerHTML = actIn(p); if(v) v.innerHTML = pollHTML(p); if(l) l.outerHTML = lastHTML(p); }); }
+const fresh = p => { if(!p) return; PS[p.id] = p; const i = CF.posts.findIndex(q => q.id === p.id); if(i > -1) CF.posts[i] = p; repaint(p.id); };
+async function react(id, kind){
+  const p = PS[id]; if(!p) return; const old = { ...p }, k = kind || p.my || "love", off = p.my === k;
+  Object.assign(p, { my:off ? null : k, cheered:!off, cheers:p.cheers + (off ? -1 : p.my ? 0 : 1), rx:off ? (p.cheers > 1 ? p.rx : []) : [...new Set([...(p.rx || []), k])] }); repaint(id); if(!off){ buzz(12); document.querySelectorAll(`[data-id="${id}"] [data-ch]`).forEach(b => b.classList.add("pop")); }
+  try{ const r = await fkRpc("fk_cheer", { p_post:id, p_kind:k }); if(!r.ok) throw 0; fresh(r.post); }catch(e){ PS[id] = Object.assign(p, old); repaint(id); showToast("That didn't go through. Check your data.", "error"); }
+}
+/* hold the heart to choose */
+let hold = null, held = false;
+function picker(b, id){
+  held = true; buzz(20); document.querySelector(".rxp")?.remove(); const x = document.createElement("div"), r = b.getBoundingClientRect(); x.className = "rxp"; x.setAttribute("role", "menu");
+  x.innerHTML = Object.entries(RX).map(([k, v]) => `<button role="menuitem" data-k="${k}" aria-label="${v[1]}" class="${PS[id]?.my === k ? "on" : ""}">${v[0]}</button>`).join(""); document.body.append(x);
+  x.style.left = Math.max(10, Math.min(r.left - 6, innerWidth - x.offsetWidth - 10)) + "px"; x.style.top = Math.max(10, r.top - x.offsetHeight - 6) + "px";
+  const out = e => { if(x.contains(e.target)) return; x.remove(); removeEventListener("pointerdown", out, true); }; setTimeout(() => addEventListener("pointerdown", out, true), 0); addEventListener("scroll", () => x.remove(), { once:true, capture:true });
+  x.onclick = e => { const k = e.target.closest("[data-k]"); if(k){ x.remove(); removeEventListener("pointerdown", out, true); if(PS[id]?.my !== k.dataset.k) react(id, k.dataset.k); } };
+}
+let lastIm = 0, imT = null;
 function wire(box){
+  box.onpointerdown = e => { const b = e.target.closest("[data-ch]"); held = false; clearTimeout(hold); if(b) hold = setTimeout(() => picker(b, b.closest("[data-id]").dataset.id), 380); };
+  box.onpointerup = box.onpointercancel = box.onpointerleave = () => clearTimeout(hold);
+  box.oncontextmenu = e => { if(e.target.closest("[data-ch]")) e.preventDefault(); };
   box.onclick = async e => {
-    const b = e.target.closest("button"); if(!b) return; const id = b.closest("[data-id]")?.dataset.id;
+    const b = e.target.closest("button"); if(!b) return; const art = b.closest("[data-id]"), id = art?.dataset.id;
     if(b.dataset.who) return person(b.dataset.who);
-    if(b.dataset.im) return sheet(`<img class="full" src="${b.dataset.im}" alt="">`, "Photo");
+    if(b.dataset.im){ if(Date.now() - lastIm < 300){ clearTimeout(imT); lastIm = 0; b.insertAdjacentHTML("beforeend", '<span class="hb">❤️</span>'); setTimeout(() => b.querySelector(".hb")?.remove(), 800); if(!PS[id]?.my) react(id, "love"); return; } lastIm = Date.now(); imT = setTimeout(() => photo(b.dataset.im), 300); return; }
     if(b.dataset.yt) { b.outerHTML = `<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0&playsinline=1" title="Video" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`; return; }
-    if("ch" in b.dataset){ const on = b.getAttribute("aria-pressed") !== "true", s = b.querySelector("span"), n = (+s.textContent || 0) + (on ? 1 : -1); b.setAttribute("aria-pressed", on); s.textContent = n > 0 ? n : "Cheer"; try{ const r = await fkRpc("fk_cheer", { p_post:id }); s.textContent = r.cheers || "Cheer"; b.setAttribute("aria-pressed", r.cheered); }catch(x){ showToast("That didn't go through", "error"); } return; }
-    if("th" in b.dataset) return thread(id);
-    if("more" in b.dataset) return more({ p_post:id }, [...CF.posts].find(p => p.id === id)?.mine, () => b.closest("article").remove());
+    if("au" in b.dataset) return playVoice(b.closest(".vn"));
+    if("ch" in b.dataset){ if(held){ held = false; return; } return react(id); }
+    if("rx" in b.dataset) return whoCheered(id);
+    if(b.dataset.v !== undefined && b.closest("[data-poll]")){ const n = +b.dataset.v, p = PS[id]; if(!p || p.poll.my === n) return; buzz(12); try{ const r = await fkRpc("fk_vote", { p_post:id, p_opt:n }); if(!r.ok) throw 0; fresh(r.post); }catch(x){ showToast("Your vote didn't go through", "error"); } return; }
+    if("th" in b.dataset){ if(!b.closest("#fk-sheet .tp")) thread(id); else el("rf-i")?.focus(); return; }
+    if("more" in b.dataset) return more({ p_post:id }, PS[id], () => { CF.posts = CF.posts.filter(p => p.id !== id); shut(); document.querySelectorAll(`[data-id="${id}"]`).forEach(x => x.remove()); });
   };
 }
+function playVoice(v){
+  const a = v.querySelector("audio"), b = v.querySelector("button"), w = [...v.querySelectorAll(".wv i")], t = v.querySelector("time");
+  if(!a.paused) return a.pause(); document.querySelectorAll(".vn audio").forEach(x => x !== a && x.pause());
+  a.onplay = () => b.innerHTML = ci("pause", 26); a.onpause = () => b.innerHTML = ci("play", 26); a.onended = () => { w.forEach(i => i.className = ""); };
+  a.ontimeupdate = () => { t.textContent = clock(a.currentTime); const d = isFinite(a.duration) ? a.duration : 60; w.forEach((i, n) => i.className = n / w.length < a.currentTime / d ? "on" : ""); };
+  a.play().catch(() => showToast("That voice note didn't play", "error"));
+}
+const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function photo(u){ const d = document.createElement("div"); d.className = "lbx"; d.innerHTML = `<img src="${ce(u)}" alt=""><button aria-label="Close">×</button>`; d.onclick = () => d.remove(); document.body.append(d); }
 function sheet(html, title){
   let s = el("fk-sheet"); if(!s){ s = document.createElement("div"); s.id = "fk-sheet"; document.body.append(s); s.onclick = e => { if(e.target === s) shut(); }; }
+  clearInterval(thT); s.onleave?.(); s.onleave = null;
   s.innerHTML = `<div class="in" role="dialog" aria-modal="true" aria-label="${ce(title)}"><header><b>${ce(title)}</b><button aria-label="Close">×</button></header><div class="bx">${html}</div></div>`; s.hidden = false; s.querySelector("header button").onclick = shut; return s.querySelector(".bx");
 }
-const shut = () => { const s = el("fk-sheet"); if(s){ s.hidden = true; s.innerHTML = ""; } };
-document.addEventListener("keydown", e => { if(e.key === "Escape") shut(); });
-function more(arg, mine, gone){
-  const b = sheet(`<div class="opts">${mine ? '<button data-d>Delete</button>' : ""}<button data-r>Report to Genie's team</button></div>`, "Options");
-  const act = async (fn, msg, after) => { try{ await fkRpc(fn, arg); shut(); showToast(msg, "success"); after && after(); }catch(e){ showToast("That didn't go through", "error"); } };
-  b.querySelector("[data-d]")?.addEventListener("click", () => { if(confirm("Delete this for everybody?")) act("fk_remove", "Deleted", gone); }); b.querySelector("[data-r]").onclick = () => act("fk_report", "Thank you. We'll look at it.");
+let thT = null;
+const shut = () => { clearInterval(thT); const s = el("fk-sheet"); if(s){ s.onleave?.(); s.onleave = null; s.hidden = true; s.innerHTML = ""; } };
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ const l = document.querySelector(".lbx"); l ? l.remove() : shut(); } });
+async function whoCheered(id){
+  const b = sheet(wait, "Cheers"); let r = []; try{ r = await fkRpc("fk_reacts", { p_post:id }); }catch(e){}
+  b.innerHTML = r.length ? r.map(x => `<button class="wh" data-who="${x.w.id}">${face(x.w, 42)}<b>${ce(x.w.name)}</b><em>${RX[x.k][0]}</em></button>`).join("") : '<div class="none"><p>No cheers yet.</p></div>'; b.onclick = e => { const w = e.target.closest("[data-who]"); if(w) person(w.dataset.who); };
 }
-async function thread(id){
-  const b = sheet(wait, "Replies"); let r; try{ r = await fkRpc("fk_thread", { p_post:id }); }catch(e){} if(!r || !r.ok){ b.innerHTML = '<div class="none"><p>This post is no longer here.</p></div>'; return; }
-  b.innerHTML = `<div class="tp">${r.post.kind === "genie" ? `<b>${ce(r.post.title || "Genie")}</b>` : `<b>${ce(r.post.who.name)}</b>`}<p>${link((r.post.body || "").slice(0, 220))}</p></div><div class="rl">${r.replies.length ? r.replies.map(x => `<div class="rp" data-r="${x.id}" data-m="${x.mine ? 1 : ""}">${face(x.who, 34)}<div><b>${ce(x.who.name)}</b><time>${ago(x.at)}</time><p>${link(x.body)}</p></div><button aria-label="More">${ci("more", 18)}</button></div>`).join("") : '<div class="none"><p>No replies yet. Say something useful.</p></div>'}</div><form class="rf"><input maxlength="600" placeholder="Write a reply" aria-label="Write a reply"><button class="pb red">Send</button></form>`;
-  b.querySelectorAll(".rp>button").forEach(x => x.onclick = () => { const p = x.closest(".rp"); more({ p_reply:p.dataset.r }, !!p.dataset.m, () => thread(id)); });
-  const f = b.querySelector("form"), i = f.querySelector("input"); b.scrollTop = b.scrollHeight;
-  f.onsubmit = async e => { e.preventDefault(); if(!i.value.trim()) return; f.querySelector("button").disabled = true; let k; try{ k = await fkRpc("fk_reply", { p_post:id, p_body:i.value }); }catch(x){} if(!k || !k.ok){ f.querySelector("button").disabled = false; return showToast("That didn't send. Try again.", "error"); }
-    document.querySelectorAll(`[data-id="${id}"] [data-th] span`).forEach(s => s.textContent = (+s.textContent || 0) + 1); thread(id); };
+function more(arg, p, gone){
+  const own = p && p.who?.id === meId(), boss = !!S._row?.owner;
+  const b = sheet(`<div class="opts">${own && p.kind === "post" && arg.p_post ? "<button data-e>Edit</button>" : ""}${boss && arg.p_post && p?.kind !== "genie" ? `<button data-pin>${p?.pinned ? "Unpin" : "Pin to the top"}</button>` : ""}${p?.mine ? '<button data-d class="rdt">Delete</button>' : ""}${own ? "" : "<button data-r>Report to Genie's team</button>"}</div>`, "Options");
+  const act = async (fn, msg, after) => { try{ const r = await fkRpc(fn, arg); if(r && r.ok === false) throw 0; shut(); showToast(msg, "success"); after && after(); }catch(e){ showToast("That didn't go through", "error"); } };
+  b.querySelector("[data-e]")?.addEventListener("click", () => compose({ edit:p })); b.querySelector("[data-pin]")?.addEventListener("click", () => act("fk_pin", p.pinned ? "Unpinned" : "Pinned to the top", commLoad));
+  b.querySelector("[data-d]")?.addEventListener("click", () => { if(confirm("Delete this for everybody?")) act("fk_remove", "Deleted", gone); }); b.querySelector("[data-r]")?.addEventListener("click", () => act("fk_report", "Thank you. We'll look at it."));
+}
+
+/* ── writing a post: words, a photo, a voice note or a poll ── */
+const DRAFT = "flk_draft";
+function compose(o = {}){
+  const ed = o.edit, d = !ed && !o.ask ? (() => { try{ return sessionStorage.getItem(DRAFT) || ""; }catch(e){ return ""; } })() : ed?.body || "";
+  const b = sheet(`<form class="cps">${o.ask ? `<p class="qa">${ce(o.ask)}</p>` : ""}<div class="cwr">${face({ name:S.user?.name, photo:S.user?.photo }, 42)}<textarea id="cp-t" rows="3" maxlength="1500" placeholder="${o.ask ? "Your answer" : "What do you want to say?"}" aria-label="Write your post">${ce(d)}</textarea></div>
+    <div id="cp-x"></div>${ed || o.ask ? "" : `<div class="tps" role="group" aria-label="What kind of post">${Object.entries(TOPIC).map(([k, v]) => `<button type="button" data-t="${k}" aria-pressed="${o.topic === k}">${v[1]} ${v[0]}</button>`).join("")}</div>`}
+    <div class="cf2">${ed ? "<span></span>" : `<div><label class="ib" aria-label="Add a photo">${ci("img", 25)}<input type="file" id="cp-f" accept="image/*" hidden></label><button type="button" class="ib" data-voice aria-label="Record a voice note">${ci("mic", 25)}</button>${o.ask ? "" : `<button type="button" class="ib" data-poll2 aria-label="Add a poll">${ci("poll", 25)}</button>`}</div>`}<button class="pb red" id="cp-go">${ed ? "Save" : "Post"}</button></div></form>`, ed ? "Edit post" : o.ask ? "Today's question" : "New post");
+  const f = b.querySelector("form"), t = el("cp-t"), x = el("cp-x"), go = el("cp-go"); let topic = o.topic || "", img = null, snd = null, poll = false, rec = null, tm = null;
+  const ok = () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, innerHeight * .34) + "px"; const ps = [...x.querySelectorAll(".pi")].filter(i => i.value.trim()).length; go.disabled = !!rec || !(t.value.trim() || img || snd) || (poll && (ps < 2 || !t.value.trim())); if(!ed && !o.ask) try{ sessionStorage.setItem(DRAFT, t.value); }catch(e){} };
+  const clear = () => { img = snd = null; poll = false; x.innerHTML = ""; t.placeholder = o.ask ? "Your answer" : "What do you want to say?"; ok(); }, xb = '<button type="button" class="rx1" aria-label="Remove">×</button>';
+  const stop = () => { clearInterval(tm); if(rec && rec.state !== "inactive") rec.stop(); };
+  el("fk-sheet").onleave = () => { if(rec){ rec.onstop = null; stop(); rec.stream.getTracks().forEach(k => k.stop()); rec = null; } };
+  const mkPoll = () => { stop(); clear(); poll = true; t.placeholder = "Ask your question"; x.innerHTML = `<div class="pb4">${[1, 2, 3, 4].map(i => `<input class="pi" maxlength="60" placeholder="${i < 3 ? "Choice " + i : "Choice " + i + " (optional)"}" aria-label="Choice ${i}">`).join("")}${xb}</div>`; x.oninput = ok; x.querySelector(".rx1").onclick = clear; ok(); t.focus(); };
+  const mkVoice = async () => {
+    if(rec) return; clear(); let st; try{ st = await navigator.mediaDevices.getUserMedia({ audio:true }); }catch(e){ return showToast("Allow the microphone to record", "error"); }
+    if(!document.contains(f)) return st.getTracks().forEach(k => k.stop());
+    const mt = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(m => MediaRecorder.isTypeSupported(m)) || "", ch = [], t0 = Date.now(); rec = new MediaRecorder(st, mt ? { mimeType:mt } : {}); buzz(20);
+    x.innerHTML = '<div class="rcd"><i></i><b>0:00</b><span>Recording</span><button type="button" class="pb red">Stop</button></div>'; ok();
+    tm = setInterval(() => { const s = (Date.now() - t0) / 1e3; x.querySelector("b").textContent = clock(s); if(s >= 120) stop(); }, 250);
+    rec.ondataavailable = e => e.data.size && ch.push(e.data); rec.onstop = () => { clearInterval(tm); const ty = (rec.mimeType || mt || "audio/webm").split(";")[0]; st.getTracks().forEach(k => k.stop()); rec = null; snd = new Blob(ch, { type:ty }); x.innerHTML = `<div class="hv">${voiceHTML(URL.createObjectURL(snd))}${xb}</div>`; x.querySelector("[data-au]").onclick = () => playVoice(x.querySelector(".vn")); x.querySelector(".rx1").onclick = clear; ok(); };
+    rec.start(500); x.querySelector("button").onclick = stop;
+  };
+  t.oninput = ok; f.querySelector(".tps")?.addEventListener("click", e => { const k = e.target.closest("[data-t]"); if(!k) return; topic = topic === k.dataset.t ? "" : k.dataset.t; f.querySelectorAll("[data-t]").forEach(q => q.setAttribute("aria-pressed", q.dataset.t === topic)); });
+  f.querySelector("[data-voice]")?.addEventListener("click", mkVoice); f.querySelector("[data-poll2]")?.addEventListener("click", mkPoll);
+  if(el("cp-f")) el("cp-f").onchange = async e => { const z = e.target.files[0]; e.target.value = ""; if(!z) return; try{ const p = await _compressProofImage(z, 1440, .84); stop(); clear(); img = p.blob; x.innerHTML = `<div class="pv"><img src="${p.dataUrl || URL.createObjectURL(z)}" alt="">${xb}</div>`; x.querySelector(".rx1").onclick = clear; ok(); }catch(q){ showToast("That picture didn't open. Try another.", "error"); } };
+  f.onsubmit = async e => {
+    e.preventDefault(); if(go.disabled) return; go.disabled = true; go.textContent = ed ? "Saving..." : "Posting..."; let r, url = null, vu = null, bad = false;
+    try{
+      if(ed) r = await fkRpc("fk_edit", { p_post:ed.id, p_body:t.value });
+      else {
+        const n = `${meId()}/post-${Date.now()}`; if(img) bad = !(url = await uploadToStorage("uploads", n + ".jpg", img, "image/jpeg")); if(snd) bad = !(vu = await uploadToStorage("chat-voice", n + (/mp4/.test(snd.type) ? ".m4a" : /ogg/.test(snd.type) ? ".ogg" : ".webm"), snd, snd.type));
+        if(!bad) r = await fkRpc("fk_post", { p_body:t.value, p_image:url, p_voice:vu, p_poll:poll ? [...x.querySelectorAll(".pi")].map(i => i.value.trim()).filter(Boolean) : null, p_topic:topic || null, p_ask:o.ask || null });
+      }
+    }catch(q){}
+    if(!r || !r.ok){ go.disabled = false; go.textContent = ed ? "Save" : "Post"; return showToast(r?.error === "many" ? "That's a lot of posts for one day. Come back tomorrow." : "That didn't post. Check your data and try again.", "error"); }
+    if(!ed && !o.ask) try{ sessionStorage.removeItem(DRAFT); }catch(q){} shut(); buzz(15); showToast(ed ? "Saved" : "Posted", "success"); if(ed) PS[ed.id] = r.post; else CF.topic = "";
+    if(fkTabNow === "comm"){ await commLoad(); if(!ed) el("cfeed").scrollIntoView({ behavior:"smooth", block:"start" }); } else if(fkTabNow === "me") meLoad();
+  };
+  ok(); if(o.open === "poll") mkPoll(); else if(o.open === "voice") mkVoice(); else { if(o.open === "photo") el("cp-f").click(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+}
+
+/* ── one post and everything said under it ── */
+async function thread(id, target){
+  const b = sheet(wait, "Post"); let r, to = null, n = -1, sig = ""; const get = async () => { try{ return await fkRpc("fk_thread", { p_post:id }); }catch(e){} };
+  r = await get(); if(!r || !r.ok){ b.innerHTML = '<div class="none"><p>This post is no longer here.</p></div>'; return; } if(!document.contains(b)) return;
+  const g = r.post.kind === "genie"; PS[id] = r.post; b.classList.add("thr");
+  b.innerHTML = `<div class="ts"><div class="tp">${g ? `<article class="up" data-id="${id}">${vid(r.post)}${r.post.title ? `<h2>${ce(r.post.title)}</h2>` : ""}${r.post.body ? `<p class="ptx">${link(r.post.body)}</p>` : ""}${acts(r.post)}</article>` : postHTML(r.post, true)}</div><div class="rl"></div></div><form class="rf"><p class="rto" hidden></p><div>${face({ name:S.user?.name, photo:S.user?.photo }, 36)}<textarea id="rf-i" rows="1" maxlength="600" placeholder="${g ? "Write a reply" : `Reply to ${ce(first1(r.post.who.name))}`}" aria-label="Write a reply"></textarea><button class="sd" aria-label="Send" disabled>${ci("send", 22)}</button></div></form>`;
+  const ts = b.querySelector(".ts"), rl = b.querySelector(".rl"), f = b.querySelector("form"), i = el("rf-i"), sd = f.querySelector(".sd"), rt = f.querySelector(".rto"); wire(b.querySelector(".tp"));
+  const paint = down => { const s = JSON.stringify(r.replies.map(x => [x.id, x.likes, x.liked, x.body])); if(s === sig) return; sig = s;
+    rl.innerHTML = r.replies.length ? r.replies.map(x => `<div class="rp ${x.to ? "in2" : ""}" data-r="${x.id}"><button data-who="${x.who.id}" aria-label="${ce(x.who.name)}">${face(x.who, x.to ? 30 : 36)}</button><div><div class="bb"><b>${ce(x.who.name)}</b>${x.who.host ? '<span class="tg">Host</span>' : ""}<p>${x.to ? `<u>${ce(x.to)}</u> ` : ""}${link(x.body)}</p></div><div class="ra"><time>${ago(x.at)}</time><button data-lk aria-pressed="${x.liked}">${x.liked ? "Liked" : "Like"}${x.likes ? ` · ${x.likes}` : ""}</button><button data-to>Reply</button><button data-rm aria-label="More">${ci("more", 17)}</button></div></div></div>`).join("") : '<div class="none sm"><b>No replies yet</b><p>Say something useful.</p></div>';
+    if(down || (n > -1 && r.replies.length > n && ts.scrollHeight - ts.scrollTop - ts.clientHeight < 180)) ts.scrollTop = ts.scrollHeight; n = r.replies.length; };
+  paint(target === "end"); thT = setInterval(async () => { if(document.hidden || !document.contains(b)) return; const x = await get(); if(x?.ok && document.contains(b)){ r = x; paint(); fresh(x.post); } }, 7000);
+  rl.onclick = async e => { const q = e.target.closest("button"), row = q?.closest(".rp"); if(!row) return; const x = r.replies.find(z => z.id === row.dataset.r); if(!x) return; if(q.dataset.who) return person(q.dataset.who);
+    if("to" in q.dataset){ to = x; rt.hidden = false; rt.innerHTML = `Replying to <b>${ce(x.who.name)}</b><button type="button" aria-label="Cancel">×</button>`; rt.querySelector("button").onclick = () => { to = null; rt.hidden = true; }; return i.focus(); }
+    if("lk" in q.dataset){ buzz(10); try{ const k = await fkRpc("fk_like", { p_reply:x.id }); if(!k.ok) throw 0; x.likes = k.likes; x.liked = k.liked; paint(); }catch(z){ showToast("That didn't go through", "error"); } return; }
+    if("rm" in q.dataset) more({ p_reply:x.id }, x, () => thread(id)); };
+  const size = () => { i.style.height = "auto"; i.style.height = Math.min(i.scrollHeight, 120) + "px"; sd.disabled = !i.value.trim(); }; i.oninput = size; if(matchMedia("(pointer:fine)").matches) i.onkeydown = e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); f.requestSubmit(); } };
+  f.onsubmit = async e => { e.preventDefault(); if(!i.value.trim() || sd.disabled) return; sd.disabled = true; let k; try{ k = await fkRpc("fk_reply", { p_post:id, p_body:i.value, p_to:to?.id || null }); }catch(x){}
+    if(!k || !k.ok){ sd.disabled = false; return showToast("That didn't send. Try again.", "error"); } buzz(12); i.value = ""; to = null; rt.hidden = true; size(); const x = await get(); if(x?.ok && document.contains(b)){ r = x; paint(true); fresh(x.post); } };
 }
 const strip = (days, day) => `<div class="st28">${Array.from({ length:28 }, (_, i) => `<i class="${days.includes(i + 1) ? "on" : i + 1 < day ? "ms" : ""}"></i>`).join("")}</div>`;
 async function person(id){
-  if(id === S.user?.supabaseId){ shut(); return fkTab("me"); }
+  if(id === meId()){ shut(); return fkTab("me"); }
   const b = sheet(wait, "Member"); let r, f; try{ [r, f] = await Promise.all([fkRpc("fk_member", { p_id:id }), fkRpc("fk_feed", { p_member:id })]); }catch(e){} if(!r || !r.ok){ b.innerHTML = '<div class="none"><p>This profile is no longer here.</p></div>'; return; }
   b.innerHTML = `<div class="ph">${face(r.who, 72)}<div><h2>${ce(r.who.name)}</h2><p>${r.who.host ? "Host of Flockr" : r.day > 0 ? `Day ${Math.min(28, r.day)} of 28` : "Starts soon"}</p></div></div>${r.goal ? `<div class="echo"><small>28-day goal</small>${ce(r.goal)}</div>` : ""}${r.days ? strip(r.days, r.day) + `<p class="mut">${r.days.length} ${r.days.length === 1 ? "day" : "days"} shown up</p>` : '<p class="mut">Keeps their progress private.</p>'}${r.phone ? `<a class="pb red wide wa" href="https://wa.me/${ce(String(r.phone).replace(/\D/g, "").replace(/^0/, "234"))}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ""}<div id="mfeed"></div>`;
-  if(f.posts.length) feed(el("mfeed"), f.posts);
+  if(f?.posts?.length) feed(el("mfeed"), keep(f.posts));
 }
 
-/* ── updates: from Genie, and what happened on your own posts ── */
-let updSeg = "genie";
+/* ── updates: from Genie, and what happened on your own posts. Opening a side marks it as read, so its number goes away ── */
+let updSeg = null;
 async function updLoad(){
-  if(!el("s-upd").children.length) el("s-upd").innerHTML = wait; let r; try{ r = await fkRpc("fk_updates"); }catch(e){} if(!r || !r.ok) return err("s-upd", updLoad); el("fk-dot").hidden = true;
-  const nw = r.mine.filter(x => x.at > r.seen).length;
-  el("s-upd").innerHTML = `<div class="wrap pt"><h1 class="pg">Updates</h1><div class="seg"><button data-s="genie">From Genie</button><button data-s="mine">For you${nw ? `<em>${nw}</em>` : ""}</button></div><div id="ub"></div></div>`;
+  if(!el("s-upd").children.length) el("s-upd").innerHTML = wait; let r; try{ r = await fkRpc("fk_updates"); }catch(e){} if(!r || !r.ok) return err("s-upd", updLoad); keep(r.posts);
+  let ng = r.posts.filter(x => x.at > r.seen).length, nm = r.mine.filter(x => x.at > r.nseen).length; updSeg = nm && !ng ? "mine" : ng && !nm ? "genie" : updSeg || (nm ? "mine" : "genie");
+  // cheers on the same post become one line: "Ada and 3 others cheered your post"
+  const L = [], by = {}; r.mine.forEach(x => { const k = x.kind === "cheer" ? "c" + x.post : null; if(k && by[k]){ if(!by[k].all.includes(x.who.name)) by[k].all.push(x.who.name); return; } const y = { ...x, all:x.who ? [x.who.name] : [], nw:x.at > r.nseen }; if(k) by[k] = y; L.push(y); });
+  el("s-upd").innerHTML = `<div class="wrap pt"><h1 class="pg">Updates</h1><div class="seg"><button data-s="genie">From Genie<em hidden></em></button><button data-s="mine">For you<em hidden></em></button></div><div id="ub"></div></div>`;
+  const nums = () => [["genie", ng], ["mine", nm]].forEach(([k, n]) => { const e = el("s-upd").querySelector(`[data-s=${k}] em`); e.hidden = !n; e.textContent = n; });
+  const read = async () => { const had = updSeg === "genie" ? ng : nm; if(updSeg === "genie") ng = 0; else nm = 0; nums(); setDot(ng + nm); if(!had) return; try{ setDot(await fkRpc("fk_seen", { p_tab:updSeg })); }catch(e){} if(updSeg === "mine"){ setTimeout(() => el("s-upd").querySelectorAll(".nt.nw").forEach(x => x.classList.add("rd")), 2500); L.forEach(x => x.old = true); } };
+  const who = x => x.all.length > 1 ? `<b>${ce(x.all[0])}</b> and ${x.all.length === 2 ? `<b>${ce(x.all[1])}</b>` : x.all.length - 1 + " others"}` : `<b>${ce(x.who.name)}</b>`;
+  const say = { cheer:x => `${who(x)} cheered your ${x.day ? "day " + x.day : "post"}${x.txt && !x.day ? `<q>${ce(x.txt)}</q>` : ""}`, reply:x => `${who(x)} replied to your ${x.day ? "day " + x.day : "post"}<q>${ce(x.txt)}</q>`, back:x => `${who(x)} replied to you<q>${ce(x.txt)}</q>`, like:x => `${who(x)} liked your reply<q>${ce(x.txt)}</q>`, check:x => `<b>Your day ${x.day} was checked</b>${x.txt ? `<q>${ce(x.txt)}</q>` : ""}`, coach:x => `<b>Your coach</b> sent you a message<q>${ce(x.txt)}</q>`, msg:x => `${who(x)} sent you a private message<q>${ce(x.txt)}</q>` };
+  const ic = x => x.who ? `<span class="nf">${face(x.who, 44)}<i>${x.kind === "cheer" ? RX[x.rx || "love"][0] : x.kind === "like" ? "❤️" : x.kind === "msg" ? "✉️" : "💬"}</i></span>` : `<span class="fc ck">${ci(x.kind === "coach" ? "reply" : "check", 22)}</span>`;
   const paint = () => { el("s-upd").querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === updSeg)); const u = el("ub");
     if(updSeg === "genie"){ u.innerHTML = r.posts.length ? r.posts.map(p => `<article class="up" data-id="${p.id}"><header>${p.pinned ? `<span class="tg">${ci("pin", 14)} Pinned</span>` : ""}<time>${ago(p.at)}</time></header>${vid(p)}${p.image ? `<img class="ui" src="${ce(p.image)}" alt="" loading="lazy">` : ""}${p.title ? `<h2>${ce(p.title)}</h2>` : ""}${p.body ? `<p class="ptx">${link(p.body)}</p>` : ""}${acts(p)}</article>`).join("") : `<div class="none">${ci("upd", 44)}<b>Nothing from Genie yet</b><p>His videos, session replays and messages will land here.</p></div>`; wire(u); }
-    else { const say = { cheer:x => `<b>${ce(x.who.name)}</b> cheered your ${x.day ? "day " + x.day : "post"}`, reply:x => `<b>${ce(x.who.name)}</b> replied: ${ce(x.txt)}`, check:x => `<b>Your day ${x.day} was checked</b>${x.txt ? ": " + ce(x.txt) : ""}` };
-      u.innerHTML = r.mine.length ? r.mine.map((x, i) => `<button class="nt ${x.at > r.seen ? "nw" : ""}" data-i="${i}">${x.who ? face(x.who, 40) : `<span class="fc ck">${ci("check", 22)}</span>`}<p>${say[x.kind](x)}<time>${ago(x.at)}</time></p></button>`).join("") : `<div class="none">${ci("cheer", 44)}<b>Nothing yet</b><p>When someone cheers you, replies, or checks your proof, you'll see it here.</p></div>`;
-      u.onclick = e => { const b = e.target.closest("[data-i]"); if(!b) return; const x = r.mine[b.dataset.i]; if(x.post) thread(x.post); else { fkTab("dash"); if(S.uploads[x.day - 1]) openViewMod(x.day - 1); } }; } };
-  el("s-upd").querySelector(".seg").onclick = e => { const b = e.target.closest("[data-s]"); if(b){ updSeg = b.dataset.s; paint(); } }; paint();
+    else { u.onpointerdown = null;
+      u.innerHTML = L.length ? L.map((x, i) => `<button class="nt ${x.nw && !x.old ? "nw" : ""}" data-i="${i}">${ic(x)}<p>${say[x.kind](x)}<time>${ago(x.at)}</time></p></button>`).join("") : `<div class="none">${ci("cheer", 44)}<b>Nothing yet</b><p>When someone cheers you, replies, or checks your proof, you'll see it here.</p></div>`;
+      u.onclick = e => { const b = e.target.closest("[data-i]"); if(!b) return; b.classList.remove("nw"); const x = L[b.dataset.i]; x.nw = false; if(x.post) thread(x.post, "end"); else if(x.kind === "msg") location.href = "/flockr/admin"; else { fkTab("dash"); if(x.kind === "coach"){ if(!_chatOpen) toggleFloatingChat(); } else if(S.uploads[x.day - 1]) openViewMod(x.day - 1); } }; } };
+  el("s-upd").querySelector(".seg").onclick = e => { const b = e.target.closest("[data-s]"); if(b){ updSeg = b.dataset.s; paint(); read(); } }; nums(); paint(); read();
 }
 
 /* ── profile ── */
@@ -140,7 +275,7 @@ async function meLoad(){
   el("me-f").onchange = async e => { await handleProfilePhoto(e.target); meLoad(); };
   el("s-me").querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const i = b.dataset.p; if(i === "1") return w0 && w0.status === "pending" ? _witnessShareStep(w0) : openWitnesses(); if(i === "2"){ fkTab("dash"); if(!_chatOpen) toggleFloatingChat(); return; }
     const s = sheet(`<p class="mut">Members see your name, photo, goal and daily proof. Should they also see your WhatsApp number?</p><div class="yn"><button data-v="1" aria-pressed="${!!row.contact_on}">Show my number</button><button data-v="0" aria-pressed="${!row.contact_on}">Hide my number</button></div>`, "Your contact"); s.querySelectorAll("[data-v]").forEach(x => x.onclick = async () => { const on = x.dataset.v === "1"; try{ await fkRpc("fk_contact", { p_on:on }); S._row = { ...row, contact_on:on }; shut(); showToast("Saved", "success"); meLoad(); }catch(z){ showToast("That didn't save", "error"); } }); });
-  try{ const r = await fkRpc("fk_feed", { p_member:u.supabaseId }); if(el("me-p")){ if(r.posts.length){ CF.posts = CF.posts.concat(r.posts.filter(p => !CF.posts.some(q => q.id === p.id))); feed(el("me-p"), r.posts); } else el("me-p").innerHTML = '<p class="mut">You haven\'t posted yet.</p>'; } }catch(e){}
+  try{ const r = await fkRpc("fk_feed", { p_member:u.supabaseId }); if(el("me-p")){ if(r.posts.length){ feed(el("me-p"), keep(r.posts)); } else el("me-p").innerHTML = '<p class="mut">You haven\'t posted yet.</p>'; } }catch(e){}
 }
 
 /* ── sharing a day's proof ── */
@@ -150,7 +285,7 @@ window.openMod = function(){
   b.insertAdjacentHTML("beforebegin", `<label class="shr"><span><b>Show this in the community</b><small>${on ? "Turn it off to keep today private" : "Off: only your coach sees it"}</small></span><input type="checkbox" id="mod-share" ${on ? "checked" : ""}></label>`);
 };
 const _fkSyncUp = window.syncUploadToSupabase;
-window.syncUploadToSupabase = async function(day, up){ const on = !!el("mod-share")?.checked; await _fkSyncUp(day, up); try{ await fkRpc("fk_share", { p_day:day, p_on:on }); CF.theme = CF.theme || null; }catch(e){} };
+window.syncUploadToSupabase = async function(day, up){ const on = !!el("mod-share")?.checked; await _fkSyncUp(day, up); try{ await fkRpc("fk_share", { p_day:day, p_on:on }); }catch(e){} };
 
 /* ── before the session starts: look around, but no uploading ── */
 const fkEarly = () => { const a = new Date(S.user?.startDate || 0), b = new Date(); a.setHours(0,0,0,0); b.setHours(0,0,0,0); return b < a; };

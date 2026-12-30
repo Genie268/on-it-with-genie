@@ -5,6 +5,7 @@
    ?do=invite          emails a witness invite once
    ?do=view            what a witness sees
    ?do=msg             tells Genie's phone a member sent a message (database trigger)
+   ?do=note            community: somebody replied to you or cheered you (database)
    remind and misses do nothing until Flockr is open and the month has started. */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3";
@@ -145,7 +146,8 @@ Deno.serve(async (req) => {
     if (what === "remind") return json(await remind(p));
     if (what === "misses") return json(await misses());
     if (what === "review") return json(await review(p));
-    if (what === "msg") return json({ ok: true, sent: await push({ admin: true }, { title: `Flockr: ${p.challenger_name}`, body: p.voice && !p.message ? "Sent a voice note" : String(p.message ?? "").slice(0, 120), url: "/flockr/admin" }) });
+    if (what === "note") return json({ ok: true, sent: await push({ id: String(p.to) }, { title: String(p.title ?? "Flockr"), body: String(p.body ?? ""), url: /^\/flockr\?post=[0-9a-f-]{36}$/.test(p.url ?? "") ? p.url : "/flockr" }) });
+    if (what === "msg") { const m = { title: `Flockr: ${p.challenger_name}`, body: p.voice && !p.message ? "Sent a voice note" : String(p.message ?? "").slice(0, 120), url: "/flockr/admin" }, { data: o } = await sb.from("fk_challengers").select("id").eq("owner", true).limit(1); return json({ ok: true, sent: (await push({ admin: true }, m)) || (o?.[0] ? await push({ id: o[0].id }, m) : 0) }); }
     return json({ ok: false, error: "unknown" }, 400);
   } catch (e) { console.error(e); return json({ ok: false, error: "server" }, 500); }
 });

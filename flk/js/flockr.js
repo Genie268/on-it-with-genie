@@ -83,7 +83,7 @@ function fkWelcome(row){
 /* the server lets nobody but Genie past until a coach has accepted their form */
 const fkOnce = k => { try{ if(localStorage.getItem(k)) return false; localStorage.setItem(k, "1"); }catch(e){} return true; };
 const fkSeen = k => { try{ return !!localStorage.getItem(k); }catch(e){ return false; } };
-const fkSkip = () => { try{ return sessionStorage.getItem("flk_skip") === "1"; }catch(e){ return false; } };
+const fkSkip = () => { try{ return localStorage.getItem("flk_skip") === "1"; }catch(e){ return false; } };
 const fkMayPass = r => ((r.owner || r.tester) && fkSkip()) || (r.review === "approved" && fkSeen("flk_in_" + r.id));
 let _fkStateT = null;
 /* the page after signing: what happens next, and their plan to keep */
@@ -104,7 +104,7 @@ async function fkState(r){
     next:{ part:2, art:"o2", h:`See you in ${fkMonth(FK.next_on)}.`, p:`You're on the list for the ${fkMonth(FK.next_on)} Flock. We'll write to you before it starts.`, note:1, b:[] },
     declined:{ part:3, art:"o3", h:"Not this time.", p:"Thank you for taking the time to fill it.", note:1, b:[] },
     approved:{ part:1, art:"o1", h:`You're in, ${n}.`, p:`Welcome to the ${fkMonth()} Flock. ${FK.waitlist ? "It has already started, so begin today." : `We start on ${fkStart()}.`}`, b:[...(w ? [[`Tell ${who} on WhatsApp`, () => { window.open(`https://wa.me/${String(w.witness_phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(_witnessShareText(w.invite_token))}`, "_blank"); }]] : []), ["Go to my dashboard", () => { fkOnce("flk_in_" + r.id); fkEnter(); }]] } }[r.review];
-  const own = r.owner || r.tester ? [...(r.review === "approved" ? [] : [["Skip to dashboard", () => { try{ sessionStorage.setItem("flk_skip", "1"); }catch(e){} fkEnter(); }]]), ["Restart form", fkRestart]] : [];
+  const own = r.owner || r.tester ? [...(r.review === "approved" ? [] : [["Skip to dashboard", () => { try{ localStorage.setItem("flk_skip", "1"); }catch(e){} fkEnter(); }]]), ["Restart form", fkRestart]] : [];
   try{ localStorage.removeItem("flk_state"); }catch(e){}
   document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null); el("signin-mod").classList.remove("show");
   const all = [...V.b, ...own]; b.dataset.part = V.part; b.dataset.open = "1"; b.classList.add("active");
@@ -116,7 +116,7 @@ async function fkState(r){
 /* Genie only: empties his own form so he can walk through it again */
 async function fkRestart(){
   if(!confirm("Empty your form and start again? This only touches your own account.")) return;
-  try{ const r = await fkRpc("fk_restart"); if(!r.ok) throw 0; FkForm.forget(); try{ sessionStorage.removeItem("flk_skip"); sessionStorage.removeItem("flk_go"); if(S._row) ["flk_in_", "flk_photo_"].forEach(k => localStorage.removeItem(k + S._row.id)); localStorage.removeItem("flk_state"); }catch(e){} fkEnter(); }catch(e){ showToast("That didn't work. Try again.", "error"); }
+  try{ const r = await fkRpc("fk_restart"); if(!r.ok) throw 0; FkForm.forget(); try{ localStorage.removeItem("flk_skip"); sessionStorage.removeItem("flk_go"); if(S._row) ["flk_in_", "flk_photo_"].forEach(k => localStorage.removeItem(k + S._row.id)); localStorage.removeItem("flk_state"); }catch(e){} fkEnter(); }catch(e){ showToast("That didn't work. Try again.", "error"); }
 }
 /* once a month has begun, new people wait for the next one */
 function fkWaitlist(){
