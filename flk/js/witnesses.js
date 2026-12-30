@@ -315,7 +315,7 @@ async function sendWitnessInvite(){
     /* Fire the invite email too (best effort — only lands if email is
        configured; WhatsApp is the primary path). */
     try{
-      fetch(`${SUPABASE_URL}/functions/v1/fk-witness-invite`, {
+      fetch(`${SUPABASE_URL}/functions/v1/fk-tasks?do=invite`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_ANON_KEY}` },
         body: JSON.stringify({ witness_id: data.id, message: "" }),
@@ -367,7 +367,7 @@ function _wEsc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, c =>
 let _witViewToken = null;
 
 async function _witViewCall(action){
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/fk-witness-view`, {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/fk-tasks?do=view`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

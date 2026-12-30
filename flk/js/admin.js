@@ -2591,15 +2591,15 @@ async function promptAdjustStart(uid, name){
 }
 
 async function deleteChallenger(uid, name){
-  const typed=prompt(`Type "${name}" to permanently delete this account and all their data:`);
+  const typed=prompt(`Type "${name}" to remove this person from Flockr:`);
   if(!typed||typed.trim()!==name){alert("Deletion cancelled. Name did not match.");return;}
-  if(!confirm(`FINAL CHECK: Delete ${name} and ALL their uploads, messages, and data? This cannot be undone.`))return;
+  if(!confirm(`FINAL CHECK: Remove ${name}? They won't be able to sign in any more.`))return;
   try{
     await adminFetch("delete_challenger",{challenger_id:uid});
     adminDataLoaded=false;
     await loadAdminData();
     adminTab(adminCurrentTab);
-    alert(`${name} has been permanently deleted.`);
+    alert(`${name} has been removed.`);
   }catch(e){
     console.error("Delete error:",e);
     alert("Deletion failed: "+(e.message||"Unknown error"));
