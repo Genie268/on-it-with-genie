@@ -84,7 +84,7 @@ function fkWelcome(row){
 const fkOnce = k => { try{ if(localStorage.getItem(k)) return false; localStorage.setItem(k, "1"); }catch(e){} return true; };
 const fkSeen = k => { try{ return !!localStorage.getItem(k); }catch(e){ return false; } };
 const fkSkip = () => { try{ return sessionStorage.getItem("flk_skip") === "1"; }catch(e){ return false; } };
-const fkMayPass = r => (r.owner && fkSkip()) || (r.review === "approved" && fkSeen("flk_in_" + r.id));
+const fkMayPass = r => ((r.owner || r.tester) && fkSkip()) || (r.review === "approved" && fkSeen("flk_in_" + r.id));
 let _fkStateT = null;
 /* the page after signing: what happens next, and their plan to keep */
 function fkSent(b, r, own){
@@ -104,11 +104,11 @@ async function fkState(r){
     next:{ part:2, art:"o2", h:`See you in ${fkMonth(FK.next_on)}.`, p:`You're on the list for the ${fkMonth(FK.next_on)} Flock. We'll write to you before it starts.`, note:1, b:[] },
     declined:{ part:3, art:"o3", h:"Not this time.", p:"Thank you for taking the time to fill it.", note:1, b:[] },
     approved:{ part:1, art:"o1", h:`You're in, ${n}.`, p:`Welcome to the ${fkMonth()} Flock. ${FK.waitlist ? "It has already started, so begin today." : `We start on ${fkStart()}.`}`, b:[...(w ? [[`Tell ${who} on WhatsApp`, () => { window.open(`https://wa.me/${String(w.witness_phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(_witnessShareText(w.invite_token))}`, "_blank"); }]] : []), ["Go to my dashboard", () => { fkOnce("flk_in_" + r.id); fkEnter(); }]] } }[r.review];
-  const own = r.owner ? [...(r.review === "approved" ? [] : [["Skip to dashboard", () => { try{ sessionStorage.setItem("flk_skip", "1"); }catch(e){} fkEnter(); }]]), ["Restart form", fkRestart]] : [];
+  const own = r.owner || r.tester ? [...(r.review === "approved" ? [] : [["Skip to dashboard", () => { try{ sessionStorage.setItem("flk_skip", "1"); }catch(e){} fkEnter(); }]]), ["Restart form", fkRestart]] : [];
   try{ localStorage.removeItem("flk_state"); }catch(e){}
   document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null); el("signin-mod").classList.remove("show");
   const all = [...V.b, ...own]; b.dataset.part = V.part; b.dataset.open = "1"; b.classList.add("active");
-  b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"></header><main><svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${FkForm.art(V.art, r.review === "next" ? FK.next_on : null)}</svg><h1>${h(V.h)}</h1><p class="hint">${h(V.p)}</p>${V.note && r.review_note ? `<div class="echo">${h(r.review_note)}</div>` : ""}${V.card ? FkForm.goalCard(FkForm.fromRow(r)) : ""}</main>${all.length ? `<footer class="col">${V.steps && own.length ? "<small>Only you see these</small>" : ""}${all.map((x, i) => `<button type="button" class="${i || !V.b.length ? "bk" : "nx"}">${h(x[0])}</button>`).join("")}</footer>` : ""}`;
+  b.innerHTML = `<header><img src="/flockr.svg" alt="Flockr" width="34" height="34"></header><main><svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${FkForm.art(V.art, r.review === "next" ? FK.next_on : null)}</svg><h1>${h(V.h)}</h1><p class="hint">${h(V.p)}</p>${V.note && r.review_note ? `<div class="echo">${h(r.review_note)}</div>` : ""}${V.card ? FkForm.goalCard(FkForm.fromRow(r)) : ""}</main>${all.length ? `<footer class="col">${V.steps && own.length ? `<small>${r.tester ? "Demo account only" : "Only you see these"}</small>` : ""}${all.map((x, i) => `<button type="button" class="${i || !V.b.length ? "bk" : "nx"}">${h(x[0])}</button>`).join("")}</footer>` : ""}`;
   if(V.steps) fkSent(b, r, own);
   b.querySelectorAll("footer button").forEach((x, i) => x.onclick = all[i][1]);
   clearInterval(_fkStateT); if(r.review === "waiting") _fkStateT = setInterval(async () => { if(document.hidden) return; if(!b.classList.contains("active") || !b.dataset.open){ clearInterval(_fkStateT); return; } try{ const x = await fkRpc("fk_open", { p_token:FK_TOKEN }); if(x.ok && x.row && x.row.review !== "waiting"){ clearInterval(_fkStateT); fkEnter(); } }catch(e){} }, 40000);

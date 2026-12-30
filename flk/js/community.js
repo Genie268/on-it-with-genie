@@ -134,7 +134,7 @@ async function meLoad(){
     <div class="sts"><div><b>${up}</b>days shown up</div><div><b>${sk}</b>in a row</div><div><b>${Math.max(0, getDur() - S.day + 1)}</b>days left</div></div>
     ${FkForm.goalCard({ ...FkForm.fromRow(row), goal:row.goal_raw || u.answers.goal })}${can ? '<button class="pb wide" id="me-e">Change my goal</button><p class="mut c">You can change it in the first 3 days.</p>' : ""}
     <h2 class="hh">Your 3 people</h2>${pr(1, w0?.witness_name || row.person_name || "Someone you respect", w0 ? (w0.status === "accepted" ? "They're watching" : "Waiting for them to say yes") : "Not told yet", w0?.status === "accepted" ? "See" : w0 ? "Remind" : "Tell them")}${pr(2, "Your coach", "Genie and his team", "Message")}${pr(3, `The ${fkMonth()} Flock`, row.contact_on ? "They can see your WhatsApp number" : "They can't see your number", "Change")}
-    <h2 class="hh">Your posts</h2><div id="me-p">${wait}</div>${row.owner ? '<button class="pb wide" id="me-r">Start the form again (only you see this)</button>' : ""}</div>`;
+    <h2 class="hh">Your posts</h2><div id="me-p">${wait}</div>${row.owner || row.tester ? `<button class="pb wide" id="me-r">Start the form again (${row.tester ? "demo account only" : "only you see this"})</button>` : ""}</div>`;
   el("me-r")?.addEventListener("click", fkRestart);
   el("me-s").onclick = openProfile; el("me-e")?.addEventListener("click", () => FkForm.start(S._row));
   el("me-f").onchange = async e => { await handleProfilePhoto(e.target); meLoad(); };
