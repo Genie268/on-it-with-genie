@@ -40,10 +40,16 @@ for f in JS:
 '''+s[j:]
         s=s.replace("to permanently delete this account and all their data:","to remove this person from Flockr:").replace("Delete ${name} and ALL their uploads, messages, and data? This cannot be undone.","Remove ${name}? They won't be able to sign in any more.").replace("has been permanently deleted","has been removed")
     if f=="ui":
+        s=sub(s,"Gold means today","Today is outlined in red")
         s=sub(s,"} else if(loadState()){\n    _smartResume();\n  }","} else {\n    fkBoot();\n  }")
         s=s.replace(r"/^\/witness\/",r"/^\/flockr\/witness\/")
     open(f"flk/js/{f}.js","w").write("/* made by tools/make-flockr.py from js/%s.js */\n"%f+s)
-open("flk/styles.css","w").write(brand(open("css/styles.css").read()))
+open("flk/styles.css","w").write(brand(open("css/styles.css").read())+"""
+/* Flockr only */
+#d-grid{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+.wt-tip{left:0!important;right:0!important;margin:0 auto!important;transform:none!important}
+body:has(.wt-tip) #a2hs{display:none}
+""")
 
 h=brand(open("app.html").read())
 LOGO='<img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block">'
@@ -52,7 +58,7 @@ h=re.sub(r'<div class="lmk">G</div><span class="lmt">.*?</span></div>',LOGO+'<sp
 h=re.sub(r'<link rel="icon"[^>]*>','<link rel="icon" type="image/svg+xml" href="/flockr.svg">',h,count=1)
 h=sub(h,'href="/icon-192.png"','href="/flockr-touch.png"')
 h=sub(h,'<link rel="manifest" href="/manifest.json">','<link rel="manifest" id="fk-mani" href="/manifest-flockr.json">\n<meta name="description" content="Pick one goal, show proof every day for 28 days, and finish it with other people.">\n<meta property="og:title" content="Flockr"><meta property="og:description" content="One goal. 28 days. Everybody moving together."><meta property="og:image" content="https://www.eugeneobo.com/flockr-512.png">\n<meta name="referrer" content="same-origin">')
-h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=2"',h)
+h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=3"',h)
 h=h.replace("/^\\/admin\\/?$/","/^\\/flockr\\/admin\\/?$/").replace("/^\\/witness\\/","/^\\/flockr\\/witness\\/")
 # splash
 i=h.index('<div id="oi-splash"'); j=h.index("<script>",i)
@@ -78,8 +84,8 @@ i=h.index("<!-- WITNESS VIEW");
 h=h[:i]+open("tools/flockr-wait.html").read()+"\n"+h[i:]
 # scripts
 h=re.sub(r'<script src="js/(intake|flockr-admin|bookings-admin)\.js[^>]*></script>\n','',h)
-h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=2"></script>',h)
-h=sub(h,'<script src="/flk/js/ui.js?v=2"></script>','<script src="/flk/js/ui.js?v=2"></script>\n<script src="/flk/js/flockr.js?v=2"></script>')
+h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=3"></script>',h)
+h=sub(h,'<script src="/flk/js/ui.js?v=3"></script>','<script src="/flk/js/ui.js?v=3"></script>\n<script src="/flk/js/flockr.js?v=3"></script>')
 i=h.index("<script>\n/* Intake note"); h=h[:i]+"</body>\n</html>\n"
 open("flockr.html","w").write(h)
 

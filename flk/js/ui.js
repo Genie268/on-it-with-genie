@@ -910,7 +910,7 @@ function fireConfetti(){
 
 /* ── WALKTHROUGH ── */
 const WT_STEPS=[
-  {target:"d-grid",title:"YOUR CALENDAR",text:"Each cell is one day of your challenge. Gold means today. Tap it to upload your proof.",pos:"below"},
+  {target:"d-grid",title:"YOUR CALENDAR",text:"Each cell is one day of your challenge. Today is outlined in red. Tap it to upload your proof.",pos:"below"},
   {target:"up-btn",title:"DAILY UPLOAD",text:"This is your upload button. Photos, notes, links, voice. Submit your evidence here every day.",pos:"above"},
   {target:"stats-card",title:"YOUR STATS",text:"Uploads, streak, and hit rate. This card tracks your consistency at a glance.",pos:"below"},
   {target:"profile-area",title:"YOUR PROFILE",text:"Tap here to update your name, photo, and settings. This is how Genie sees you.",pos:"below"}
