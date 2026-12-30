@@ -52,3 +52,4 @@ body.light{--page-bg:#f4f2ee}body.light .cmp textarea{background:none;border:0}.
 #s-form .lis{display:flex;align-items:center;gap:7px;padding-top:34vh;justify-content:center;flex-wrap:wrap}#s-form .lis i{width:12px;height:12px;border-radius:50%;background:var(--rd);animation:lis 1s infinite alternate ease-in-out}#s-form .lis i:nth-child(2){animation-delay:.2s}#s-form .lis i:nth-child(3){animation-delay:.4s}#s-form .lis p{width:100%;text-align:center;color:var(--mt);font-size:16px;margin-top:10px}@keyframes lis{to{transform:translateY(-9px);opacity:.5}}@media(prefers-reduced-motion:reduce){#s-form .lis i{animation:none}}
 #s-form .sum{font-size:17.5px;line-height:1.5;margin-top:14px}.gcard .r i svg{display:block}.gcard .big{padding-top:20px!important}
 #s-form h1.lg{font-size:clamp(23px,6.1vw,30px)!important;line-height:1.2;letter-spacing:-.022em}
+#s-form main,.fkp,#fk-sheet .bx{scrollbar-width:thin;scrollbar-color:#3a3a3a transparent}
