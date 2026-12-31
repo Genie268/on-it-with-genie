@@ -87,6 +87,9 @@ const FkForm = (function(){
 
   /* the same question in other words, for anyone who didn't get it the first time */
   const ALT = {
+    area:() => [`Which part of your life needs the most work in ${year()}?`, "If you could fix one part of your life first, which one?"],
+    when:() => ["What time of day are you most likely to get it done?", "When is it quiet enough for you to do this?"],
+    sure:() => ["If you had to bet on yourself doing this for 28 days, how sure are you?", "Even on bad days, how likely are you to still do it?"],
     year:() => ["If " + year() + " goes well, what will you have by the end of it?", "This time next year, what would make you proud?"],
     avoiding:() => ["What do you know you should be doing, but keep leaving?", "Which part do you always find a reason not to do?"],
     goal:() => [`If you could finish only one thing by ${lastDay()}, what would help you most?`, `On ${lastDay()}, what do you want to say you've done?`],
