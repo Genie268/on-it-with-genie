@@ -138,8 +138,6 @@ body.light{--page-bg:#f4f2ee}body.light .cmp textarea{background:none;border:0}.
 #s-form[data-part="1"][data-open] .echo{background:#121110!important;color:#FFFDF8!important;border:0!important;margin-top:20px}#s-form .echo small{display:block;font-size:14px;font-weight:600;opacity:.75}.fkp .pcard{margin-top:18px}#dcov+#goal-c .goal-inner{padding-top:2px}
 #s-form[data-part="1"][data-open] .echo small{color:#FF7A5E!important;opacity:1}
 
-/* countdown on the dashboard */
-#cdn{margin:0 0 12px;padding:18px 18px 16px;border-radius:18px;background:var(--rd);color:#121110;font-family:"Plus Jakarta Sans","DM Sans",system-ui,sans-serif}#cdn p{font-size:15px;font-weight:700}#cdn>div{display:flex;margin:8px 0 0}#cdn span{flex:1}#cdn span[hidden]{display:none}#cdn span+span:not([hidden]){border-left:1.5px solid rgba(18,17,16,.22);padding-left:14px}#cdn span[hidden]+span{border-left:0!important;padding-left:0!important}#cdn span b{display:block;font-size:clamp(34px,10.5vw,46px);font-weight:800;letter-spacing:-.045em;line-height:1.1;font-variant-numeric:tabular-nums}#cdn small{font-size:13px;font-weight:600}#cdn .cn{margin-top:14px;padding-top:12px;border-top:1.5px solid rgba(18,17,16,.22);font-weight:500;line-height:1.4}#cdn .cn b{font-weight:800}
 /* community, third build: every post its own card, calmer colours, the main site's font */
 .fkp,#fk-nav,#fk-sheet{font-family:"Plus Jakarta Sans","DM Sans",system-ui,sans-serif}.fkp textarea,.fkp input,#fk-sheet textarea,#fk-sheet input{font-family:"Plus Jakarta Sans","DM Sans",system-ui,sans-serif!important}.fkp .pg{font-weight:800;font-size:27px}.fkp .hl{padding:14px 0 14px;font-size:15px;color:var(--mt)}.fkp .hl b{font-size:15px;font-weight:800;letter-spacing:0;color:var(--tx)}
 .fkp .askc{margin-top:20px}.askc h2{font-weight:800;font-size:21px;line-height:1.25}
@@ -154,4 +152,9 @@ body.light{--page-bg:#f4f2ee}body.light .cmp textarea{background:none;border:0}.
 .po footer{margin:12px 0 0;padding-top:4px;border-top:1px solid var(--ln);gap:4px}.po footer button{padding:0 10px 0 2px;font-size:14px}.po footer .rx{font-size:13.5px}
 .po .lr button{margin:2px 0 10px;padding:10px 12px!important;border-radius:14px;background:var(--page-bg,#0a0a0a)}.po .lr small{font-size:13px}.po .lr span{font-size:14px}.po .lr b{font-weight:700}
 .po .vn{background:var(--page-bg,#0a0a0a)}.po .pl button{font-size:15px!important}
-.fkp h1,.fkp h2,.fkp .hh,.askc h2{letter-spacing:-.018em}#cdn span b{letter-spacing:-.03em}
+.fkp h1,.fkp h2,.fkp .hh,.askc h2{letter-spacing:-.018em}
+
+/* dashboard: cover with a small countdown, then the 28 days straight away. The goal lives in Profile */
+body.fk-tabs #s-dash #goal-c{display:none!important}#dcov .cover{border-radius:18px;margin-bottom:12px}#cdn{position:absolute;z-index:2;right:16px;bottom:15px;text-align:right;color:#fff}#cdn small{display:block;font-size:12.5px;font-weight:600;opacity:.9}#cdn b{display:block;font-size:21px;font-weight:800;letter-spacing:-.01em;line-height:1.2;font-variant-numeric:tabular-nums}#dcov .cover:has(#cdn) .ct{right:128px}
+body.fk-tabs #up-btn:disabled{background:#1d1d1d!important;color:#c9c9c9!important;opacity:1!important;border:1px solid #333!important}
+#d-grid .dc{min-height:54px;justify-content:center;padding:6px 2px;border-radius:12px}#d-grid .dc .dn{font-size:14px}#d-grid .dc .ds{font-size:10.5px}#d-grid .dc.ft{opacity:1;background:#101010;border-color:#1f1f1f}#d-grid .dc.ft .dn{color:#8f8f8f}body.light #d-grid .dc.ft{background:#f1ede6;border-color:#e0ddd8}body.light #d-grid .dc.ft .dn{color:#6b6762}#grid-lbl{font-size:16px!important;font-weight:700!important;letter-spacing:0!important;color:var(--tx)!important;text-transform:none!important}

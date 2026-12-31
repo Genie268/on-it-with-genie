@@ -6,7 +6,7 @@ let FT = (() => { try{ return JSON.parse(localStorage.getItem("flk_theme") || "n
 let _ftAt = 0;
 function fkCover(){
   const g = el("goal-c"); if(!g) return; let c = el("dcov"); if(!c){ c = document.createElement("div"); c.id = "dcov"; g.before(c); }
-  const h = coverHTML(FT); if(c._h !== h){ c._h = h; c.innerHTML = h; }
+  const h = coverHTML(FT); if(c._h !== h){ c._h = h; c.innerHTML = h; fkCount(); }
   if(Date.now() - _ftAt > 6e5){ _ftAt = Date.now(); fkRpc("fk_theme").then(t => { if(t && t.title){ FT = t; try{ localStorage.setItem("flk_theme", JSON.stringify(t)); }catch(e){} c._h = ""; fkCover(); } }).catch(() => {}); }
 }
 const _seGoal = window.renderGoalCard;
@@ -93,21 +93,21 @@ function seasonCard(){
 const _seDash = window.renderDash;
 window.renderDash = function(){ _seDash(); if(fkTabNow === "dash"){ seasonCard(); dayOne(); } };
 
-/* ── countdown to the start: opens at midnight on day 1 ── */
+/* ── countdown to the start, small, in the corner of the cover. Ends at midnight on day 1 ── */
 let _cdT = 0;
 function fkCount(){
-  let c = el("cdn"); const a = el("dcov") || el("goal-c");
-  if(!a || !S.user || !fkEarly()){ clearInterval(_cdT); _cdT = 0; c?.remove(); return; }
-  if(!c){ c = document.createElement("section"); c.id = "cdn"; c.setAttribute("aria-label", "Flockr starts on " + fkStart()); a.before(c);
-    c.innerHTML = `<p>Flockr starts in</p><div role="timer" aria-live="off">${[["d", "days"], ["h", "hours"], ["m", "minutes"], ["s", "seconds"]].map(x => `<span data-u="${x[0]}"><b>0</b><small>${x[1]}</small></span>`).join("")}</div>${S._row?.daily ? `<p class="cn">On day 1: <b>${ce(S._row.daily)}</b></p>` : ""}`; }
+  const v = document.querySelector("#dcov .cover"); let c = el("cdn");
+  if(!v || !S.user || !fkEarly()){ clearInterval(_cdT); _cdT = 0; c?.remove(); return; }
+  if(!c){ c = document.createElement("div"); c.id = "cdn"; c.setAttribute("role", "timer"); c.setAttribute("aria-live", "off"); c.innerHTML = "<small>Starts in</small><b></b>"; v.append(c); }
   const to = new Date(S.user.startDate); to.setHours(0, 0, 0, 0);
   const tick = () => {
     const x = el("cdn"), t = Math.max(0, Math.ceil((to - Date.now()) / 1000)); if(!x){ clearInterval(_cdT); _cdT = 0; return; }
     if(!t){ clearInterval(_cdT); _cdT = 0; x.remove(); setTimeout(() => location.reload(), 1500 + Math.random() * 6000); return; }
-    const v = { d:Math.floor(t / 86400), h:Math.floor(t / 3600) % 24, m:Math.floor(t / 60) % 60, s:t % 60 };
-    x.querySelectorAll("[data-u]").forEach(q => { const k = q.dataset.u, n = String(v[k]).padStart(k === "d" ? 1 : 2, "0"), b = q.firstChild; if(k === "d") q.hidden = !v.d; if(b.textContent !== n) b.textContent = n; });
+    const z = n => String(n).padStart(2, "0"), d = Math.floor(t / 86400); x.lastChild.textContent = `${d ? d + "d " : ""}${z(Math.floor(t / 3600) % 24)}:${z(Math.floor(t / 60) % 60)}:${z(t % 60)}`;
   };
   tick(); if(!_cdT) _cdT = setInterval(tick, 1000);
 }
 const _cdDash = window.renderDash;
 window.renderDash = function(){ _cdDash(); fkCount(); };
+const _gl = window.renderDash;
+window.renderDash = function(){ _gl(); const g = el("grid-lbl"); if(g) g.textContent = `Your ${getDur()} days`; };
