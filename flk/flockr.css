@@ -179,3 +179,5 @@ body.fk-tabs #up-btn:disabled{background:#1d1d1d!important;color:#c9c9c9!importa
 #s-form .alt5{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:2px 0 4px;padding:0;background:none;border:0;color:var(--mt);font:inherit;font-size:15px;font-weight:700;cursor:pointer}#s-form .alt5 svg{flex:none}#s-form .alt5+.hint{margin-top:0}
 
 #s-pay .poff{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border-radius:14px;background:rgba(77,201,138,.12);color:#4dc98a;font-size:16px}#s-pay .poff[hidden]{display:none}#s-pay .poff s{opacity:.6;margin-right:6px}#s-pay .poff span{font-weight:800}
+
+#s-form .fixn{margin:0 0 20px;padding:14px 16px;border-radius:14px;background:#121110;color:#FFFDF8}#s-form .fixn b{font-size:14px;color:#FF9A80}#s-form .fixn p{font-size:17px;font-weight:600;line-height:1.4;margin:4px 0 6px;color:#FFFDF8}#s-form .fixn small{font-size:14px;color:#CFC6BB}
