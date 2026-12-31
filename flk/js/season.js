@@ -4,14 +4,23 @@
 /* ── this month's cover, on the dashboard. Only Genie's team can change it (admin > Community). ── */
 let FT = (() => { try{ return JSON.parse(localStorage.getItem("flk_theme") || "null"); }catch(e){ return null; } })() || { title:"Restart", line:"One goal. 28 days. Everybody moving together.", image:null };
 let _ftAt = 0;
-function fkCover(){
-  const g = el("goal-c"); if(!g) return; let c = el("dcov"); if(!c){ c = document.createElement("div"); c.id = "dcov"; g.before(c); }
-  const h = coverHTML(FT); if(c._h !== h){ c._h = h; c.innerHTML = h; fkCount(); }
-  if(Date.now() - _ftAt > 6e5){ _ftAt = Date.now(); fkRpc("fk_theme").then(t => { if(t && t.title){ FT = t; try{ localStorage.setItem("flk_theme", JSON.stringify(t)); }catch(e){} c._h = ""; fkCover(); } }).catch(() => {}); }
-}
+/* the Restart cover sits on top of Community; the dashboard belongs to the member's own goal */
+function fkTheme(then){ if(Date.now() - _ftAt < 6e5) return; _ftAt = Date.now(); fkRpc("fk_theme").then(t => { if(t && t.title){ FT = t; try{ localStorage.setItem("flk_theme", JSON.stringify(t)); }catch(e){} then && then(); } }).catch(() => {}); }
+const _coverPhoto = window._coverStyleFor;
+const hasCover = g => !!(g && _isPhotoMode(g.cover_mode) && g.cover_url);
+window._autoCover = () => "linear-gradient(#E2492A,#E2492A)";
+window._coverStyleFor = slot => hasCover(goalBySlot(slot)) ? _coverPhoto(slot) : "";
 const _seGoal = window.renderGoalCard;
-window.renderGoalCard = function(){ const ok = _seGoal(), g = el("goal-c"); if(g){ g.removeAttribute("style"); g.querySelector(".goal-cover-btn")?.remove(); g.querySelector(".goal-add")?.remove(); } fkCover(); return ok; };
-window.openCoverPicker = window.openAddGoal = () => {};
+window.renderGoalCard = function(){
+  const ok = _seGoal(), g = el("goal-c"), k = goalBySlot(activeSlot()); if(!ok || !g || !k) return ok;
+  const t = String(k.goal_summary || k.goal_raw || "Your goal").trim(), ph = hasCover(k);
+  g.className = "card mb10 goal-cover-card fkg" + (ph ? " pho" : "");
+  g.innerHTML = `<div class="gtop"><small>My goal</small><button type="button" class="gcv" onclick="openCoverPicker()">${ci("img", 17)}${ph ? "Change photo" : "Add a photo"}</button></div><p class="gbig ${t.length > 90 ? "xs" : t.length > 45 ? "s" : ""}">${ce(t)}</p>`;
+  fkCount(); return ok;
+};
+window.openAddGoal = () => {};
+const _seCover = window.openCoverPicker;
+window.openCoverPicker = function(){ _seCover(); const m = [...document.querySelectorAll("div,h3,p")]; m.forEach(x => { if(x.children.length) return; const v = x.textContent.trim(); if(/^GOAL \d COVER$/.test(v)) x.remove(); else if(v === "GENERATED") x.textContent = "FLOCKR RED"; else if(v.startsWith("Generated from your goal")) x.textContent = "Add a photo that reminds you why this matters. Only you see it here."; }); };
 
 /* ── the goal card on the profile ── */
 const goalLocked = r => r && r.review === "approved";
@@ -87,16 +96,16 @@ const _seMiss = window.renderMissState;
 window.renderMissState = function(){ if(lastOne()){ el("miss-lock-overlay")?.remove(); const g = el("miss-gate"); if(g && !S._viewFinishedDash) g.innerHTML = ""; S.uploadBlocked = false; return; } _seMiss(); };
 /* on the last day, and in the rest days, the dashboard says what's next */
 function seasonCard(){
-  const a = el("dcov") || el("goal-c"); let c = el("sea"); if(!lastOne() || !a){ c?.remove(); return; } if(!c){ c = document.createElement("button"); c.id = "sea"; c.type = "button"; a.before(c); c.onclick = fkEnd; }
+  const a = el("goal-c"); let c = el("sea"); if(!lastOne() || !a){ c?.remove(); return; } if(!c){ c = document.createElement("button"); c.id = "sea"; c.type = "button"; a.before(c); c.onclick = fkEnd; }
   const f = (S._row || {}).finish, nm = fkMonth(FK.next_on); c.innerHTML = `${ci(f ? "check" : "dash", 26)}<span><b>${f ? `${fkMonth()} is done` : isChallengeComplete() ? "How did it go?" : "It's the last day"}</b>${f ? (f.next ? `Your place for ${nm} is kept. See your record.` : "See your record.") : "Close it properly. It takes a minute."}</span><em>›</em>`;
 }
 const _seDash = window.renderDash;
 window.renderDash = function(){ _seDash(); if(fkTabNow === "dash"){ seasonCard(); dayOne(); } };
 
-/* ── countdown to the start, small, in the corner of the cover. Ends at midnight on day 1 ── */
+/* ── countdown to the start, small, in the corner of the goal card. Ends at midnight on day 1 ── */
 let _cdT = 0;
 function fkCount(){
-  const v = document.querySelector("#dcov .cover"); let c = el("cdn");
+  const v = document.querySelector("#goal-c.fkg"); let c = el("cdn");
   if(!v || !S.user || !fkEarly()){ clearInterval(_cdT); _cdT = 0; c?.remove(); return; }
   if(!c){ c = document.createElement("div"); c.id = "cdn"; c.setAttribute("role", "timer"); c.setAttribute("aria-live", "off"); c.innerHTML = "<small>Starts in</small><b></b>"; v.append(c); }
   const to = new Date(S.user.startDate); to.setHours(0, 0, 0, 0);

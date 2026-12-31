@@ -162,7 +162,7 @@ window.clearState = function(){ fkSetToken(""); _fkClear(); };
 /* ── joining ── */
 window.startOB = function(){ if(FK._mine){ try{ sessionStorage.setItem("flk_go", "1"); }catch(e){} return FkForm.start(FK._mine); } if(FK.waitlist) return fkWaitlist(); if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
 function initPayment(){
-  el("pay-tier-name").textContent = `Join the ${fkMonth()} Flock`; el("pay-tier-desc").textContent = `28 days, starting ${fkStart()}.`; el("pay-price").textContent = fkNaira(FK.price);
+  el("pay-tier-name").textContent = `Join Flockr for ${fkMonth()}`; el("pay-tier-desc").textContent = `28 days, starting ${fkStart()}.`; el("pay-price").textContent = fkNaira(FK.price);
   el("pay-btn").disabled = false; el("pay-call-info").textContent = `We email you before ${fkStart()}`;
   document.querySelectorAll(".ptabs button").forEach(b => b.onclick = () => payMode(b.dataset.m)); payMode(S._code ? "code" : "pay");
 }
@@ -223,12 +223,13 @@ function fkAccessCard(){
   return `<div style="border:1px solid rgba(226,73,42,.4);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#0e0e0e">
     <p style="font-size:16px;font-weight:800;margin-bottom:8px">Who can get in</p>
     ${sw("open", "Let members in", "On: members can fill the form. They reach the dashboard only after you accept them in Approvals. Off: only you can get in.")}
-    ${sw("signups", "Joining open", "Off: the join button says \"Begins " + fkStart() + "\". On: people can join for " + fkNaira(FK.price) + " or with a code. It closes by itself on " + fkStart() + ", then the button becomes the " + fkMonth(FK.next_on) + " waitlist.")}</div>`;
+    ${sw("signups", "Joining open", "Off: the join button says \"Begins " + fkStart() + "\". On: people can join for " + fkNaira(FK.price) + " or with a code. It closes by itself on " + fkStart() + ", then the button becomes the " + fkMonth(FK.next_on) + " waitlist.")}
+    ${sw("community", "Community open", "Off: members see that Community isn't open yet, and only you can go in. On: every accepted member can post, reply and cheer.")}</div>`;
 }
 async function fkSwitch(k, box){
-  if(box.checked && !confirm(k === "open" ? "Let members in to fill the form now?" : "Let people join and pay now?")){ box.checked = false; return; }
+  if(box.checked && !confirm(k === "open" ? "Let members in to fill the form now?" : k === "community" ? "Open Community for every member now?" : "Let people join and pay now?")){ box.checked = false; return; }
   box.disabled = true;
-  try{ await adminFetch("set_access", { [k]:box.checked }); FK[k] = box.checked; showToast("Saved", "success"); }catch(e){ box.checked = !box.checked; showToast("That didn't save", "error"); }
+  try{ if(k === "community"){ const r = await fkRpc("fk_comm_open", { p_on:box.checked }); if(!r?.ok) throw 0; } else await adminFetch("set_access", { [k]:box.checked }); FK[k] = box.checked; showToast("Saved", "success"); }catch(e){ box.checked = !box.checked; showToast("That didn't save", "error"); }
   box.disabled = false;
 }
 

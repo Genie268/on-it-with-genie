@@ -218,7 +218,7 @@ const FkForm = (function(){
   /* somebody new: the plan is theirs to keep whether they join or not. Joining (and paying, or a code) comes after. */
   function keepPage(){
     cur = "keep"; keep(); document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); const b = el("s-form"); b.classList.add("active"); b.dataset.part = 3; b.dataset.open = "1";
-    b.innerHTML = `${fkHead}<main><div class="sent kp"><h1>It's yours.</h1><p class="hint">Keep your plan, even if you do it alone.</p>${planCard(A)}${keepBtns}<button type="button" class="ch1" id="sk-e">Change my answers</button></div></main><footer class="col"><button type="button" class="nx" id="kj">Join the ${month()} Flock, ${fkNaira(FK.price)}</button><button type="button" class="bk" id="kc">I have a code from Forward</button></footer>`;
+    b.innerHTML = `${fkHead}<main><div class="sent kp"><h1>It's yours.</h1><p class="hint">Keep your plan, even if you do it alone.</p>${planCard(A)}${keepBtns}<button type="button" class="ch1" id="sk-e">Change my answers</button></div></main><footer class="col"><button type="button" class="nx" id="kj">Join Flockr for ${month()}, ${fkNaira(FK.price)}</button><button type="button" class="bk" id="kc">I have a code from Forward</button></footer>`;
     keepWire(b, () => A); el("sk-e").onclick = () => go("card"); const j = c => { S._code = c; A.city && A.state && A.gender && A.birthday ? toPay() : go("you"); }; el("kj").onclick = () => j(false); el("kc").onclick = () => j(true);
   }
   function toPay(){ S.ans = payload(); S.user = { name:A.name, answers:{ goal:A.goal }, duration:28, energyLog:{}, genieMessages:[] }; S.uploads = Array(28).fill(null); S.day = 1; saveState(); goTo("pay"); }

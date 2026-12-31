@@ -55,12 +55,18 @@ const err = (id, f) => { el(id).innerHTML = `<div class="none"><b>Couldn't load 
 const wait = '<div class="none"><span class="spinner"></span></div>';
 const ghost = '<div class="gh"><i></i><div><u></u><u></u><u></u></div></div>'.repeat(3);
 
+/* Genie opens Community himself in admin > Settings. Until then only his own account can look around */
+const commOpen = () => !!FK.community || !!S._row?.owner;
+const LOCK = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></svg>';
+function commLocked(){ el("s-comm").innerHTML = `<div class="wrap pt"><div class="ccv">${coverHTML(FT)}</div><div class="none lk"><i>${LOCK}</i><b>Community isn't open yet</b><p>This is where you'll meet the others and cheer each other on. We'll tell you when it opens.</p></div></div>`; }
 async function commLoad(){
+  fkTheme(() => { const v = document.querySelector("#s-comm .ccv"); if(v) v.innerHTML = coverHTML(FT); });
+  if(!commOpen()){ commLocked(); try{ FK = { ...FK, ...(await fkRpc("fk_app")) }; }catch(e){} if(!commOpen()) return; el("s-comm").innerHTML = ""; }
   const s = el("s-comm"); if(!s.children.length) s.innerHTML = `<div class="wrap pt"><h1 class="pg">Community</h1>${ghost}</div>`;
   let r; try{ r = await fkRpc("fk_feed", CF.topic ? { p_topic:CF.topic } : {}); }catch(e){} if(!r || !r.ok) return CF.theme ? showToast("Couldn't refresh. Check your data.", "error") : err("s-comm", commLoad);
   CF = { ...r, topic:CF.topic, more:r.posts.length === 20, since:r.posts.reduce((a, p) => p.at > a ? p.at : a, CF.since || "2026-01-01") }; keep(r.posts);
   if(!el("cfeed")){
-    s.innerHTML = `<div class="wrap pt"><h1 class="pg">Community</h1><div id="cppl"></div><div id="cask"></div>
+    s.innerHTML = `<div class="wrap pt"><div class="ccv">${coverHTML(FT)}</div>${FK.community ? "" : '<p class="onlyu">Only you can see this. Open it for everybody in admin, under Settings.</p>'}<div id="cppl"></div><div id="cask"></div>
       <div class="cbar"><button class="cw" data-new>${face({ name:S.user?.name, photo:S.user?.photo }, 40)}<span>Share something</span></button><button data-new="photo" aria-label="Post a photo">${ci("img", 24)}</button><button data-new="voice" aria-label="Post a voice note">${ci("mic", 24)}</button><button data-new="poll" aria-label="Ask with a poll">${ci("poll", 24)}</button></div>
       <div id="ctip"></div><div class="flt" id="cflt" role="group" aria-label="Show">${FILT.map(f => `<button data-f="${f[0]}">${f[1]}</button>`).join("")}</div>
       <button id="cnew" hidden></button><div id="cfeed"></div></div>`;
@@ -306,4 +312,4 @@ window._planStep2 = function(){ _fkPlan2(); el("plan-ai-btn")?.remove(); };
 WT_STEPS.splice(0, WT_STEPS.length,
   { target:"d-grid", title:"YOUR 28 DAYS", text:"Each box is one day. Today has a red outline.", pos:"below" },
   { target:"up-btn", title:"SHOW YOUR PROOF", text:"Every day, tap here and show what you did. A photo, a voice note, a link or a few words.", pos:"above" },
-  { target:"fk-nav", title:"GET AROUND", text:"Community is where everybody shares. Updates is where Genie sends videos and messages. Your goal and your settings are in Profile.", pos:"above" });
+  { target:"fk-nav", title:"GET AROUND", text:"Updates is where Genie sends videos and messages. Your goal and your settings are in Profile.", pos:"above" });

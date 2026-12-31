@@ -22,7 +22,7 @@ end $f$;
 
 create or replace function fk_goal_lock() returns trigger language plpgsql set search_path to 'public' as $f$
 begin
-  if current_user in ('anon','authenticated') and not fk_is_admin() then new.goal_raw:=old.goal_raw; new.goal_summary:=old.goal_summary; new.proof_description:=old.proof_description; new.cover_url:=old.cover_url; new.cover_mode:=old.cover_mode; end if;
+  if current_user in ('anon','authenticated') and not fk_is_admin() then new.goal_raw:=old.goal_raw; new.goal_summary:=old.goal_summary; new.proof_description:=old.proof_description; end if;
   return new;
 end $f$;
 create or replace trigger fk_goal_lock before update on fk_goals for each row execute function fk_goal_lock();
@@ -101,3 +101,25 @@ declare c fk_challengers; r jsonb; begin
  select * into c from fk_challengers where id=fk_me(); if c.id is null or p_result not in ('yes','most','no') or p_result is null then return json_build_object('ok',false); end if;
  if (now() at time zone 'Africa/Lagos')::date < (c.start_date at time zone 'Africa/Lagos')::date+c.duration-1 then return json_build_object('ok',false,'error','early'); end if;
  r:=jsonb_build_object('result',p_result,'words',left(trim(coalesce(p_words,'')),600),'next',coalesce(p_next,false),'at',now()); update fk_challengers set finish=r where id=c.id; return json_build_object('ok',true,'finish',r); end $f$;
+
+-- Community stays shut until Genie opens it (admin > Settings). Only the owner can look around before that.
+create or replace function fk_comm_ok(p_id uuid) returns boolean language sql stable security definer set search_path to 'public' as $f$
+  select coalesce((select (value->>'community')::boolean from public_settings where key='flockr_app'),false) or exists(select 1 from fk_challengers where id=p_id and owner) $f$;
+create or replace function fk_comm_open(p_on boolean) returns json language plpgsql security definer set search_path to 'public' as $f$
+begin if not fk_is_admin() then return json_build_object('ok',false); end if; update public_settings set value=value||jsonb_build_object('community',coalesce(p_on,false)),updated_at=now() where key='flockr_app'; return json_build_object('ok',true); end $f$;
+create or replace function fk_app() returns json language sql stable security definer set search_path to 'public' as $f$
+  select json_build_object('open',coalesce((a.value->>'open')::boolean,false),'signups',coalesce((a.value->>'signups')::boolean,false) and not fk_begun(),'community',coalesce((a.value->>'community')::boolean,false),'starts_on',a.value->>'starts_on','waitlist',fk_begun(),'next_on',fk_next_month(),
+    'price',coalesce((select (value->>'price')::int from public_settings where key='flockr'),15000)) from public_settings a where a.key='flockr_app' $f$;
+create or replace function fk_feed(p_before timestamptz default null, p_member uuid default null, p_topic text default null) returns json language plpgsql stable security definer set search_path to 'public' as $f$
+declare me uuid:=fk_me(); d date:=(now() at time zone 'Africa/Lagos')::date; q text; first boolean:=p_before is null and p_member is null; begin
+  if me is null then return json_build_object('ok',false); end if;
+  if p_member is distinct from me and not fk_comm_ok(me) then return json_build_object('ok',false,'locked',true,'total',(select count(*) from fk_challengers where not removed and review='approved')); end if;
+  if first then q:=fk_question(); end if;
+  return json_build_object('ok',true,'theme',(select value from public_settings where key='flockr_theme'),
+   'today',(select count(distinct u.challenger_id) from fk_uploads u join fk_challengers c on c.id=u.challenger_id and not c.removed and c.review='approved' where (u.created_at at time zone 'Africa/Lagos')::date=d),
+   'total',(select count(*) from fk_challengers where not removed and review='approved'),'faces','[]'::json,
+   'people',case when first then fk_people(me) end,
+   'ask',case when q is not null then json_build_object('q',q,'n',(select count(distinct member_id) from fk_posts where ask=q and not hidden and created_at>now()-interval '3 days'),'mine',exists(select 1 from fk_posts where ask=q and member_id=me and not hidden and created_at>now()-interval '3 days')) end,
+   'posts',(select coalesce(json_agg(fk_post_json(q2,me) order by (first and q2.pinned) desc,q2.created_at desc),'[]') from (select p.* from fk_posts p join fk_challengers c on c.id=p.member_id and not c.removed where p.kind<>'genie' and not p.hidden
+      and (p_before is null or (p.created_at<p_before and not p.pinned)) and (p_member is null or p.member_id=p_member) and (p_topic is null or p.topic=p_topic or (p_topic='proof' and p.kind='proof')) order by (first and p.pinned) desc,p.created_at desc limit 20) q2));
+end $f$;
