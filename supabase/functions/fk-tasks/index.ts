@@ -1,6 +1,7 @@
 /* Flockr's background jobs and witness pages, on Flockr's own tables (fk_*).
    ?do=remind  (cron)  phone reminders morning / afternoon / evening, finished rounds, one nudge after 4 quiet days
-   ?do=misses  (cron)  tells accepted witnesses when a day was missed
+   ?do=misses  (cron)  1 missed day: nudge. 2 in a row: we write to them and tell Genie. 3 in a row and no word: the person they respect, once. Also birthdays.
+   ?do=signup          tells Genie somebody sent their form; goalask and goalanswer: changing a goal
    ?do=review          tells a member what a coach decided; once accepted, invites the person they respect
    ?do=invite          emails a witness invite once
    ?do=view            what a witness sees
@@ -54,7 +55,7 @@ async function remind(p: P) {
     const d = dayNo(c), n = first(c.name), today = local(c.timezone);
     if (d > c.duration) {
       const { data: won } = await sb.from("fk_challengers").update({ status: "completed" }).eq("id", c.id).eq("status", "active").select("id");
-      if (won?.length) { await push({ id: c.id }, { title: `${n}, your ${c.duration} days are done`, body: "Open Flockr to see your record." }); await email(c.email, `${n}, your ${c.duration} days are done`, `${esc(n)}, your ${c.duration} days are done.`, "Everything you did is saved. Open Flockr to see your record and share it.", "See my record", LINK); }
+      if (won?.length) { await push({ id: c.id }, { title: `${n}, the month is done`, body: "See your record and close it properly." }); await email(c.email, `${n}, how did it go?`, `${esc(n)}, the month is done.`, "Take a minute to close it properly: say how it went, see your record, and tell us if you're coming next month. Then rest till the 1st.", "Close my month", LINK); }
       continue;
     }
     const log = async (slot: number) => !(await sb.from("fk_reminder_logs").insert({ challenger_id: c.id, sent_date: today, slot })).error;
@@ -64,11 +65,15 @@ async function remind(p: P) {
     if (old?.length) continue;
     const [{ data: up }, { data: pl }] = await Promise.all([sb.from("fk_uploads").select("id").eq("challenger_id", c.id).eq("day_number", d).limit(1), sb.from("fk_daily_plans").select("main_step").eq("challenger_id", c.id).eq("day_number", d).eq("skipped", false).limit(1)]);
     const did = !!up?.length, plan = String(pl?.[0]?.main_step ?? "").slice(0, 80);
-    const m = slot === 1 ? [`Morning, ${n}`, plan ? `Your plan: ${plan}. Let's go.` : "What are you doing today?"]
+    if (slot === 1 && d === 1) await email(c.email, `${n}, today is day 1`, `${esc(n)}, today is day 1.`, `Everybody starts today. Do this one thing: <b style="color:#ebebeb">${esc(c.daily || "your daily step")}</b>. Then show us you did it.`, "Start day 1", LINK);
+    if (slot === 1 && d === c.duration) await email(c.email, `${n}, today is the last day`, `${esc(n)}, today is the last day.`, "Do today's part, show your proof, then close your month. It takes a minute.", "Finish it", LINK);
+    const m = slot === 1 && d === 1 ? [`${n}, day 1 is here`, `Today: ${String(c.daily || "your daily step").slice(0, 90)}`] : slot === 1 && d === c.duration ? [`${n}, it's the last day`, "Finish it, then close your month."]
+      : slot === 1 ? [`Morning, ${n}`, plan ? `Your plan: ${plan}. Let's go.` : "What are you doing today?"]
       : slot === 2 ? (did ? [`Nice, ${n}`, "Your proof is in."] : [`Hey ${n}`, plan ? "Started on your plan? Upload when ready." : "No plan yet. There's still time."])
       : did ? [`Good work, ${n}`, "Today's proof is in. Rest up."] : [`${n}, day ${d} is almost over`, plan ? `You planned to ${plan}. Upload your proof.` : "Do the small version and upload it."];
     const k = await push({ id: c.id }, { title: m[0], body: m[1] });
-    if (k) { sent += k; reminded++; await log(slot); }
+    if (k) { sent += k; reminded++; }
+    if (k || (slot === 1 && (d === 1 || d === c.duration))) await log(slot);
     if (slot === 1 && c.last_seen && Date.now() - Date.parse(c.last_seen) > 4 * 864e5 && d > 4) {
       const { data: nudged } = await sb.from("fk_analytics_events").select("id").eq("event_type", "quiet_nudge").eq("event_data->>challenger_id", c.id).limit(1);
       if (!nudged?.length) { await sb.from("fk_analytics_events").insert({ event_type: "quiet_nudge", event_data: { challenger_id: c.id } }); await email(c.email, `${n}, your 28 days are still open`, `${esc(n)}, you've been quiet.`, "You don't need a perfect record. One upload today puts you back in.", "Open Flockr", LINK); }
@@ -76,33 +81,76 @@ async function remind(p: P) {
   }
   return { ok: true, sent, failed: 0, reminded, eligible_users: list.length };
 }
+const seen = async (type: string, id: string, key: string, val: string) => !!(await sb.from("fk_analytics_events").select("id").eq("event_type", type).eq("event_data->>challenger_id", id).eq("event_data->>" + key, val).limit(1)).data?.length;
+const mark = (type: string, id: string, more: P) => sb.from("fk_analytics_events").insert({ event_type: type, event_data: { challenger_id: id, ...more } });
+const boss = async () => (await sb.from("fk_challengers").select("id,email").eq("owner", true).limit(1)).data?.[0];
+const ADMIN = "https://www.eugeneobo.com/flockr/admin";
+/* tells Genie: phone and email */
+async function tellGenie(title: string, body: string, html: string, btn = "Open Flockr admin") {
+  const o = await boss(), m = { title, body, url: "/flockr/admin" }; let n = await push({ admin: true }, m); if (!n && o) n = await push({ id: o.id }, m);
+  return (await email(o?.email ?? null, title, esc(title), html, btn, ADMIN)) || n > 0;
+}
+/* The person they respect is the last resort. 1 missed day: we nudge the member. 2 in a row: we write to them and tell Genie.
+   3 in a row with no word from them: one message to the person they respect, once for that quiet spell. */
 async function misses() {
   if (!await running()) return { ok: true, waiting: true };
-  let told = 0;
-  for (const c of (await people()).filter((x) => x.witnesses_enabled)) {
-    const d = dayNo(c) - 1; if (d < 1 || d > c.duration) continue;
-    if ((await sb.from("fk_uploads").select("id").eq("challenger_id", c.id).eq("day_number", d).limit(1)).data?.length) continue;
-    const { data: seen } = await sb.from("fk_analytics_events").select("id").eq("event_type", "miss_told").eq("event_data->>challenger_id", c.id).eq("event_data->>day", String(d)).limit(1);
-    if (seen?.length) continue;
-    await sb.from("fk_analytics_events").insert({ event_type: "miss_told", event_data: { challenger_id: c.id, day: d } });
-    const n = first(c.name, "Someone"), { data: ws } = await sb.from("fk_witnesses").select("*").eq("challenger_id", c.id).eq("status", "accepted");
-    for (const w of ws ?? []) {
-      const url = `/flockr?witness=${w.invite_token}`;
-      if (w.witness_challenger_id) told += await push({ id: w.witness_challenger_id }, { title: `${n} missed day ${d}`, body: "They didn't show proof yesterday.", url });
-      if (await email(w.witness_email, `${n} missed day ${d}`, `${esc(n)} missed day ${d}.`, "You're their witness. A short message from you can bring them back today. We only write to you when they miss.", "See where they are", "https://www.eugeneobo.com" + url)) told++;
+  let told = 0; const quiet: string[] = [];
+  for (const c of await people()) {
+    const y = dayNo(c) - 1; if (c.owner || c.tester || y < 1 || y > c.duration) continue;
+    const { data: ups } = await sb.from("fk_uploads").select("day_number").eq("challenger_id", c.id), up = new Set((ups ?? []).map((u) => u.day_number));
+    let run = 0; for (let d = y; d >= 1 && !up.has(d); d--) run++;
+    if (!run) continue;
+    const from = String(y - run + 1), n = first(c.name, "Someone"), w = (await sb.from("fk_witnesses").select("*").eq("challenger_id", c.id).in("status", ["accepted", "pending"]).order("invited_at", { ascending: false }).limit(1)).data?.[0];
+    if (run === 1 && !await seen("miss_1", c.id, "from", from)) { await mark("miss_1", c.id, { from }); told += await push({ id: c.id }, { title: `${n}, yesterday slipped`, body: "Do the small version today and you're back." }); }
+    if (run === 2 && !await seen("miss_2", c.id, "from", from)) {
+      await mark("miss_2", c.id, { from }); await push({ id: c.id }, { title: `${n}, we haven't seen you for 2 days`, body: "Are you okay? Show today's proof or send us a message." });
+      if (await email(c.email, `${n}, are you okay?`, `${esc(n)}, we haven't seen you for 2 days.`, `Do the small version today, or just reply in Flockr and tell us what's going on. ${w?.status === "accepted" ? `If we don't hear from you by tomorrow, we'll ask ${esc(w.witness_name)} to check on you.` : ""}`, "Open Flockr", LINK)) told++;
+      quiet.push(`${esc(c.name)}: 2 days, ${esc(c.phone ?? "no number")}`);
+    }
+    if (run >= 3 && !await seen("miss_3", c.id, "from", from)) {
+      const { data: spoke } = await sb.from("fk_chat_messages").select("id").eq("challenger_id", c.id).eq("sender", "challenger").gte("created_at", new Date(Date.now() - 3 * 864e5).toISOString()).limit(1);
+      if (spoke?.length) continue;                                  // they've talked to us, so nobody else is contacted
+      await mark("miss_3", c.id, { from }); let who = "the person they respect hasn't said yes, so call them yourself";
+      if (w?.status === "accepted" && c.witnesses_enabled) {
+        const url = `/flockr?witness=${w.invite_token}`; if (w.witness_challenger_id) await push({ id: w.witness_challenger_id }, { title: `Please check on ${n}`, body: "They've missed 3 days and we can't reach them.", url });
+        if (await email(w.witness_email, `Please check on ${n}`, `${esc(n)} has gone quiet.`, `${esc(w.witness_name)}, ${esc(n)} has missed 3 days in a row and hasn't answered us. You're the person they said they respect. A short call or message from you could bring them back.`, "See where they are", "https://www.eugeneobo.com" + url)) { told++; who = `we've written to ${esc(w.witness_name)}`; }
+      }
+      quiet.push(`${esc(c.name)}: 3 days, ${esc(c.phone ?? "no number")}. ${who}`);
     }
   }
-  return { ok: true, told };
+  if (quiet.length) await tellGenie(quiet.length === 1 ? "1 person has gone quiet" : `${quiet.length} people have gone quiet`, "Open Flockr admin to see who.", quiet.join("<br>"));
+  return { ok: true, told, quiet: quiet.length };
+}
+/* once a day: birthdays */
+async function birthdays() {
+  const md = local("Africa/Lagos").slice(5), yr = local("Africa/Lagos").slice(0, 4), { data } = await sb.from("fk_challengers").select("id,name,email,phone").eq("removed", false).eq("tester", false).eq("review", "approved").eq("birthday", md);
+  for (const c of data ?? []) {
+    if (await seen("birthday", c.id, "year", yr)) continue; await mark("birthday", c.id, { year: yr }); const n = first(c.name);
+    await push({ id: c.id }, { title: `Happy birthday, ${n}`, body: "From Genie and everybody in Flockr." }); await email(c.email, `Happy birthday, ${n}`, `Happy birthday, ${esc(n)}.`, "We're glad you're in this with us. Enjoy your day. From Genie and everybody in Flockr.", "Open Flockr", LINK);
+    await tellGenie(`It's ${c.name}'s birthday`, "Send them a voice note.", `Send them a voice note today. ${esc(c.phone ?? "")}`);
+  }
+}
+/* somebody sent their form */
+async function signup(p: P) {
+  const { data: c } = await sb.from("fk_challengers").select("*").eq("id", p.id).maybeSingle(); if (!c) return { ok: false };
+  const l = (k: string, v: unknown) => v ? `<b style="color:#ebebeb">${k}:</b> ${esc(v)}<br>` : "";
+  return { ok: await tellGenie(`${c.name}${c.tester ? " (demo)" : ""} sent their form`, String(c.goal_raw ?? "").slice(0, 120), `${l("Goal", c.goal_raw)}${l("Every day", c.daily)}${l("Lives in", [c.city, c.state].filter(Boolean).join(", "))}${l("Place", c.payment_status === "paid" ? "Paid" : "Free")}<br>They're waiting for your answer.`, "Read it") };
+}
+async function goalAsk(p: P) { const { data: c } = await sb.from("fk_challengers").select("name,goal_raw,goal_request").eq("id", p.id).maybeSingle(); if (!c) return { ok: false }; const q = c.goal_request ?? {}; return { ok: await tellGenie(`${c.name} wants to change their goal`, String(q.goal ?? "").slice(0, 120), `<b style="color:#ebebeb">Now:</b> ${esc(c.goal_raw)}<br><b style="color:#ebebeb">Wants:</b> ${esc(q.goal)}<br><b style="color:#ebebeb">Why:</b> ${esc(q.why)}`, "Decide") }; }
+async function goalAnswer(p: P) {
+  const { data: c } = await sb.from("fk_challengers").select("id,name,email,goal_request").eq("id", p.id).maybeSingle(), q = c?.goal_request; if (!c || !q || q.state === "waiting") return { ok: false };
+  const n = first(c.name), yes = q.state === "yes", t = yes ? `${n}, your goal is changed` : `${n}, keep the goal you have`, b = yes ? `It's now: ${q.goal}` : (q.note || "Your coach read what you wrote and wants you to finish this one.");
+  await push({ id: c.id }, { title: t, body: b }); return { ok: await email(c.email, t, esc(t) + ".", esc(b) + (yes && q.note ? `<br><br>${esc(q.note)}` : ""), "Open Flockr", LINK) };
 }
 async function invite(p: P) {
   const { data: w } = await sb.from("fk_witnesses").select("*").eq("id", p.witness_id).maybeSingle();
   if (!w?.witness_email || w.status !== "pending") return { ok: false };
   const { data: c } = await sb.from("fk_challengers").select("name,review").eq("id", w.challenger_id).single(), n = first(c?.name, "Someone");
   if (c?.review !== "approved") return { ok: false };
-  const { data: was } = await sb.from("fk_analytics_events").select("id").eq("event_type", "witness_invited").eq("event_data->>witness_id", w.id).limit(1);
-  if (was?.length) return { ok: true };
-  await sb.from("fk_analytics_events").insert({ event_type: "witness_invited", event_data: { witness_id: w.id } });
-  return { ok: await email(w.witness_email, `${n} chose you`, `${esc(n)} chose you as someone they respect.`, `${esc(w.witness_name)}, ${esc(n)} is giving 28 days to finish one goal, and wants you to know whether they showed up. Say yes and you'll only hear from us when they miss a day. If you'd rather not, ignore this email and we won't write again.`, "Yes, I'll watch", `${LINK}?witness=${w.invite_token}`) };
+  const { data: was } = await sb.from("fk_analytics_events").select("event_data").eq("event_type", "witness_invited").eq("event_data->>witness_id", w.id);
+  if (was?.some((e) => !e.event_data.email || e.event_data.email === w.witness_email)) return { ok: true };
+  await sb.from("fk_analytics_events").insert({ event_type: "witness_invited", event_data: { witness_id: w.id, email: w.witness_email } });
+  return { ok: await email(w.witness_email, `${n} chose you`, `${esc(n)} chose you as someone they respect.`, `${esc(w.witness_name)}, ${esc(n)} is giving 28 days to finish one goal, and said you're someone who can reach them. Say yes and you'll hear nothing while they're doing well. We only write again if they miss 3 days in a row and we can't reach them. If you'd rather not, ignore this email.`, "Yes, I'll watch", `${LINK}?witness=${w.invite_token}`) };
 }
 const monthOf = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
 async function review(p: P) {
@@ -144,7 +192,10 @@ Deno.serve(async (req) => {
     const { data: s } = await sb.from("app_settings").select("value").eq("key", "webhook_secret").single();
     if (!p.secret || (p.secret !== s?.value && p.secret !== KEY)) return json({ ok: false, error: "no" }, 401);
     if (what === "remind") return json(await remind(p));
-    if (what === "misses") return json(await misses());
+    if (what === "misses") { await birthdays().catch((e) => console.error(e)); return json(await misses()); }
+    if (what === "signup") return json(await signup(p));
+    if (what === "goalask") return json(await goalAsk(p));
+    if (what === "goalanswer") return json(await goalAnswer(p));
     if (what === "review") return json(await review(p));
     if (what === "note") return json({ ok: true, sent: await push({ id: String(p.to) }, { title: String(p.title ?? "Flockr"), body: String(p.body ?? ""), url: /^\/flockr\?post=[0-9a-f-]{36}$/.test(p.url ?? "") ? p.url : "/flockr" }) });
     if (what === "msg") { const m = { title: `Flockr: ${p.challenger_name}`, body: p.voice && !p.message ? "Sent a voice note" : String(p.message ?? "").slice(0, 120), url: "/flockr/admin" }, { data: o } = await sb.from("fk_challengers").select("id").eq("owner", true).limit(1); return json({ ok: true, sent: (await push({ admin: true }, m)) || (o?.[0] ? await push({ id: o[0].id }, m) : 0) }); }

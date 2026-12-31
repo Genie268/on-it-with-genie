@@ -20,6 +20,9 @@ for f in JS:
         s=re.sub(r'const GENIE_PHONE = "[^"]*"','const GENIE_PHONE = ""',s)
     if f=="theme": s=s.replace("id=eq.live","id=eq.flockr").replace('id: "live"','id: "flockr"')
     if f=="witnesses": s=sub(s,"/?witness=","/flockr?witness=")
+    if f=="witnesses":
+        for x,y in [('No likes. No comments. They hear from us only when you <b style="color:#E2492A">miss</b>. Silence means you showed up.',"They only hear from us if you miss 3 days in a row and we can't reach you. The rest of the time they get nothing."),("They only hear from us when you miss a day.","After that, they only hear from us if you miss 3 days in a row and we can't reach you."),
+          ("Say yes and you'll get a note","Say yes and we'll write to you"),("only when ${who} misses a day","only if ${who} misses 3 days in a row and we can't reach them"),("No likes, no comments — you just quietly witness. Silence means they showed up.","The rest of the time you'll hear nothing, and that means they're showing up."),("We'll email you only when they miss a day.","We'll only write if they miss 3 days in a row and we can't reach them.")]: s=sub(s,x,y)
     if f=="miss":
         s=sub(s,'coach:coaches(','coach:fk_coaches(')
         # no number saved for the coach: leave the call button out, messages still work
@@ -58,7 +61,7 @@ h=re.sub(r'<div class="lmk">G</div><span class="lmt">.*?</span></div>',LOGO+'<sp
 h=re.sub(r'<link rel="icon"[^>]*>','<link rel="icon" type="image/svg+xml" href="/flockr.svg">',h,count=1)
 h=sub(h,'href="/icon-192.png"','href="/flockr-touch.png"')
 h=sub(h,'<link rel="manifest" href="/manifest.json">','<link rel="manifest" id="fk-mani" href="/manifest-flockr.json">\n<meta name="description" content="Pick one goal, show proof every day for 28 days, and finish it with other people.">\n<meta property="og:title" content="Flockr"><meta property="og:description" content="One goal. 28 days. Everybody moving together."><meta property="og:image" content="https://www.eugeneobo.com/flockr-512.png">\n<meta name="referrer" content="same-origin">')
-h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=26"><link rel="stylesheet" href="/flk/flockr.css?v=26"',h)
+h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=27"><link rel="stylesheet" href="/flk/flockr.css?v=27"',h)
 h=h.replace("/^\\/admin\\/?$/","/^\\/flockr\\/admin\\/?$/").replace("/^\\/witness\\/","/^\\/flockr\\/witness\\/")
 # photo step: only the member's own picture
 h=sub(h,"So Genie knows who he's working with. This shows on your dashboard and helps the challenge feel personal.","So everybody in Flockr knows who you are.")
@@ -85,6 +88,8 @@ h=h.replace("15 days · 1 goal","28 days · 1 goal").replace("The Challenge</p>"
 h=sub(h,"Commitment requires investment","Join Flockr"); h=re.sub(r"This isn't a subscription you forget about\..*?</p>","One payment covers your 28 days.</p>",h)
 h=h.replace("Need help? Reach Genie at <a href=\"mailto:oboeugene@gmail.com\"","Need help? Email <a href=\"mailto:genie@eugeneobo.com\"").replace(">oboeugene@gmail.com</a>",">genie@eugeneobo.com</a>")
 h=sub(h,"For call scheduling and reminders","You'll use this with your email to sign in")
+# joining page: ours, written by hand
+i=h.index('<div id="s-pay" class="screen">'); j=h.index('<!-- ',i); h=h[:i]+open("tools/flockr-pay.html").read()+h[j:]
 # sign in = email + phone
 i=h.index('<p class="muted mb16" style="font-size:13px;line-height:1.6">Enter your email or the name'); j=h.index('<button id="signin-btn"',i)
 h=h[:i]+'''<p class="muted mb16" style="font-size:13px;line-height:1.6">Use the email and phone number you signed up or bought your ticket with.</p>
@@ -98,10 +103,10 @@ i=h.index("<!-- WITNESS VIEW");
 h=h[:i]+open("tools/flockr-wait.html").read()+"\n"+h[i:]
 # scripts
 h=re.sub(r'<script src="js/(intake|flockr-admin|bookings-admin)\.js[^>]*></script>\n','',h)
-h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=26"></script>',h)
-h=sub(h,'<script src="/flk/js/ui.js?v=26"></script>','<script src="/flk/js/ui.js?v=26"></script>\n<script src="/flk/js/flockr.js?v=26"></script>\n<script src="/flk/js/form.js?v=26"></script>\n<script src="/flk/js/community.js?v=26"></script>\n<script src="/flk/js/community-admin.js?v=26"></script>\n<script src="/flk/js/approvals-admin.js?v=26"></script>')
+h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=27"></script>',h)
+h=sub(h,'<script src="/flk/js/ui.js?v=27"></script>','<script src="/flk/js/ui.js?v=27"></script>\n<script src="/flk/js/flockr.js?v=27"></script>\n<script src="/flk/js/form.js?v=27"></script>\n<script src="/flk/js/community.js?v=27"></script>\n<script src="/flk/js/season.js?v=27"></script>\n<script src="/flk/js/community-admin.js?v=27"></script>\n<script src="/flk/js/approvals-admin.js?v=27"></script>')
 # Flockr has its own "put it on your phone" film instead of the home screen box
-i=h.index("<!-- Add-to-home-screen prompt"); h=h[:i]+'<script src="/flk/js/install.js?v=2"></script>\n</body>\n</html>\n'
+i=h.index("<!-- Add-to-home-screen prompt"); h=h[:i]+'<script src="/flk/js/install.js?v=3"></script>\n</body>\n</html>\n'
 open("flockr.html","w").write(h)
 
 # Server side: supabase/functions/fk-admin-api and fk-tasks, written by hand.

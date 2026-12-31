@@ -45,7 +45,7 @@ html[data-route="admin"] #oi-splash,html[data-route="witness"] #oi-splash{displa
 .oi-intake.closed a{color:#E2492A;text-decoration:underline}
 #s-land .kl-cta:disabled{opacity:.55;cursor:not-allowed}
 </style>
-<link rel="stylesheet" href="/flk/styles.css?v=26"><link rel="stylesheet" href="/flk/flockr.css?v=26">
+<link rel="stylesheet" href="/flk/styles.css?v=27"><link rel="stylesheet" href="/flk/flockr.css?v=27">
 </head>
 <body>
 <script>
@@ -186,65 +186,23 @@ if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.te
 
 <!-- PAYMENT GATE -->
 <div id="s-pay" class="screen">
-  <div class="nav"><div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div></div>
-  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px 20px">
-    <div style="max-width:420px;width:100%">
-      <span class="lbl lbl-a">SECURE YOUR SPOT</span>
-      <h2 style="font-size:22px;font-weight:900;margin-bottom:6px">Join Flockr</h2>
-      <p class="muted mb20" style="font-size:13px;line-height:1.65">One payment covers your 28 days.</p>
-      
-      <div class="card ca mb16" id="pay-summary">
-        <div class="row" style="justify-content:space-between;margin-bottom:10px">
-          <div>
-            <p style="font-size:16px;font-weight:900" id="pay-tier-name">Flockr</p>
-            <p class="muted" style="font-size:11px" id="pay-tier-desc">28 days · 1 goal</p>
-          </div>
-          <p style="font-size:22px;font-weight:900;color:#E2492A" id="pay-price">₦15,000</p>
-        </div>
-        <div style="height:1px;background:rgba(226,73,42,.15);margin-bottom:10px"></div>
-        <div class="row mb6" style="gap:6px"><span class="ok" style="font-size:10px">✓</span><span style="font-size:12px;color:var(--mid)">Show proof every day and get a reply</span></div>
-        <div class="row mb6" style="gap:6px"><span class="ok" style="font-size:10px">✓</span><span style="font-size:12px;color:var(--mid)">Progress tracking on your dashboard</span></div>
-        <div class="row mb6" style="gap:6px"><span class="ok" style="font-size:10px">✓</span><span style="font-size:12px;color:var(--mid)" id="pay-call-info">Everybody starts and finishes together</span></div>
-      </div>
-
-      <div class="mb16" id="code-wrap" style="display:none">
-        <p style="font-size:11px;font-weight:700;color:#5a5a5a;margin-bottom:6px">ACCESS CODE</p>
-        <div class="row" style="gap:8px">
-          <input id="access-code-input" type="text" placeholder="Enter code" style="flex:1;text-transform:uppercase;font-size:13px;padding:10px 14px">
-          <button class="bs" style="padding:10px 16px;font-size:13px;flex-shrink:0" onclick="applyAccessCode()">Apply</button>
-        </div>
-        <p id="access-code-msg" style="font-size:11px;margin-top:6px;display:none"></p>
-      </div>
-
-      <div id="pay-email-area" class="mb12">
-        <p style="font-size:11px;font-weight:700;color:#5a5a5a;margin-bottom:6px">YOUR EMAIL</p>
-        <input id="pay-email" type="email" placeholder="your@email.com" style="font-size:13px;padding:10px 14px">
-        <p class="muted" style="font-size:10px;margin-top:4px">Used to sign back in and receive updates</p>
-      </div>
-
-      <div class="mb16">
-        <p style="font-size:11px;font-weight:700;color:#5a5a5a;margin-bottom:6px">YOUR PHONE NUMBER</p>
-        <input id="pay-phone" type="tel" placeholder="+234..." style="font-size:13px;padding:10px 14px">
-        <p class="muted" style="font-size:10px;margin-top:4px">You'll use this with your email to sign in</p>
-      </div>
-
-      <div class="mb16">
-        <p style="font-size:11px;font-weight:700;color:#5a5a5a;margin-bottom:6px">HOW DO YOU WANT TO PAY?</p>
-        <div class="paym">
-          <label class="paym-o"><input type="radio" name="paym" value="transfer" checked><span><b>Bank transfer</b><em>From any Nigerian bank app. Confirms by itself.</em></span></label>
-          <label class="paym-o"><input type="radio" name="paym" value="card"><span><b>Card</b><em>Visa, Mastercard or Verve. Works from abroad.</em></span></label>
-          <label class="paym-o"><input type="radio" name="paym" value="other"><span><b>USSD or bank account</b><em>No card needed.</em></span></label>
-        </div>
-      </div>
-      <button id="pay-btn" class="bp" style="width:100%;font-size:15px;padding:14px" onclick="initiatePayment()">
-        Pay & Start Challenge →
-      </button>
-      <p id="pay-status" class="muted" style="font-size:11px;text-align:center;margin-top:8px"></p>
-      <p style="font-size:11px;color:#8a8a8a;text-align:center;margin-top:6px">🔒 Paid securely through Paystack</p>
-      <p style="font-size:11px;text-align:center;margin-top:10px"><a href="#" onclick="document.getElementById('code-wrap').style.display='block';this.parentNode.style.display='none';return false" style="color:#8a8a8a;text-decoration:underline">Have an access code?</a></p>
-      <style>.paym{display:grid;gap:8px}.paym-o{display:flex;gap:10px;align-items:flex-start;padding:12px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);cursor:pointer}.paym-o input{margin:2px 0 0;accent-color:#E2492A;width:16px;height:16px;flex:none}.paym-o b{display:block;font-size:13.5px}.paym-o em{display:block;font-style:normal;font-size:11.5px;color:#8a8a8a}.paym-o:has(input:checked){border-color:#E2492A}</style>
-      <p style="font-size:10px;color:#5a5a5a;text-align:center;margin-top:12px;line-height:1.5">Need help? Email <a href="mailto:genie@eugeneobo.com" style="color:#E2492A;text-decoration:none">genie@eugeneobo.com</a></p>
-    </div>
+  <div class="payw">
+    <header><img src="/flockr.svg" alt="" width="38" height="38"><b class="oi-brand">FLOCKR</b></header>
+    <h1 id="pay-tier-name">Join Flockr</h1>
+    <p class="ps" id="pay-tier-desc">28 days, 1 goal</p>
+    <div class="ptabs" role="group" aria-label="How do you want to join?"><button type="button" data-m="pay" aria-pressed="true">Pay <span id="pay-price">₦15,000</span></button><button type="button" data-m="code" aria-pressed="false">I have a code</button></div>
+    <div id="code-wrap" hidden><label class="pl2">Your code<input id="access-code-input" type="text" autocapitalize="characters" autocomplete="off" placeholder="e.g. FWG07-ABCD"></label><p class="ph2">Came to Forward on 28 December, in the room or online? January is free for you. Your code is on your ticket email.</p><p id="access-code-msg" hidden></p></div>
+    <label class="pl2">Your email<input id="pay-email" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com"></label>
+    <label class="pl2">Your WhatsApp number<input id="pay-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0801 234 5678"></label>
+    <div id="pay-ways"><p class="pl2">How do you want to pay?</p><div class="paym">
+      <label class="paym-o"><input type="radio" name="paym" value="transfer" checked><span><b>Bank transfer</b><em>From any Nigerian bank app</em></span></label>
+      <label class="paym-o"><input type="radio" name="paym" value="card"><span><b>Card</b><em>Works from abroad too</em></span></label>
+      <label class="paym-o"><input type="radio" name="paym" value="other"><span><b>USSD or bank account</b><em>No card needed</em></span></label></div></div>
+    <button id="pay-btn" class="pgo" onclick="initiatePayment()">Pay and join</button>
+    <p id="pay-status" role="status"></p>
+    <ol class="pnext"><li>You join</li><li>A coach reads your plan</li><li id="pay-call-info">We email you our answer</li></ol>
+    <p class="ph2">Paid securely through Paystack. Need help? Email <a href="mailto:genie@eugeneobo.com">genie@eugeneobo.com</a></p>
+    <button type="button" class="pback" onclick="FkForm.keepPage()">Back to my plan</button>
   </div>
 </div>
 
@@ -615,27 +573,28 @@ if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.te
 
 <!-- JS Modules: config loads first, ui loads last. ?v= forces browsers to
      re-download after a deploy instead of serving the cached old build. -->
-<script src="/flk/js/config.js?v=26"></script>
-<script src="/flk/js/theme.js?v=26"></script>
-<script src="/flk/js/lil.js?v=26"></script>
-<script src="/flk/js/human.js?v=26"></script>
-<script src="/flk/js/auth.js?v=26"></script>
-<script src="/flk/js/onboarding.js?v=26"></script>
-<script src="/flk/js/goals.js?v=26"></script>
-<script src="/flk/js/witnesses.js?v=26"></script>
-<script src="/flk/js/miss.js?v=26"></script>
-<script src="/flk/js/completion.js?v=26"></script>
-<script src="/flk/js/miss-preview.js?v=26"></script>
-<script src="/flk/js/dashboard.js?v=26"></script>
-<script src="/flk/js/uploads.js?v=26"></script>
-<script src="/flk/js/admin.js?v=26"></script>
-<script src="/flk/js/ui.js?v=26"></script>
-<script src="/flk/js/flockr.js?v=26"></script>
-<script src="/flk/js/form.js?v=26"></script>
-<script src="/flk/js/community.js?v=26"></script>
-<script src="/flk/js/community-admin.js?v=26"></script>
-<script src="/flk/js/approvals-admin.js?v=26"></script>
+<script src="/flk/js/config.js?v=27"></script>
+<script src="/flk/js/theme.js?v=27"></script>
+<script src="/flk/js/lil.js?v=27"></script>
+<script src="/flk/js/human.js?v=27"></script>
+<script src="/flk/js/auth.js?v=27"></script>
+<script src="/flk/js/onboarding.js?v=27"></script>
+<script src="/flk/js/goals.js?v=27"></script>
+<script src="/flk/js/witnesses.js?v=27"></script>
+<script src="/flk/js/miss.js?v=27"></script>
+<script src="/flk/js/completion.js?v=27"></script>
+<script src="/flk/js/miss-preview.js?v=27"></script>
+<script src="/flk/js/dashboard.js?v=27"></script>
+<script src="/flk/js/uploads.js?v=27"></script>
+<script src="/flk/js/admin.js?v=27"></script>
+<script src="/flk/js/ui.js?v=27"></script>
+<script src="/flk/js/flockr.js?v=27"></script>
+<script src="/flk/js/form.js?v=27"></script>
+<script src="/flk/js/community.js?v=27"></script>
+<script src="/flk/js/season.js?v=27"></script>
+<script src="/flk/js/community-admin.js?v=27"></script>
+<script src="/flk/js/approvals-admin.js?v=27"></script>
 
-<script src="/flk/js/install.js?v=2"></script>
+<script src="/flk/js/install.js?v=3"></script>
 </body>
 </html>

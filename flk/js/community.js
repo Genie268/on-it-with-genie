@@ -56,11 +56,11 @@ const wait = '<div class="none"><span class="spinner"></span></div>';
 const ghost = '<div class="gh"><i></i><div><u></u><u></u><u></u></div></div>'.repeat(3);
 
 async function commLoad(){
-  const s = el("s-comm"); if(!s.children.length) s.innerHTML = `<div class="cover"></div><div class="wrap">${ghost}</div>`;
+  const s = el("s-comm"); if(!s.children.length) s.innerHTML = `<div class="wrap pt"><h1 class="pg">Community</h1>${ghost}</div>`;
   let r; try{ r = await fkRpc("fk_feed", CF.topic ? { p_topic:CF.topic } : {}); }catch(e){} if(!r || !r.ok) return CF.theme ? showToast("Couldn't refresh. Check your data.", "error") : err("s-comm", commLoad);
   CF = { ...r, topic:CF.topic, more:r.posts.length === 20, since:r.posts.reduce((a, p) => p.at > a ? p.at : a, CF.since || "2026-01-01") }; keep(r.posts);
   if(!el("cfeed")){
-    s.innerHTML = `<div id="ccov"></div><div class="wrap"><div id="cppl"></div><div id="cask"></div>
+    s.innerHTML = `<div class="wrap pt"><h1 class="pg">Community</h1><div id="cppl"></div><div id="cask"></div>
       <div class="cbar"><button class="cw" data-new>${face({ name:S.user?.name, photo:S.user?.photo }, 40)}<span>Share something</span></button><button data-new="photo" aria-label="Post a photo">${ci("img", 24)}</button><button data-new="voice" aria-label="Post a voice note">${ci("mic", 24)}</button><button data-new="poll" aria-label="Ask with a poll">${ci("poll", 24)}</button></div>
       <div id="ctip"></div><div class="flt" id="cflt" role="group" aria-label="Show">${FILT.map(f => `<button data-f="${f[0]}">${f[1]}</button>`).join("")}</div>
       <button id="cnew" hidden></button><div id="cfeed"></div></div>`;
@@ -69,7 +69,7 @@ async function commLoad(){
     el("cnew").onclick = () => { el("cnew").hidden = true; el("cfeed").scrollIntoView({ behavior:"smooth", block:"start" }); commLoad(); };
     el("cppl").onclick = e => { const b = e.target.closest("[data-who]"); if(b) person(b.dataset.who); }; tip();
   }
-  chips(); el("cnew").hidden = true; el("ccov").innerHTML = coverHTML(r.theme); people(); askCard(); feed(el("cfeed"), CF.posts, true);
+  chips(); el("cnew").hidden = true; people(); askCard(); feed(el("cfeed"), CF.posts, true);
 }
 const chips = () => el("cflt").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === CF.topic));
 function people(){
@@ -263,15 +263,15 @@ async function updLoad(){
 /* ── profile ── */
 async function meLoad(){
   const u = S.user, row = S._row || {}; if(!u) return; const up = S.uploads.filter(Boolean).length; let sk = 0; for(let i = S.day - 1; i >= 0; i--){ if(S.uploads[i]) sk++; else if(i !== S.day - 1) break; }
-  const can = Date.now() < Date.parse(u.startDate) + 3 * 864e5, wit = _witList().filter(w => w.status === "accepted" || w.status === "pending"), w0 = wit[0];
+  const wit = _witList().filter(w => w.status === "accepted" || w.status === "pending"), w0 = wit[0];
   const pr = (i, t, s, b) => `<button class="pr" data-p="${i}"><span>${i}</span><p><b>${ce(t)}</b>${ce(s)}</p><em>${b}</em></button>`;
   el("s-me").innerHTML = `<div class="wrap pt"><div class="ph"><label class="pe">${face({ name:u.name, photo:u.photo }, 84)}<i>${ci("img", 16)}</i><input type="file" accept="image/*" hidden id="me-f"></label><div><h1 class="pg">${ce(u.name)}</h1><p>${fkEarly() ? "Starts " + fkStart() : `Day ${S.day} of ${getDur()}`}</p></div><button class="ib" id="me-s" aria-label="Settings">${ci("gear", 24)}</button></div>
     <div class="sts"><div><b>${up}</b>days shown up</div><div><b>${sk}</b>in a row</div><div><b>${Math.max(0, getDur() - S.day + 1)}</b>days left</div></div>
-    ${FkForm.goalCard({ ...FkForm.fromRow(row), goal:row.goal_raw || u.answers.goal })}${can ? '<button class="pb wide" id="me-e">Change my goal</button><p class="mut c">You can change it in the first 3 days.</p>' : ""}
-    <h2 class="hh">Your 3 people</h2>${pr(1, w0?.witness_name || row.person_name || "Someone you respect", w0 ? (w0.status === "accepted" ? "They're watching" : "Waiting for them to say yes") : "Not told yet", w0?.status === "accepted" ? "See" : w0 ? "Remind" : "Tell them")}${pr(2, "Your coach", "Genie and his team", "Message")}${pr(3, `The ${fkMonth()} Flock`, row.contact_on ? "They can see your WhatsApp number" : "They can't see your number", "Change")}
+    ${goalBlock(row)}
+    <h2 class="hh">Your 3 people</h2>${pr(1, w0?.witness_name || row.person_name || "Someone you respect", w0 ? (w0.status === "accepted" ? "Said yes" : "Waiting for them to say yes") : row.review === "approved" ? "Not asked yet" : "We ask them once you're accepted", w0?.status === "accepted" ? "See" : w0 ? "Remind" : "Tell them")}${pr(2, "Your coach", "Genie and his team", "Message")}${pr(3, `The ${fkMonth()} Flock`, row.contact_on ? "They can see your WhatsApp number" : "They can't see your number", "Change")}
     <h2 class="hh">Your posts</h2><div id="me-p">${wait}</div>${row.owner || row.tester ? `<button class="pb wide" id="me-r">Start the form again (${row.tester ? "demo account only" : "only you see this"})</button>` : ""}</div>`;
   el("me-r")?.addEventListener("click", fkRestart);
-  el("me-s").onclick = openProfile; el("me-e")?.addEventListener("click", () => FkForm.start(S._row));
+  el("me-s").onclick = openProfile; el("me-e")?.addEventListener("click", goalAsk); FkForm.keepWire(el("s-me"), () => ({ ...FkForm.fromRow(row), goal:row.goal_raw || u.answers.goal }));
   el("me-f").onchange = async e => { await handleProfilePhoto(e.target); meLoad(); };
   el("s-me").querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const i = b.dataset.p; if(i === "1") return w0 && w0.status === "pending" ? _witnessShareStep(w0) : openWitnesses(); if(i === "2"){ fkTab("dash"); if(!_chatOpen) toggleFloatingChat(); return; }
     const s = sheet(`<p class="mut">Members see your name, photo, goal and daily proof. Should they also see your WhatsApp number?</p><div class="yn"><button data-v="1" aria-pressed="${!!row.contact_on}">Show my number</button><button data-v="0" aria-pressed="${!row.contact_on}">Hide my number</button></div>`, "Your contact"); s.querySelectorAll("[data-v]").forEach(x => x.onclick = async () => { const on = x.dataset.v === "1"; try{ await fkRpc("fk_contact", { p_on:on }); S._row = { ...row, contact_on:on }; shut(); showToast("Saved", "success"); meLoad(); }catch(z){ showToast("That didn't save", "error"); } }); });
@@ -306,4 +306,4 @@ window._planStep2 = function(){ _fkPlan2(); el("plan-ai-btn")?.remove(); };
 WT_STEPS.splice(0, WT_STEPS.length,
   { target:"d-grid", title:"YOUR 28 DAYS", text:"Each box is one day. Today has a red outline.", pos:"below" },
   { target:"up-btn", title:"SHOW YOUR PROOF", text:"Every day, tap here and show what you did. A photo, a voice note, a link or a few words.", pos:"above" },
-  { target:"fk-nav", title:"GET AROUND", text:"Community is where everybody shares. Updates is where Genie sends videos and messages. Your goal lives in Profile.", pos:"above" });
+  { target:"fk-nav", title:"GET AROUND", text:"Community is where everybody shares. Updates is where Genie sends videos and messages. Your goal and your settings are in Profile.", pos:"above" });

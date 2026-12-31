@@ -54,6 +54,7 @@
   #fi .in{width:100%;max-width:440px;max-height:100dvh;overflow:auto;background:#0E0E0E;color:#EDEDED;border-radius:26px 26px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));animation:fiIn .3s cubic-bezier(.2,.8,.25,1)}@media(min-width:600px){#fi{align-items:center}#fi .in{border-radius:26px}}
   #fi .top{display:flex;align-items:center;justify-content:space-between;gap:10px}#fi .os{display:flex;background:#1C1C1C;border-radius:12px;padding:3px}#fi .os button{border:0;background:none;color:#A8A8A8;font:700 14px "DM Sans",system-ui,sans-serif;min-height:38px;padding:0 16px;border-radius:9px;cursor:pointer}#fi .os .on{background:#EDEDED;color:#121110}
   #fi .x{border:0;background:#1C1C1C;color:#EDEDED;width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;padding:0;display:grid;place-items:center;cursor:pointer}
+  #fi .why{padding:14px 2px 0;text-align:center}#fi .why b{display:block;font-size:20px;font-weight:900;letter-spacing:-.02em}#fi .why span{font-size:15px;color:#B0B0B0}#fi:has(.why) .view{height:min(38dvh,340px)}
   #fi .segs{display:flex;gap:5px;margin:14px 0 12px}#fi .segs i{flex:1;height:4px;border-radius:2px;background:#2C2C2C;overflow:hidden}#fi .segs b{display:block;height:100%;width:0;background:${RED}}#fi .segs .was b{width:100%}#fi .segs .now b{animation:fiBar ${SEC}ms linear forwards}
   #fi .view{position:relative;height:min(46dvh,400px)}#fi .view svg{display:block;width:100%;height:100%}#fi .view button{position:absolute;top:0;bottom:0;width:50%;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}#fi .view button:last-child{right:0}
   #fi h3{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:14px 0 4px;text-align:center}#fi p{font-size:15px;color:#B0B0B0;text-align:center;min-height:23px;margin:0 0 14px}
@@ -70,11 +71,11 @@
   const close = () => { clearTimeout(timer); box.hidden = true; };
   box.addEventListener("click", e => { if(e.target === box) close(); });
   document.addEventListener("keydown", e => { if(box.hidden) return; if(e.key === "Escape") close(); if(e.key === "ArrowRight") go(at + 1); if(e.key === "ArrowLeft") go(at - 1); });
-  function open(){
+  function open(auto){
     list = film(); at = 0;
-    box.innerHTML = `<div class="in"><div class="top"><div class="os"><button data-os="iphone">iPhone</button><button data-os="android">Android</button></div><button class="x" aria-label="Close">×</button></div>
+    box.innerHTML = `<div class="in"><div class="top"><div class="os"><button data-os="iphone">iPhone</button><button data-os="android">Android</button></div><button class="x" aria-label="Close">×</button></div>${auto === true ? '<div class="why"><b>Put Flockr on your phone</b><span>It\'s how your reminders and your coach\'s messages reach you.</span></div>' : ""}
       <div class="segs">${list.map(() => "<i><b></b></i>").join("")}</div><div class="view"><div style="height:100%"></div><button aria-label="Previous step"></button><button aria-label="Next step"></button></div><h3 aria-live="polite"></h3><p></p><div class="acts"></div></div>`;
-    box.querySelectorAll("[data-os]").forEach(b => { b.classList.toggle("on", b.dataset.os === os); b.onclick = () => { os = b.dataset.os; open(); }; });
+    box.querySelectorAll("[data-os]").forEach(b => { b.classList.toggle("on", b.dataset.os === os); b.onclick = () => { os = b.dataset.os; open(auto); }; });
     box.querySelector(".x").onclick = close;
     const [p, n] = box.querySelectorAll(".view button"); p.onclick = () => go(at - 1); n.onclick = () => go(at + 1);
     const a = box.querySelector(".acts"), add = (t, f, q) => { const b = document.createElement("button"); b.className = "go" + (q ? " q" : ""); b.textContent = t; b.onclick = () => f(b); a.append(b); };
@@ -90,23 +91,30 @@
     if(!s.end) timer = setTimeout(() => go(at + 1), SEC);
   }
   window.openInstall = open;
+  /* tells us who has it on their phone. An app opened from the home screen reports itself every time. */
+  const OS = IOS ? "iphone" : AND ? "android" : "computer", tell = d => { if(FK_TOKEN) setTimeout(() => fkRpc("fk_phone", { p_do:d, p_os:OS }).catch(() => {}), 1500); };
+  const done = () => INSTALLED || !!(S._row && S._row.installed_at), today = () => new Date().toDateString();
+  window.fkPhone = { need:() => (IOS || AND) && !done(), installed:INSTALLED, open,
+    /* once a day, after the dashboard has settled and the tour is over, until it's on their phone */
+    nag(){ if(!this.need()) return; const c = document.getElementById("fi-card"); if(c) c.hidden = false; let t = 0; const w = setInterval(() => { if(++t > 90) return clearInterval(w); if(document.querySelector(".wt-tip") || !document.getElementById("s-dash").classList.contains("active") || document.getElementById("fk-sheet")?.innerHTML || !box.hidden || document.hidden) return;
+      clearInterval(w); try{ if(localStorage.getItem("flk_nag") === today()) return; localStorage.setItem("flk_nag", today()); }catch(e){} tell("ask"); open(true); }, 1500); } };
+  if(INSTALLED) tell("open");
 
   /* ── where it shows ── */
   function hide(){ const c = document.getElementById("fi-card"); if(c) c.hidden = true; try{ localStorage.setItem(KEY, String(Date.now())); }catch(e){} }
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; });
-  window.addEventListener("appinstalled", hide);
+  window.addEventListener("appinstalled", () => { hide(); if(S._row) S._row.installed_at = new Date().toISOString(); fkRpc("fk_phone", { p_do:"open", p_os:OS }).catch(() => {}); });
   if(INSTALLED) return;
-  let quiet = false; try{ quiet = Date.now() - (+localStorage.getItem(KEY) || 0) < 7 * 864e5; }catch(e){}
   const row = document.createElement("div"); row.className = "toggle-row"; row.style.cssText = "margin-top:10px;cursor:pointer"; row.setAttribute("role", "button"); row.tabIndex = 0;
   row.innerHTML = '<div><p style="font-size:14px;font-weight:600">Put Flockr on your phone</p><p style="font-size:11px;color:var(--muted)">Watch how, it takes 20 seconds</p></div><span style="color:var(--muted);font-size:18px">›</span>';
-  row.onclick = open; row.onkeydown = e => { if(e.key === "Enter") open(); };
+  row.onclick = () => open(); row.onkeydown = e => { if(e.key === "Enter") open(); };
   document.getElementById("notif-toggle-row")?.before(row);
   const w = document.querySelector("#s-wait .bg");
-  if(w){ const b = document.createElement("button"); b.className = "bp"; b.style.cssText = "width:100%;padding:14px;font-size:15px;margin-bottom:14px"; b.textContent = "Put Flockr on your phone"; b.onclick = open; w.before(b); }
+  if(w){ const b = document.createElement("button"); b.className = "bp"; b.style.cssText = "width:100%;padding:14px;font-size:15px;margin-bottom:14px"; b.textContent = "Put Flockr on your phone"; b.onclick = () => open(); w.before(b); }
   const plan = document.getElementById("plan-area");
-  if(plan && !quiet && (IOS || AND)){
-    const c = document.createElement("div"); c.id = "fi-card";
-    c.innerHTML = '<button class="o"><span><img src="/flockr.svg" alt=""></span><span style="width:auto;height:auto"><b>Put Flockr on your phone</b><small>Watch how, it takes 20 seconds</small></span></button><button class="n" aria-label="Not now">×</button>';
-    c.querySelector(".o").onclick = open; c.querySelector(".n").onclick = hide; plan.before(c);
+  if(plan && (IOS || AND)){
+    const c = document.createElement("div"); c.id = "fi-card"; c.hidden = true;
+    c.innerHTML = '<button class="o"><span><img src="/flockr.svg" alt=""></span><span style="width:auto;height:auto"><b>Put Flockr on your phone</b><small>So your reminders reach you. Watch how, 20 seconds</small></span></button>';
+    c.querySelector(".o").onclick = () => open(); plan.before(c);
   }
 })();

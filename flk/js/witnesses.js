@@ -139,7 +139,7 @@ function openWitnesses(){
       : `<button class="bp" style="width:100%;padding:13px;margin-top:12px" onclick="openInviteWitness()">+ Invite a witness <span style="opacity:.6;font-weight:400">· ${_witActiveCount()}/${WITNESS_MAX}</span></button>`}
     <div style="margin-top:14px;padding:12px 13px;border-radius:11px;background:rgba(226,73,42,.05);
       border:1px solid rgba(226,73,42,.16);font-size:11.5px;line-height:1.6;color:#bcbcbc">
-      No likes. No comments. They hear from us only when you <b style="color:#E2492A">miss</b>. Silence means you showed up.
+      They only hear from us if you miss 3 days in a row and we can't reach you. The rest of the time they get nothing.
     </div>
     <button class="bs" style="width:100%;padding:11px;margin-top:10px" onclick="closeWitMod()">Done</button>`;
 
@@ -217,7 +217,7 @@ function _witnessShareStep(w){
     <h3 style="margin:0 0 4px;font-size:19px">Invite ready for ${_wEsc(_witDisplay(w))}</h3>
     <p style="color:#7a7a7a;font-size:12px;line-height:1.55;margin:0 0 16px">
       Send them this link. They tap it, say yes, and they're witnessing you.
-      They only hear from us when you miss a day.</p>
+      After that, they only hear from us if you miss 3 days in a row and we can't reach you.</p>
 
     <button class="bp" style="width:100%;padding:14px;font-size:15px;background:#25D366;color:#062b16" onclick="shareWitnessWhatsApp('${w.invite_token}','${phone}')">
       ${waLabel}
@@ -442,15 +442,15 @@ function _renderWitnessView(r){
     ${pending ? `
       <div style="padding:14px;border-radius:12px;background:rgba(226,73,42,.05);border:1px solid rgba(226,73,42,.16);margin-bottom:12px">
         <p style="font-size:12.5px;line-height:1.6;color:#c9c9c9;margin:0">
-          Say yes and you'll get a note <b style="color:#E2492A">only when ${who} misses a day</b>.
-          No likes, no comments — you just quietly witness. Silence means they showed up.</p>
+          Say yes and we'll write to you <b style="color:#E2492A">only if ${who} misses 3 days in a row and we can't reach them</b>.
+          The rest of the time you'll hear nothing, and that means they're showing up.</p>
       </div>
       <button id="wit-accept-btn" class="bp" style="width:100%;padding:14px;font-size:15px" onclick="acceptWitness()">Yes, I'll witness them</button>
       <button class="bs" style="width:100%;padding:11px;margin-top:8px" onclick="declineWitness()">Not right now</button>
     ` : w.status === "accepted" ? `
       <div style="text-align:center;padding:14px;border-radius:12px;background:rgba(77,201,138,.06);border:1px solid rgba(77,201,138,.22)">
         <p style="font-size:13px;color:#4dc98a;font-weight:700;margin:0 0 3px">You're witnessing ${who} ✓</p>
-        <p style="font-size:11.5px;color:#8a8a8a;margin:0">We'll email you only when they miss a day.</p>
+        <p style="font-size:11.5px;color:#8a8a8a;margin:0">We'll only write if they miss 3 days in a row and we can't reach them.</p>
       </div>
     ` : `
       <div style="text-align:center;padding:14px;color:#8a8a8a;font-size:12.5px">You declined this invitation.</div>

@@ -2,6 +2,7 @@
  * flockr-join: sign up for Flockr.
  * POST { action:"join", name, email, phone, code? }
  *   code valid  -> profile made now, January free -> { ok, url }
+ *   code is a Forward 07 ticket code and the email matches the ticket -> opens that person's free place
  *   code used by this same email -> { ok, url } (opens their profile)
  *   no code     -> bot check (cf_token) and limits, then { ok, pay:{ reference, amount_kobo, email } } (FLK_ reference, pending row)
  * POST { action:"confirm", reference } -> checks Paystack, makes the profile -> { ok, url }
@@ -66,8 +67,20 @@ Deno.serve(async (req) => {
       if (!phone || phone.replace(/\D/g, "").length < 7) return json({ ok: false, error: "phone" });
       const g = await group(); if (!g) return json({ ok: false, error: "closed" });
       if (code) {
+        // codes are short, so guessing is limited: only wrong tries are counted
+        const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown", since = new Date(Date.now() - 60 * 60_000).toISOString();
+        const tries = (k: string, v: string) => sb.from("checkout_attempts").select("id", { count: "exact", head: true }).eq("scope", "flockr_code").eq(k, v).gte("created_at", since);
+        const [ti, te] = await Promise.all([tries("ip", ip), tries("email", email)]);
+        if (ti.error || te.error || (ti.count ?? 0) >= 20 || (te.count ?? 0) >= 8) return json({ ok: false, error: "too_many" }, 429);
+        const wrong = async (error: string) => { await sb.from("checkout_attempts").insert({ ip, email, scope: "flockr_code" }); return json({ ok: false, error }); };
         const { data: c } = await sb.from("flockr_codes").select("*").eq("code", code).maybeSingle();
-        if (!c) return json({ ok: false, error: "code" });
+        if (!c) {
+          // a Forward ticket code: that person already has a free place, so open it. The email must be the one on the ticket.
+          const { data: t } = await sb.from("event_registrations").select("email").eq("pass_code", code).eq("event", "fwg-07").eq("status", "confirmed").maybeSingle();
+          if (!t) return wrong("code");
+          if (String(t.email ?? "").trim().toLowerCase() !== email) return wrong("ticket_email");
+          return json({ ok: true, url: url((await member(g.id, name, email, phone)).token) });
+        }
         if (c.used_by) {
           const { data: m } = await sb.from("flockr_members").select("email,token").eq("id", c.used_by).maybeSingle();
           if (m && m.email.toLowerCase() === email) return json({ ok: true, url: url(m.token) });

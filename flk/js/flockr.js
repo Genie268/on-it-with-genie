@@ -46,7 +46,7 @@ async function fkBoot(){
   try{ FK = { ...FK, ...(await fkRpc("fk_app")) }; }catch(e){}
   fkPaint();
   if(FK_TOKEN){ try{ await fkEnter(); } finally{ requestAnimationFrame(() => window.fkReady && window.fkReady()); } return; }
-  if(FK.signups && loadState() && S.user && S.user.paymentStatus !== "paid" && S.user.paymentStatus !== "free") _activateScreen("pay");
+  if(FK.signups && FkForm.begun()){ el("fk-cta").textContent = "Continue my plan"; el("fk-note").textContent = "Your answers are saved."; }
 }
 /* opens the person's dashboard, their goal questions, or the waiting page */
 async function fkEnter(next){
@@ -89,7 +89,7 @@ let _fkStateT = null;
 /* the page after signing: what happens next, and their plan to keep */
 function fkSent(b, r, own){
   const d = FkForm.fromRow(r), st = (k, t, s, c) => `<li class="${c}"><i>${FkForm.ico(k, 20)}</i><div><b>${t}</b><small>${s}</small></div></li>`;
-  b.querySelector("main").innerHTML = `<div class="sent"><h1>Sent.</h1><ol>${st("check", "Your promise", "Signed", "dn")}${st("eye", "A coach reads it", FK.waitlist ? "We'll email you their answer" : `We'll email you before ${fkStart()}`, "now")}${st("flag", `The ${fkMonth()} Flock starts`, fkStart(), "")}</ol><div class="keep"><button type="button" id="sk-c">${FkForm.ico("copy", 22)}<span>Copy my plan</span></button><button type="button" id="sk-p">${FkForm.ico("pic", 22)}<span>Save picture</span></button></div><button type="button" class="ch1" id="sk-e">Change my answers</button></div>`;
+  b.querySelector("main").innerHTML = `<div class="sent"><h1>Sent.</h1><ol>${st("check", "Your form", `Signed and sent.${r.payment_status === "paid" ? " Paid." : r.payment_status === "free" ? ` ${fkMonth()} is free for you.` : ""}`, "dn")}${r.reading_at ? st("eye", "A coach is reading it", "Your goal and your plan", "dn") + st("reply", "Our answer", "By email, as soon as they finish", "now") : st("eye", "Waiting for a coach to read it", "This changes when they open it", "now") + st("reply", "Our answer", FK.waitlist ? "By email" : `By email, before ${fkStart()}`, "")}${st("flag", `The ${fkMonth()} Flock starts`, fkStart(), "")}</ol><div class="keep"><button type="button" id="sk-c">${FkForm.ico("copy", 22)}<span>Copy my plan</span></button><button type="button" id="sk-p">${FkForm.ico("pic", 22)}<span>Save picture</span></button></div><button type="button" class="ch1" id="sk-e">Change my answers</button>${window.fkPhone && fkPhone.need() ? `<button type="button" class="phn" id="sk-i"><img src="/flockr.svg" alt="" width="40" height="40"><span><b>Put Flockr on your phone</b>So you don't miss our answer</span></button>` : ""}</div>`; el("sk-i")?.addEventListener("click", () => openInstall());
   if(own.length) b.querySelector("footer")?.classList.add("mini");
   el("sk-e").onclick = () => FkForm.start(r);
   el("sk-c").onclick = async e => { const t = FkForm.planText(d), n = e.currentTarget.querySelector("span"); let ok = true; try{ await navigator.clipboard.writeText(t); }catch(x){ const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select(); try{ ok = document.execCommand("copy"); }catch(y){ ok = false; } a.remove(); } n.textContent = ok ? "Copied" : "Couldn't copy"; setTimeout(() => n.textContent = "Copy my plan", 2200); };
@@ -112,7 +112,7 @@ async function fkState(r){
   b.innerHTML = `${fkHead}<main><svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${FkForm.art(V.art, r.review === "next" ? FK.next_on : null)}</svg><h1>${h(V.h)}</h1><p class="hint">${h(V.p)}</p>${V.note && r.review_note ? `<div class="echo">${h(r.review_note)}</div>` : ""}${V.card ? FkForm.goalCard(FkForm.fromRow(r)) : ""}</main>${all.length ? `<footer class="col">${V.steps && own.length ? `<small>${r.tester ? "Demo account only" : "Only you see these"}</small>` : ""}${all.map((x, i) => `<button type="button" class="${i || !V.b.length ? "bk" : "nx"}">${h(x[0])}</button>`).join("")}</footer>` : ""}`;
   if(V.steps) fkSent(b, r, own);
   b.querySelectorAll("footer button").forEach((x, i) => x.onclick = all[i][1]);
-  clearInterval(_fkStateT); if(r.review === "waiting") _fkStateT = setInterval(async () => { if(document.hidden) return; if(!b.classList.contains("active") || !b.dataset.open){ clearInterval(_fkStateT); return; } try{ const x = await fkRpc("fk_open", { p_token:FK_TOKEN }); if(x.ok && x.row && x.row.review !== "waiting"){ clearInterval(_fkStateT); fkEnter(); } }catch(e){} }, 40000);
+  clearInterval(_fkStateT); if(r.review === "waiting") _fkStateT = setInterval(async () => { if(document.hidden) return; if(!b.classList.contains("active") || !b.dataset.open){ clearInterval(_fkStateT); return; } try{ const x = await fkRpc("fk_open", { p_token:FK_TOKEN }); if(x.ok && x.row && (x.row.review !== "waiting" || !!x.row.reading_at !== !!r.reading_at)){ clearInterval(_fkStateT); fkEnter(); } }catch(e){} }, 40000);
 }
 /* Genie only: empties his own form so he can walk through it again */
 async function fkRestart(){
@@ -162,19 +162,16 @@ window.clearState = function(){ fkSetToken(""); _fkClear(); };
 /* ── joining ── */
 window.startOB = function(){ if(FK._mine){ try{ sessionStorage.setItem("flk_go", "1"); }catch(e){} return FkForm.start(FK._mine); } if(FK.waitlist) return fkWaitlist(); if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
 function initPayment(){
-  el("pay-tier-name").textContent = "Flockr"; el("pay-tier-desc").textContent = "28 days · 1 goal"; el("pay-price").textContent = fkNaira(FK.price);
-  el("pay-btn").disabled = false; el("pay-btn").textContent = `Pay ${fkNaira(FK.price)} and join`; el("pay-status").textContent = ""; el("access-code-msg").style.display = "none";
+  el("pay-tier-name").textContent = `Join the ${fkMonth()} Flock`; el("pay-tier-desc").textContent = `28 days, starting ${fkStart()}.`; el("pay-price").textContent = fkNaira(FK.price);
+  el("pay-btn").disabled = false; el("pay-call-info").textContent = `We email you before ${fkStart()}`;
+  document.querySelectorAll(".ptabs button").forEach(b => b.onclick = () => payMode(b.dataset.m)); payMode(S._code ? "code" : "pay");
 }
-function applyAccessCode(){
-  const c = el("access-code-input").value.trim(), m = el("access-code-msg"); m.style.display = "block";
-  if(!c){ m.style.color = "#E0A030"; m.textContent = "Type your code first"; el("pay-btn").textContent = `Pay ${fkNaira(FK.price)} and join`; return; }
-  m.style.color = "#4dc98a"; m.textContent = "Now add your email and phone, then tap Join with my code."; el("pay-btn").textContent = "Join with my code";
-}
-const FK_ERR = { name:"Go back and type your name.", email:"Check your email address.", phone:"Enter your phone number.", code:"That code isn't right. Check it with whoever gave it to you.", code_used:"That code has already been used.", have:"You already have a place on Flockr. Sign in with your email and phone number.", closed:"Joining is closed right now.", unpaid:"We haven't seen your payment yet. If you paid, wait a minute and tap again." };
+function payMode(m){ const c = m === "code"; document.querySelectorAll(".ptabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m)); el("code-wrap").hidden = !c; el("pay-ways").hidden = c; if(!c) el("access-code-input").value = ""; el("pay-btn").textContent = c ? "Join with my code" : `Pay ${fkNaira(FK.price)} and join`; el("pay-status").textContent = ""; }
+const FK_ERR = { too_many:"Too many tries. Wait an hour and try again.", name:"Go back and type your name.", email:"Check your email address.", phone:"Enter your phone number.", code:"That code isn't right. Check it with whoever gave it to you.", code_used:"That code has already been used.", ticket_email:"Use the same email you bought your ticket with.", have:"You already have a place on Flockr, so don't pay again. If you came to Forward, tap I have a code. Or go back to the front page and sign in.", closed:"Joining is closed right now.", unpaid:"We haven't seen your payment yet. If you paid, wait a minute and tap again." };
 async function initiatePayment(){
-  const stop = m => { payStop(m); el("pay-btn").textContent = el("access-code-input").value.trim() ? "Join with my code" : `Pay ${fkNaira(FK.price)} and join`; };
+  const stop = m => { payStop(m); el("pay-btn").textContent = !el("code-wrap").hidden ? "Join with my code" : `Pay ${fkNaira(FK.price)} and join`; };
   const email = el("pay-email").value.trim().toLowerCase(), phone = el("pay-phone").value.trim(), code = el("access-code-input").value.trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return stop(FK_ERR.email);
+  if(!el("code-wrap").hidden && !code) return stop("Type your code first."); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return stop(FK_ERR.email);
   if(phone.replace(/\D/g, "").length < 9) return stop(FK_ERR.phone);
   const post = b => fetch(FK_JOIN, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(b) }).then(r => r.json()).catch(() => ({ ok:false, error:"network" }));
   const why = e => FK_ERR[e] || (window.gateMessage && gateMessage(e)) || "Something went wrong. Try again in a moment.";
