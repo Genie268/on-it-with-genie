@@ -160,7 +160,7 @@ async function review(p: P) {
   const m = ({
     approved: [`${n}, you're in`, `${esc(n)}, you're in.`, `We read your form, and we're happy to have you.<br><br><span style="color:#8a8a8a">Your goal</span><br><b style="color:#ebebeb;font-size:18px">${esc(c.goal_raw)}</b><br><br>${begun ? "We've already started, so open Flockr and begin today." : `We all start on 1 ${monthOf(on)}. Before then, open Flockr and add your photo.`}<br><br>Genie`, "Open my Flockr"],
     changes: [`${n}, one thing to fix`, "Your coach read your form.", `${note}<br><br>Change it and send it again.`, "Open my form"],
-    next: [`${n}, see you in ${next}`, `You're on the list for the ${next} Flock.`, `${note ? note + "<br><br>" : ""}We'll write to you before it starts.`, "Open Flockr"],
+    next: [`${n}, see you in ${next}`, `You're on the list for the ${next} community.`, `${note ? note + "<br><br>" : ""}We'll write to you before it starts.`, "Open Flockr"],
     declined: ["About your Flockr form", "Not this time.", note || "Thank you for taking the time to fill it. We can't take you this time.", "Open Flockr"],
   } as Record<string, string[]>)[c.review];
   const mailed = await email(c.email, m[0], m[1], m[2], m[3], `${LINK}?me=${c.token}`);

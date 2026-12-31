@@ -37,8 +37,8 @@ function fkPaint(){
   const c = document.getElementById("fk-cta"), n = document.getElementById("fk-note"), p = document.getElementById("fk-price"), t = document.getElementById("fk-tiles");
   if(p) p.textContent = fkNaira(FK.price);
   TIERS[28].price = fkNaira(FK.price); PRICES[28] = FK.price * 100;
-  if(c){ c.disabled = !FK.signups && !FK.waitlist; c.textContent = FK.waitlist ? `Join the ${fkMonth(FK.next_on)} waitlist` : FK.signups ? "Join Flockr →" : "Begins " + fkStart(); }
-  if(n) n.textContent = FK.waitlist ? `The ${fkMonth(FK.starts_on)} Flock has started.` : FK.signups ? `28 days, ${fkNaira(FK.price)}` : "Joining isn't open yet.";
+  if(c){ c.disabled = !FK.signups && !FK.waitlist; c.textContent = FK.waitlist ? `Join the ${fkMonth(FK.next_on)} waitlist` : FK.signups ? "Join the community →" : "Begins " + fkStart(); }
+  if(n) n.textContent = FK.waitlist ? `The ${fkMonth(FK.starts_on)} community has started.` : FK.signups ? `28 days, ${fkNaira(FK.price)}` : "Joining isn't open yet.";
   if(t && !t.children.length) t.innerHTML = Array.from({ length:28 }, (_, i) => { const d = i + 1; return `<div class="oi-t ${d < 8 ? "done" : d === 8 ? "up" : d === 9 ? "today" : ""}" style="--i:${d}"><small>${d}</small><b>${d < 8 ? "✓✓" : d === 8 ? "✓" : d === 9 ? "+" : ""}</b></div>`; }).join("");
 }
 async function fkBoot(){
@@ -77,7 +77,7 @@ const fkGone = () => { try{ return sessionStorage.getItem("flk_go") === "1"; }ca
 function fkWelcome(row){
   FK._mine = row; const n = (row.name || "").split(" ")[0], c = el("fk-cta"), s = document.querySelector("#s-land .kl-signin");
   document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null); el("s-land").classList.add("active"); el("s-land").scrollTop = 0; scrollTo(0, 0);
-  c.disabled = false; const b = FkForm.begun(); c.textContent = b ? "Continue my form" : "Fill my form"; el("fk-note").textContent = `${n ? n + ", your" : "Your"} ${b ? "answers are saved" : "form is ready"}.`;
+  c.disabled = false; const b = FkForm.begun(); c.textContent = b ? "Continue" : "Join the community"; el("fk-note").textContent = b ? `${n ? n + ", your" : "Your"} answers are saved.` : `${n ? n + ", it" : "It"} starts with your goal. It takes a few minutes.`;
   document.querySelectorAll(".fk-buy").forEach(x => x.hidden = true); el("fk-cl").textContent = "Good to know"; if(s) s.style.display = "none"; el("signin-mod").classList.remove("show");
 }
 /* the server lets nobody but Genie past until a coach has accepted their form */
@@ -89,7 +89,7 @@ let _fkStateT = null;
 /* the page after signing: what happens next, and their plan to keep */
 function fkSent(b, r, own){
   const d = FkForm.fromRow(r), st = (k, t, s, c) => `<li class="${c}"><i>${FkForm.ico(k, 20)}</i><div><b>${t}</b><small>${s}</small></div></li>`;
-  b.querySelector("main").innerHTML = `<div class="sent"><h1>Sent.</h1><ol>${st("check", "Your form", `Signed and sent.${r.payment_status === "paid" ? " Paid." : r.payment_status === "free" ? ` ${fkMonth()} is free for you.` : ""}`, "dn")}${r.reading_at ? st("eye", "A coach is reading it", "Your goal and your plan", "dn") + st("reply", "Our answer", "By email, as soon as they finish", "now") : st("eye", "Waiting for a coach to read it", "This changes when they open it", "now") + st("reply", "Our answer", FK.waitlist ? "By email" : `By email, before ${fkStart()}`, "")}${st("flag", `The ${fkMonth()} Flock starts`, fkStart(), "")}</ol><div class="keep"><button type="button" id="sk-c">${FkForm.ico("copy", 22)}<span>Copy my plan</span></button><button type="button" id="sk-p">${FkForm.ico("pic", 22)}<span>Save picture</span></button></div><button type="button" class="ch1" id="sk-e">Change my answers</button>${window.fkPhone && fkPhone.need() ? `<button type="button" class="phn" id="sk-i"><img src="/flockr.svg" alt="" width="40" height="40"><span><b>Put Flockr on your phone</b>So you don't miss our answer</span></button>` : ""}</div>`; el("sk-i")?.addEventListener("click", () => openInstall());
+  b.querySelector("main").innerHTML = `<div class="sent"><h1>Sent.</h1><ol>${st("check", "Your form", `Signed and sent.${r.payment_status === "paid" ? " Paid." : r.payment_status === "free" ? ` ${fkMonth()} is free for you.` : ""}`, "dn")}${r.reading_at ? st("eye", "A coach is reading it", "Your goal and your plan", "dn") + st("reply", "Our answer", "By email, as soon as they finish", "now") : st("eye", "Waiting for a coach to read it", "This changes when they open it", "now") + st("reply", "Our answer", FK.waitlist ? "By email" : `By email, before ${fkStart()}`, "")}${st("flag", `We all start`, fkStart(), "")}</ol><div class="keep"><button type="button" id="sk-c">${FkForm.ico("copy", 22)}<span>Copy my plan</span></button><button type="button" id="sk-p">${FkForm.ico("pic", 22)}<span>Save picture</span></button></div><button type="button" class="ch1" id="sk-e">Change my answers</button>${window.fkPhone && fkPhone.need() ? `<button type="button" class="phn" id="sk-i"><img src="/flockr.svg" alt="" width="40" height="40"><span><b>Put Flockr on your phone</b>So you don't miss our answer</span></button>` : ""}</div>`; el("sk-i")?.addEventListener("click", () => openInstall());
   if(own.length) b.querySelector("footer")?.classList.add("mini");
   el("sk-e").onclick = () => FkForm.start(r);
   el("sk-c").onclick = async e => { const t = FkForm.planText(d), n = e.currentTarget.querySelector("span"); let ok = true; try{ await navigator.clipboard.writeText(t); }catch(x){ const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select(); try{ ok = document.execCommand("copy"); }catch(y){ ok = false; } a.remove(); } n.textContent = ok ? "Copied" : "Couldn't copy"; setTimeout(() => n.textContent = "Copy my plan", 2200); };
@@ -102,9 +102,9 @@ async function fkState(r){
   const V = {
     waiting:{ part:3, art:"o1", h:"Sent.", p:"", steps:1, b:[] },
     changes:{ part:3, art:"o3", h:"One thing to fix.", p:"Your coach read your form and wrote this:", note:1, b:[["Open my form", () => FkForm.start(r)]] },
-    next:{ part:2, art:"o2", h:`See you in ${fkMonth(FK.next_on)}.`, p:`You're on the list for the ${fkMonth(FK.next_on)} Flock. We'll write to you before it starts.`, note:1, b:[] },
+    next:{ part:2, art:"o2", h:`See you in ${fkMonth(FK.next_on)}.`, p:`You're on the list for the ${fkMonth(FK.next_on)} community. We'll write to you before it starts.`, note:1, b:[] },
     declined:{ part:3, art:"o3", h:"Not this time.", p:"Thank you for taking the time to fill it.", note:1, b:[] },
-    approved:{ part:1, art:"o1", h:`You're in, ${n}.`, p:`Welcome to the ${fkMonth()} Flock. ${FK.waitlist ? "It has already started, so begin today." : `We start on ${fkStart()}.`}`, b:[...(w ? [[`Tell ${who} on WhatsApp`, () => { window.open(`https://wa.me/${String(w.witness_phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(_witnessShareText(w.invite_token))}`, "_blank"); }]] : []), ["Go to my dashboard", () => { fkOnce("flk_in_" + r.id); fkEnter(); }]] } }[r.review];
+    approved:{ part:1, art:"o1", h:`You're in, ${n}.`, p:`Welcome to the community. ${FK.waitlist ? "It has already started, so begin today." : `We start on ${fkStart()}.`}`, b:[...(w ? [[`Tell ${who} on WhatsApp`, () => { window.open(`https://wa.me/${String(w.witness_phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(_witnessShareText(w.invite_token))}`, "_blank"); }]] : []), ["Go to my dashboard", () => { fkOnce("flk_in_" + r.id); fkEnter(); }]] } }[r.review];
   const own = r.owner || r.tester ? [...(r.review === "approved" ? [] : [["Skip to dashboard", () => { try{ localStorage.setItem("flk_skip", "1"); }catch(e){} fkEnter(); }]]), ["Restart form", fkRestart]] : [];
   try{ localStorage.removeItem("flk_state"); }catch(e){}
   document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null); el("signin-mod").classList.remove("show");
@@ -122,7 +122,7 @@ async function fkRestart(){
 /* once a month has begun, new people wait for the next one */
 function fkWaitlist(){
   const b = el("s-form"), m = fkMonth(FK.next_on); document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); b.dataset.part = 2; delete b.dataset.open; b.classList.add("active");
-  b.innerHTML = `${fkHead}<main><h1>Join the ${m} waitlist.</h1><p class="hint">Everybody in Flockr starts together. The ${fkMonth()} Flock is already moving, so you'd start with us in ${m}.</p><label class="fl">Your name<input id="wn" autocomplete="name" maxlength="80" placeholder="First and last name"></label><label class="fl">WhatsApp number<input id="wp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0801 234 5678"></label><label class="fl">Email<input id="we" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com"></label><p class="nudge" id="fn" role="status"></p></main><footer><button class="bk" type="button">Back</button><button class="nx" type="button">Save my place</button></footer>`;
+  b.innerHTML = `${fkHead}<main><h1>Join the ${m} waitlist.</h1><p class="hint">Everybody in the community starts together. ${fkMonth()} is already moving, so you'd start with us in ${m}.</p><label class="fl">Your name<input id="wn" autocomplete="name" maxlength="80" placeholder="First and last name"></label><label class="fl">WhatsApp number<input id="wp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0801 234 5678"></label><label class="fl">Email<input id="we" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com"></label><p class="nudge" id="fn" role="status"></p></main><footer><button class="bk" type="button">Back</button><button class="nx" type="button">Save my place</button></footer>`;
   b.querySelector(".bk").onclick = () => { b.classList.remove("active"); el("s-land").classList.add("active"); };
   b.querySelector(".nx").onclick = async e => { const t = e.target; t.disabled = true; let r; try{ r = await fkRpc("fk_wait", { p_name:el("wn").value, p_email:el("we").value, p_phone:el("wp").value }); }catch(x){}
     if(!r || !r.ok){ t.disabled = false; return FkForm.say({ name:"Write your name.", email:"Check your email address.", phone:"Check your number." }[r?.error] || "That didn't save. Try again in a minute."); }
@@ -162,7 +162,7 @@ window.clearState = function(){ fkSetToken(""); _fkClear(); };
 /* ── joining ── */
 window.startOB = function(){ if(FK._mine){ try{ sessionStorage.setItem("flk_go", "1"); }catch(e){} return FkForm.start(FK._mine); } if(FK.waitlist) return fkWaitlist(); if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
 function initPayment(){
-  el("pay-tier-name").textContent = `Join Flockr for ${fkMonth()}`; el("pay-tier-desc").textContent = `28 days, starting ${fkStart()}.`; el("pay-price").textContent = fkNaira(FK.price);
+  el("pay-tier-name").textContent = `Join the ${fkMonth()} community`; el("pay-tier-desc").textContent = `28 days, starting ${fkStart()}.`; el("pay-price").textContent = fkNaira(FK.price);
   el("pay-btn").disabled = false; el("pay-call-info").textContent = `We email you before ${fkStart()}`;
   document.querySelectorAll(".ptabs button").forEach(b => b.onclick = () => payMode(b.dataset.m)); payMode(S._code ? "code" : "pay");
 }
