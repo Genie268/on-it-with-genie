@@ -112,3 +112,6 @@ body.light{--page-bg:#f4f2ee}body.light .cmp textarea{background:none;border:0}.
 #menu-new-dot{display:none!important}#dash-user-name{font-size:15px!important}
 #profile-area .circles-wrap{width:40px!important;min-width:0!important}
 #s-form header.hdw{gap:12px}#s-form header.hdw b{font-size:19px;color:var(--tx)}#s-form:has(.sent) header.hdw{max-width:460px}
+/* photos: whole picture, never cropped, never taller than about a third of the screen */
+.fkp .po .im,#fk-sheet .po .im{width:fit-content!important;max-width:100%;display:block;margin-top:10px;border-radius:16px;overflow:hidden}.po .im img{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:min(38vh,340px)!important;object-fit:contain!important;border-radius:16px}.hb{font-size:64px}
+.up .ui{width:auto!important;height:auto!important;max-width:100%;max-height:min(44vh,400px)!important;object-fit:contain!important}
