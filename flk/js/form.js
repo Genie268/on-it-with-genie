@@ -136,7 +136,8 @@ const FkForm = (function(){
     if(k === "year"){ frame(`<h1>What do you want by December ${year()}?</h1><p class="hint">The big one.</p>${box(A.year, "Write it the way you see it")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Write the big one, even if it scares you."); A.year = v; if(CARE.test(v)) return care("year"); done(); } }); return; }
     if(k === "avoiding"){
       const h = await soon("avoid"); if(me !== run) return; if(h.care) return care("year");
-      frame(`<h1>${esc(h.ask)}</h1><p class="hint">The thing you keep moving to next week. Only your coach reads this.</p>${echo(h.echo)}${box(A.avoiding, "Be honest with yourself here")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Take your time. A few honest words is enough."); A.avoiding = v; if(CARE.test(v)) return care(); done(); } }); return; }
+      const jan = h.ask.replace(/putting off\s*\?\s*$/i, `putting off, that you want to face in ${month()}?`);
+      frame(`<h1>${esc(jan)}</h1><p class="hint">The thing you keep moving to next week. Only your coach reads this.</p>${echo(h.echo)}${box(A.avoiding, "Be honest with yourself here")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Take your time. A few honest words is enough."); A.avoiding = v; if(CARE.test(v)) return care(); done(); } }); return; }
     if(k === "when") return taps(frame(`<h1>When in the day will you do it?</h1>${echo(A.daily)}${tiles(WHEN, A.when)}`), "when");
     if(k === "sure"){
       const word = v => v < 4 ? "Not sure at all" : v < 6 ? "Maybe" : v < 8 ? "I think so" : v < 10 ? "Very sure" : "Nothing will stop me", v = A.sure || 5;
