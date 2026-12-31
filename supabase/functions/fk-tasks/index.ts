@@ -159,7 +159,7 @@ async function review(p: P) {
   const n = first(c.name), on = String(s!.value.starts_on), next = monthOf(String(nx)), note = esc(c.review_note ?? ""), begun = Date.now() >= Date.parse(on + "T00:00:00+01:00");
   const m = ({
     approved: [`${n}, you're in`, `${esc(n)}, you're in.`, `We read your form, and we're happy to have you.<br><br><span style="color:#8a8a8a">Your goal</span><br><b style="color:#ebebeb;font-size:18px">${esc(c.goal_raw)}</b><br><br>${begun ? "We've already started, so open Flockr and begin today." : `We all start on 1 ${monthOf(on)}. Before then, open Flockr and add your photo.`}<br><br>Genie`, "Open my Flockr"],
-    changes: [`${n}, one thing to fix`, "Your coach read your form.", `${note}<br><br>Change it and send it again.`, "Open my form"],
+    changes: [`${n}, one thing to fix`, "We read your form.", `${note}<br><br>Change it and send it again.`, "Open my form"],
     next: [`${n}, see you in ${next}`, `You're on the list for the ${next} community.`, `${note ? note + "<br><br>" : ""}We'll write to you before it starts.`, "Open Flockr"],
     declined: ["About your Flockr form", "Not this time.", note || "Thank you for taking the time to fill it. We can't take you this time.", "Open Flockr"],
   } as Record<string, string[]>)[c.review];
