@@ -592,12 +592,12 @@ async function renderAdminSettings(c){
 
     <div class="admin-section">
       <div class="admin-section-hd" onclick="toggleAdminSection('set-codes')">
-        <span style="font-size:10px;font-weight:700;letter-spacing:.1em;color:#5a5a5a">ACCESS CODES${codes.length?` · ${codes.length}`:""}</span>
+        <span style="font-size:10px;font-weight:700;letter-spacing:.1em;color:#5a5a5a">DISCOUNT CODES${codes.length?` · ${codes.length}`:""}</span>
         <span id="set-codes-chev" style="font-size:14px;color:#5a5a5a;transition:transform .2s">›</span>
       </div>
       <div id="set-codes" style="display:none" class="admin-section-bd">
-        <p style="font-size:12px;color:#888;margin-bottom:10px">One code lets one person in free. Give it to them, they type it on the sign-up page.</p>
-        <button class="bs" style="padding:8px 16px;font-size:12px;margin-bottom:12px" onclick="createAccessCode()">+ Create Code</button>
+        <p style="font-size:12px;color:#888;margin-bottom:10px">100 lets them in free. Anything lower takes that much off the price. They type the code on the payment page.</p>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:10px;font-size:12px;color:#aaa"><label>Code<input id="nc-code" maxlength="40" autocapitalize="characters" autocomplete="off" placeholder="ADA50" style="margin-top:4px;font-size:16px;text-transform:uppercase"></label><label>% off<input id="nc-pct" type="number" inputmode="numeric" min="1" max="100" value="100" style="margin-top:4px;font-size:16px"></label><label>People<input id="nc-uses" type="number" inputmode="numeric" min="1" max="1000" value="1" style="margin-top:4px;font-size:16px"></label></div><button class="bs" style="padding:11px 18px;font-size:14px;margin-bottom:14px" onclick="createAccessCode()">Create code</button>
         ${codes.length===0?`<p class="muted" style="font-size:12px">No access codes yet.</p>`:`
         <div style="display:flex;flex-direction:column;gap:6px">
           ${codes.map(cd=>{

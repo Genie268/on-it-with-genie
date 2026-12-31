@@ -1,0 +1,3 @@
+-- Flockr discount codes: applied live on 31 Dec 2026 as flockr_discount_codes and flockr_codes_admin.
+-- flockr_codes: percent, max_uses, uses, active. flockr_joins.code, flockr_members.join_code.
+-- fk_code_use / fk_code_back (server only), fk_codes_list / fk_code_make / fk_code_set (admin session only).

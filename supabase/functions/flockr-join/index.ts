@@ -1,7 +1,8 @@
 /**
  * flockr-join: sign up for Flockr.
  * POST { action:"join", name, email, phone, code? }
- *   code valid  -> profile made now, January free -> { ok, url }
+ *   100% code   -> profile made now, free -> { ok, url }
+ *   other code  -> without cf_token: { ok:false, error:"discount", percent, amount }. With it: a payment at the lower price
  *   code is a Forward 07 ticket code and the email matches the ticket -> opens that person's free place
  *   code used by this same email -> { ok, url } (opens their profile)
  *   no code     -> bot check (cf_token) and limits, then { ok, pay:{ reference, amount_kobo, email } } (FLK_ reference, pending row)
@@ -66,6 +67,8 @@ Deno.serve(async (req) => {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: "email" });
       if (!phone || phone.replace(/\D/g, "").length < 7) return json({ ok: false, error: "phone" });
       const g = await group(); if (!g) return json({ ok: false, error: "closed" });
+      const isMember = async () => !!(await sb.from("flockr_members").select("id").eq("group_id", g.id).ilike("email", email).is("left_at", null).limit(1)).data?.length;
+      let amount = await price(), used: string | null = null;
       if (code) {
         // codes are short, so guessing is limited: only wrong tries are counted
         const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown", since = new Date(Date.now() - 60 * 60_000).toISOString();
@@ -81,22 +84,33 @@ Deno.serve(async (req) => {
           if (String(t.email ?? "").trim().toLowerCase() !== email) return wrong("ticket_email");
           return json({ ok: true, url: url((await member(g.id, name, email, phone)).token) });
         }
-        if (c.used_by) {
+        if (c.max_uses === 1 && c.used_by) {
           const { data: m } = await sb.from("flockr_members").select("email,token").eq("id", c.used_by).maybeSingle();
           if (m && m.email.toLowerCase() === email) return json({ ok: true, url: url(m.token) });
           return json({ ok: false, error: "code_used" });
         }
-        const m = await member(c.group_id, name, email, phone);
-        const { data: took } = await sb.from("flockr_codes").update({ used_by: m.id, used_at: new Date().toISOString() }).eq("code", code).is("used_by", null).select("code");
-        if (!took?.length) return json({ ok: false, error: "code_used" });
-        return json({ ok: true, url: url(m.token) });
+        if (!c.active) return wrong("code");
+        if (c.uses >= c.max_uses) return json({ ok: false, error: "code_used" });
+        const { data: app } = await sb.rpc("fk_app");
+        if (!app?.signups) return json({ ok: false, error: "closed" });
+        // a code never opens a place somebody already has: that would let anyone in with just their email
+        if (await isMember()) return json({ ok: false, error: "have" });
+        if (c.percent >= 100) {
+          const { data: took } = await sb.rpc("fk_code_use", { p_code: code, p_member: null });
+          if (!took) return json({ ok: false, error: "code_used" });
+          const { data: m, error } = await sb.from("flockr_members").insert({ group_id: c.group_id, name, email, phone, join_code: code }).select("id,token").single();
+          if (error || !m) { await sb.rpc("fk_code_back", { p_code: code }); throw error; }
+          await sb.from("flockr_codes").update({ used_by: m.id, used_at: new Date().toISOString() }).eq("code", code).is("used_by", null);
+          return json({ ok: true, url: url(m.token) });
+        }
+        amount = Math.max(100, Math.round(amount * (100 - c.percent) / 100)); used = code;
+        if (!p.cf_token) return json({ ok: false, error: "discount", percent: c.percent, amount });
       }
-      const { data: had } = await sb.from("flockr_members").select("id").eq("group_id", g.id).ilike("email", email).is("left_at", null).maybeSingle();
-      if (had) return json({ ok: false, error: "have" });
+      if (await isMember()) return json({ ok: false, error: "have" });
       const no = await gate(req, email, p.cf_token);
       if (no) return json({ ok: false, error: no }, no === "too_many" ? 429 : 403);
-      const amount = await price(), reference = `FLK_${Date.now().toString(36)}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
-      await sb.from("flockr_joins").insert({ ref: reference, group_id: g.id, name, email, phone, amount });
+      const reference = `FLK_${Date.now().toString(36)}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+      await sb.from("flockr_joins").insert({ ref: reference, group_id: g.id, name, email, phone, amount, code: used });
       return json({ ok: true, pay: { reference, amount_kobo: amount * 100, email } });
     }
     if (p.action === "confirm") {
@@ -109,7 +123,9 @@ Deno.serve(async (req) => {
       const v = await r.json().catch(() => ({}));
       if (!v?.status || v?.data?.status !== "success" || Number(v.data.amount) < j.amount * 100) return json({ ok: false, error: "unpaid" });
       const m = await member(j.group_id, j.name, j.email, j.phone);
-      await sb.from("flockr_joins").update({ member_id: m.id, paid_at: new Date().toISOString() }).eq("ref", reference);
+      // the page and Paystack both call this, so only the first one counts the code
+      const { data: first } = await sb.from("flockr_joins").update({ member_id: m.id, paid_at: new Date().toISOString() }).eq("ref", reference).is("paid_at", null).select("ref");
+      if (first?.length && j.code) { await sb.rpc("fk_code_use", { p_code: j.code, p_member: m.id }); await sb.from("flockr_members").update({ join_code: j.code }).eq("id", m.id); }
       return json({ ok: true, url: url(m.token) });
     }
     return json({ ok: false, error: "action" }, 400);

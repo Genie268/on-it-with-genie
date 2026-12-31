@@ -35,7 +35,9 @@ for f in JS:
         s=sub(s,'["overview","bookings","messages"','["overview","messages"')
         s=re.sub(r'\n\s*<button onclick="deleteAllFreeAccounts\(\)".*?</button>','',s,flags=re.S)
         s=sub(s,"c.innerHTML=`\n    <div class=\"admin-section\">\n      <div class=\"admin-section-hd\" onclick=\"toggleAdminSection('set-contact')\">","c.innerHTML=fkAccessCard()+`\n    <div class=\"admin-section\">\n      <div class=\"admin-section-hd\" onclick=\"toggleAdminSection('set-contact')\">")
-        s=s.replace("Manage discount and free-access codes for challengers.","One code lets one person in free. Give it to them, they type it on the sign-up page.")
+        s=s.replace("Manage discount and free-access codes for challengers.","100 lets them in free. Anything lower takes that much off the price. They type the code on the payment page.")
+        s=sub(s,'<button class="bs" style="padding:8px 16px;font-size:12px;margin-bottom:12px" onclick="createAccessCode()">+ Create Code</button>','<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:10px;font-size:12px;color:#aaa"><label>Code<input id="nc-code" maxlength="40" autocapitalize="characters" autocomplete="off" placeholder="ADA50" style="margin-top:4px;font-size:16px;text-transform:uppercase"></label><label>% off<input id="nc-pct" type="number" inputmode="numeric" min="1" max="100" value="100" style="margin-top:4px;font-size:16px"></label><label>People<input id="nc-uses" type="number" inputmode="numeric" min="1" max="1000" value="1" style="margin-top:4px;font-size:16px"></label></div><button class="bs" style="padding:11px 18px;font-size:14px;margin-bottom:14px" onclick="createAccessCode()">Create code</button>')
+        s=s.replace("ACCESS CODES${codes","DISCOUNT CODES${codes")
         i=s.index("async function createAccessCode(){"); j=s.index("\n}\n",i)+3
         s=s[:i]+'''async function createAccessCode(){
   const code=prompt("Type the code (one person can use it, e.g. ADA28):"); if(!code||!code.trim()) return;
@@ -61,7 +63,7 @@ h=re.sub(r'<div class="lmk">G</div><span class="lmt">.*?</span></div>',LOGO+'<sp
 h=re.sub(r'<link rel="icon"[^>]*>','<link rel="icon" type="image/svg+xml" href="/flockr.svg">',h,count=1)
 h=sub(h,'href="/icon-192.png"','href="/flockr-touch.png"')
 h=sub(h,'<link rel="manifest" href="/manifest.json">','<link rel="manifest" id="fk-mani" href="/manifest-flockr.json">\n<meta name="description" content="Pick one goal, show proof every day for 28 days, and finish it with other people.">\n<meta property="og:title" content="Flockr"><meta property="og:description" content="One goal. 28 days. Everybody moving together."><meta property="og:image" content="https://www.eugeneobo.com/flockr-512.png">\n<meta name="referrer" content="same-origin">')
-h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=42"><link rel="stylesheet" href="/flk/flockr.css?v=42"',h)
+h=re.sub(r'href="css/styles\.css[^"]*"','href="/flk/styles.css?v=43"><link rel="stylesheet" href="/flk/flockr.css?v=43"',h)
 h=h.replace("/^\\/admin\\/?$/","/^\\/flockr\\/admin\\/?$/").replace("/^\\/witness\\/","/^\\/flockr\\/witness\\/")
 # photo step: only the member's own picture
 h=sub(h,"So Genie knows who he's working with. This shows on your dashboard and helps the challenge feel personal.","So everybody in Flockr knows who you are.")
@@ -103,8 +105,8 @@ i=h.index("<!-- WITNESS VIEW");
 h=h[:i]+open("tools/flockr-wait.html").read()+"\n"+h[i:]
 # scripts
 h=re.sub(r'<script src="js/(intake|flockr-admin|bookings-admin)\.js[^>]*></script>\n','',h)
-h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=42"></script>',h)
-h=sub(h,'<script src="/flk/js/ui.js?v=42"></script>','<script src="/flk/js/ui.js?v=42"></script>\n<script src="/flk/js/flockr.js?v=42"></script>\n<script src="/flk/js/form.js?v=42"></script>\n<script src="/flk/js/community.js?v=42"></script>\n<script src="/flk/js/season.js?v=42"></script>\n<script src="/flk/js/community-admin.js?v=42"></script>\n<script src="/flk/js/approvals-admin.js?v=42"></script>')
+h=re.sub(r'<script src="js/([\w-]+)\.js[^"]*"></script>',r'<script src="/flk/js/\1.js?v=43"></script>',h)
+h=sub(h,'<script src="/flk/js/ui.js?v=43"></script>','<script src="/flk/js/ui.js?v=43"></script>\n<script src="/flk/js/flockr.js?v=43"></script>\n<script src="/flk/js/form.js?v=43"></script>\n<script src="/flk/js/community.js?v=43"></script>\n<script src="/flk/js/season.js?v=43"></script>\n<script src="/flk/js/community-admin.js?v=43"></script>\n<script src="/flk/js/approvals-admin.js?v=43"></script>')
 # Flockr has its own "put it on your phone" film instead of the home screen box
 i=h.index("<!-- Add-to-home-screen prompt"); h=h[:i]+'<script src="/flk/js/install.js?v=4"></script>\n</body>\n</html>\n'
 h=sub(h,"css2?family=DM+Serif+Display&","css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&")
