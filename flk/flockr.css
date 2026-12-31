@@ -170,3 +170,6 @@ body.fk-tabs #up-btn:disabled{background:#1d1d1d!important;color:#c9c9c9!importa
 #s-form .cdb{margin-top:20px}#s-form .cdb[hidden]{display:none}#s-form .cdb label{font-size:15px;font-weight:700}#s-form .cdb input{margin-top:7px;border-style:dashed;border-color:var(--rd);font-weight:800;letter-spacing:.06em}
 #fk-note s,.fk-buy s{opacity:.65;margin-right:4px}
 #s-form .bill .tot.ok,#s-form .bill .tot.ok span,#s-form .bill .tot.ok>b{color:#12703E!important}
+
+#s-form .tri.num{counter-reset:n;gap:14px;margin-top:20px}#s-form .tri.num li{counter-increment:n;display:flex;gap:13px;align-items:flex-start}#s-form .tri.num li::before{content:counter(n);flex:none;width:30px;height:30px;border-radius:50%;background:var(--rd);color:#121110;font-size:15px;font-weight:800;display:grid;place-items:center}#s-form .tri.num li span{padding-top:3px}#s-form .oart.o2{width:min(100%,280px);margin-bottom:22px}@media(max-height:680px){#s-form .oart.o2{width:200px;margin-bottom:14px}}
+#s-form .oart.o2{margin-left:-18px}@media(max-height:680px){#s-form .oart.o2{margin-left:-13px}}
