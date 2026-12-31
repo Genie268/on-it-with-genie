@@ -126,7 +126,7 @@ function fkWaitlist(){
   b.querySelector(".bk").onclick = () => { b.classList.remove("active"); el("s-land").classList.add("active"); };
   b.querySelector(".nx").onclick = async e => { const t = e.target; t.disabled = true; let r; try{ r = await fkRpc("fk_wait", { p_name:el("wn").value, p_email:el("we").value, p_phone:el("wp").value }); }catch(x){}
     if(!r || !r.ok){ t.disabled = false; return FkForm.say({ name:"Write your name.", email:"Check your email address.", phone:"Check your number." }[r?.error] || "That didn't save. Try again in a minute."); }
-    b.dataset.open = "1"; b.innerHTML = `${fkHead}<main><svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${FkForm.art("o5")}</svg><h1>Your place is saved.</h1><p class="hint">We'll write to you before the ${m} Flock starts.</p></main>`; };
+    b.dataset.open = "1"; b.innerHTML = `${fkHead}<main><svg class="oart" viewBox="0 0 320 220" aria-hidden="true">${FkForm.art("o5")}</svg><h1>Your place is saved.</h1><p class="hint">We'll write to you before ${m} starts.</p></main>`; };
 }
 /* the server decides every time; a saved copy on the phone can't get past the lock */
 async function verifyResumeAllowed(){
