@@ -243,10 +243,10 @@ async function person(id){
 let updSeg = null;
 async function updLoad(){
   if(!el("s-upd").children.length) el("s-upd").innerHTML = wait; let r; try{ r = await fkRpc("fk_updates"); }catch(e){} if(!r || !r.ok) return err("s-upd", updLoad); keep(r.posts);
-  let ng = r.posts.filter(x => x.at > r.seen).length, nm = r.mine.filter(x => x.at > r.nseen).length; updSeg = nm && !ng ? "mine" : ng && !nm ? "genie" : updSeg || (nm ? "mine" : "genie");
+  let ng = r.posts.filter(x => x.at > r.seen).length, nm = r.mine.filter(x => x.at > r.nseen).length; updSeg = nm && !ng ? "mine" : ng && !nm ? "genie" : updSeg || "mine";
   // cheers on the same post become one line: "Ada and 3 others cheered your post"
   const L = [], by = {}; r.mine.forEach(x => { const k = x.kind === "cheer" ? "c" + x.post : null; if(k && by[k]){ if(!by[k].all.includes(x.who.name)) by[k].all.push(x.who.name); return; } const y = { ...x, all:x.who ? [x.who.name] : [], nw:x.at > r.nseen }; if(k) by[k] = y; L.push(y); });
-  el("s-upd").innerHTML = `<div class="wrap pt"><h1 class="pg">Updates</h1><div class="seg"><button data-s="genie">From Genie<em hidden></em></button><button data-s="mine">For you<em hidden></em></button></div><div id="ub"></div></div>`;
+  el("s-upd").innerHTML = `<div class="wrap pt"><h1 class="pg">Updates</h1><div class="seg"><button data-s="mine">For you<em hidden></em></button><button data-s="genie">From Genie<em hidden></em></button></div><div id="ub"></div></div>`;
   const nums = () => [["genie", ng], ["mine", nm]].forEach(([k, n]) => { const e = el("s-upd").querySelector(`[data-s=${k}] em`); e.hidden = !n; e.textContent = n; });
   const read = async () => { const had = updSeg === "genie" ? ng : nm; if(updSeg === "genie") ng = 0; else nm = 0; nums(); setDot(ng + nm); if(!had) return; try{ setDot(await fkRpc("fk_seen", { p_tab:updSeg })); }catch(e){} if(updSeg === "mine"){ setTimeout(() => el("s-upd").querySelectorAll(".nt.nw").forEach(x => x.classList.add("rd")), 2500); L.forEach(x => x.old = true); } };
   const who = x => x.all.length > 1 ? `<b>${ce(x.all[0])}</b> and ${x.all.length === 2 ? `<b>${ce(x.all[1])}</b>` : x.all.length - 1 + " others"}` : `<b>${ce(x.who.name)}</b>`;
