@@ -85,6 +85,22 @@ const FkForm = (function(){
     el("s-form").classList.add("active"); draw();
   }
 
+  /* the same question in other words, for anyone who didn't get it the first time */
+  const ALT = {
+    year:() => ["If " + year() + " goes well, what will you have by the end of it?", "This time next year, what would make you proud?"],
+    avoiding:() => ["What do you know you should be doing, but keep leaving?", "Which part do you always find a reason not to do?"],
+    goal:() => [`If you could finish only one thing by ${lastDay()}, what would help you most?`, `On ${lastDay()}, what do you want to say you've done?`],
+    sharp:() => { const z = ((A.ai || {}).sharp || { r:{} }).r.size; return z === "easy" ? ["What would be big enough to need all 28 days?", "If you finished this one early, what would you still have left to do?"] : z === "big" ? [`Which part of it can you finish by ${lastDay()}?`, "What would you do first, before the rest?"] : ["What exactly will you finish, and how many?", "How would a friend be able to check that you did it?"]; },
+    daily:() => ["What can you do a little of, today, tomorrow and every day after?", "If you had only 20 minutes a day for this, what would you do with them?"],
+    smaller:() => ["On a day you're tired and busy, how much of it can you still do?", "What's the smallest bit that still counts?"],
+    reason:() => ["What will get better in your life if you finish this?", "What made you decide to finally do it?"],
+    stop:() => ["What usually gets in your way?", "When you stopped before, what was the reason?"],
+    person:() => ["Whose respect do you not want to lose?", "Who would you be shy to tell that you gave up?"] };
+  function another(b){
+    const h = b.querySelector("h1"); if(!h || !ALT[cur] || b.querySelector(".lis")) return; const all = [h.textContent, ...ALT[cur]()]; let n = 0;
+    h.insertAdjacentHTML("afterend", `<button type="button" class="alt5">${svg(I.loop, 17)}Ask me another way</button>`); h.setAttribute("aria-live", "polite");
+    b.querySelector(".alt5").onclick = () => { n = (n + 1) % all.length; h.textContent = all[n]; h.classList.toggle("lg", all[n].length > 68); };
+  }
   const tiles = (list, val) => `<div class="tl" role="group">${list.map(([v, i, t]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${val === v}"><i>${svg(I[i], 21)}</i><span>${esc(t || v)}</span></button>`).join("")}</div>`;
   const box = (v, ph, rows = 3) => `<textarea id="ff" rows="${rows}" maxlength="500" placeholder="${esc(ph || "")}" aria-label="Your answer">${esc(v)}</textarea>`;
   const echo = v => v ? `<div class="echo">${esc(v)}</div>` : "";
@@ -92,7 +108,7 @@ const FkForm = (function(){
     const b = el("s-form"), all = base(), i = Math.max(0, all.indexOf(cur)), pt = PART[cur], mine = all.filter(x => PART[x] === pt), lb = LABEL(); b.dataset.part = pt; delete b.dataset.open;
     const canBack = i > 0 && !edit && cur !== "card" && cur !== "keep" && !/class="lis"/.test(body);
     b.innerHTML = `<header>${canBack && !label ? `<button class="bk up" type="button" aria-label="Back">${svg('<path d="M15 5l-7 7 7 7"/>', 24)}</button>` : ""}<img src="/flockr.svg" alt="Flockr" width="34" height="34"><div class="pt5" role="progressbar" aria-label="${lb[pt]}" aria-valuenow="${i + 1}" aria-valuemin="1" aria-valuemax="${all.length}"><div>${lb.slice(1).map((_, n) => `<i><u style="width:${n + 1 < pt ? 100 : n + 1 > pt ? 0 : Math.round((mine.indexOf(cur) + 1) / mine.length * 100)}%"></u></i>`).join("")}</div><small>${lb[pt]}</small></div></header><main>${body}<p class="nudge" id="fn" role="status"></p></main><footer>${canBack && label ? '<button class="bk" type="button">Back</button>' : ""}${label ? `<button class="nx" type="button">${label}</button>` : ""}</footer>`;
-    b.querySelector("main").scrollTop = 0; const h = b.querySelector("h1"); if(h && h.textContent.length > 68) h.classList.add("lg"); b.querySelector("footer").hidden = !b.querySelector("footer button");
+    b.querySelector("main").scrollTop = 0; const h = b.querySelector("h1"); if(h && h.textContent.length > 68) h.classList.add("lg"); another(b); b.querySelector("footer").hidden = !b.querySelector("footer button");
     b.querySelector(".bk")?.addEventListener("click", () => { const a = base(); go(a[a.indexOf(cur) - 1]); });
     if(label) b.querySelector(".nx").onclick = o.next || (() => done());
     const f = el("ff"); if(f){ f.addEventListener("input", () => { el("fn").textContent = ""; warned = ""; const n = b.querySelector(".nx"); if(n && n.textContent === "Keep it as it is") n.textContent = label; }); if(o.focus !== false && !matchMedia("(pointer:coarse)").matches) f.focus(); }
@@ -124,8 +140,7 @@ const FkForm = (function(){
       const b = frame(`<h1>How sure are you that you'll do this all 28 days?</h1>${echo(`${A.daily}${A.when ? ", " + (WHEN.find(w => w[0] === A.when) || [])[2]?.toLowerCase() : ""}`)}<div class="sure"><output id="so">${v}</output><b id="sw">${word(v)}</b><input id="sr" type="range" min="1" max="10" value="${v}" aria-label="How sure, from 1 to 10"><div><span>1</span><span>10</span></div></div><p class="hint">Be honest. If it's low, we'll make it easier.</p>`, edit ? "Save" : "Next", { next:() => { A.sure = +el("sr").value; done(); } });
       const s = el("sr"), p = () => { el("so").textContent = s.value; el("sw").textContent = word(+s.value); s.style.setProperty("--p", (s.value - 1) / 9 * 100 + "%"); }; s.oninput = p; p(); return; }
     if(k === "tried"){ const h = await soon("honest"); if(me !== run) return; return taps(frame(`<h1>${esc(h.tried)}</h1>${echo(A.goal)}${tiles(TRIED, A.tried)}`), "tried"); }
-    if(k === "reason"){ const h = await soon("honest"); if(me !== run) return;
-      frame(`<h1>${esc(h.why)}</h1><p class="hint">Nobody can answer this one for you.</p>${echo(A.goal)}${box(A.reason, "Say it the way you'd say it to a friend")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Take your time. A few honest words is enough."); if(CARE.test(v)) return care("reason"); A.reason = trim1("reason", v); done(); } }); return; }
+    if(k === "reason"){ frame(`<h1>${esc(n)}, why do you want to do this now, and not later?</h1><p class="hint">Nobody can answer this one for you.</p>${echo(A.goal)}${box(A.reason, "Say it the way you'd say it to a friend")}`, edit ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Take your time. A few honest words is enough."); if(CARE.test(v)) return care("reason"); A.reason = trim1("reason", v); done(); } }); return; }
     if(k === "stop"){ const h = await soon("honest"); if(me !== run) return; const list = STOP, v = A[k] && !list.some(x => x[0] === A[k]) ? "Something else" : A[k];
       return taps(frame(`<h1>${esc(h.next)}</h1><p class="hint">Pick the biggest one.</p>${tiles(list.map(x => [x[0], x[1]]), v)}<div id="own" hidden>${box(v === "Something else" ? A[k] : "", "Say it in a few words", 2)}</div>`, "", { focus:false }), k, true); }
     if(k === "person"){ frame(`<h1>Who would you hate to disappoint?</h1><p class="hint">Someone you look up to, who can reach you when we can't.</p><details class="how5"><summary>What will they get from us?</summary><ol><li><b>Once you're accepted</b> One message, asking if they're happy to do this for you. Tell them before we do.</li><li><b>While you're showing up</b> Nothing at all.</li><li><b>If you miss 3 days in a row</b> We message you first. If you still don't answer, we ask them to check on you.</li></ol><p>They can see which days you showed up. They never see what you wrote here.</p></details>

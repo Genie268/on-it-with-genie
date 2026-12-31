@@ -175,3 +175,5 @@ body.fk-tabs #up-btn:disabled{background:#1d1d1d!important;color:#c9c9c9!importa
 #s-form .oart.o2{margin-left:-18px}@media(max-height:680px){#s-form .oart.o2{margin-left:-13px}}
 
 #s-form .stk5{margin-top:16px;font-size:15.5px;line-height:1.45}#s-form .stk5 summary{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--mt);text-decoration:underline;text-underline-offset:4px;cursor:pointer;list-style:none}#s-form .stk5 summary::-webkit-details-marker{display:none}#s-form .stk5 p{color:var(--mt)}#s-form .stk5 ul{list-style:none;margin:8px 0 10px;padding:0}#s-form .stk5 li{padding:8px 0 8px 14px;border-left:3px solid var(--ln);margin-bottom:6px;color:var(--tx)}
+
+#s-form .alt5{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:2px 0 4px;padding:0;background:none;border:0;color:var(--mt);font:inherit;font-size:15px;font-weight:700;cursor:pointer}#s-form .alt5 svg{flex:none}#s-form .alt5+.hint{margin-top:0}
