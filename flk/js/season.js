@@ -109,5 +109,3 @@ function fkCount(){
 }
 const _cdDash = window.renderDash;
 window.renderDash = function(){ _cdDash(); fkCount(); };
-const _gl = window.renderDash;
-window.renderDash = function(){ _gl(); const g = el("grid-lbl"); if(g) g.textContent = `Your ${getDur()} days`; };
