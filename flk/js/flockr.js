@@ -32,6 +32,9 @@ const fkStart = () => new Date(FK.starts_on + "T12:00:00").toLocaleDateString("e
 const fkMonth = d => new Date((d || FK.starts_on) + "T12:00:00").toLocaleDateString("en-GB", { month:"long" });
 const fkNaira = n => "₦" + Number(n).toLocaleString("en-NG");
 
+/* after we start, anyone who began their form before then can still finish it, for the first 7 days */
+const fkLate = () => FK.waitlist && !FK_TOKEN && FkForm.begun() && Date.now() < Date.parse(FK.starts_on + "T00:00:00+01:00") + 7 * 864e5;
+
 /* ── start-up ── */
 function fkPaint(){
   const c = document.getElementById("fk-cta"), n = document.getElementById("fk-note"), p = document.getElementById("fk-price"), t = document.getElementById("fk-tiles");
@@ -46,7 +49,7 @@ async function fkBoot(){
   try{ FK = { ...FK, ...(await fkRpc("fk_app")) }; }catch(e){}
   fkPaint();
   if(FK_TOKEN){ try{ await fkEnter(); } finally{ requestAnimationFrame(() => window.fkReady && window.fkReady()); } return; }
-  if(FK.signups && FkForm.begun()){ el("fk-cta").textContent = "Continue my plan"; el("fk-note").textContent = "Your answers are saved."; }
+  if((FK.signups && FkForm.begun()) || fkLate()){ el("fk-cta").textContent = "Continue my plan"; el("fk-note").textContent = FK.waitlist ? "We've started, and you can still join us. Your answers are saved." : "Your answers are saved."; }
 }
 /* opens the person's dashboard, their goal questions, or the waiting page */
 async function fkEnter(next){
@@ -174,7 +177,7 @@ const _fkClear = window.clearState;
 window.clearState = function(){ fkSetToken(""); _fkClear(); };
 
 /* ── joining ── */
-window.startOB = function(){ if(FK._mine){ try{ sessionStorage.setItem("flk_go", "1"); }catch(e){} return FkForm.start(FK._mine); } if(FK.waitlist) return fkWaitlist(); if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
+window.startOB = function(){ if(FK._mine){ try{ sessionStorage.setItem("flk_go", "1"); }catch(e){} return FkForm.start(FK._mine); } if(FK.waitlist && !fkLate()) return fkWaitlist(); if(!FK.waitlist && !FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
 /* ways to pay. Apple Pay shows only on Apple devices, and only once foreign payments are on (admin > Settings) */
 const PI = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const appleOk = () => { try{ return !!FK.apple && !!window.ApplePaySession && ApplePaySession.canMakePayments(); }catch(e){ return false; } };
@@ -187,7 +190,7 @@ function initPayment(){
   payStep("pay");
   const d = new Date(FK.starts_on + "T12:00:00"), last = FkForm.lastDay(), goal = S.ans?.goal || "";
   el("pay-tier-name").textContent = `${fkMonth()} community`; el("pay-tier-desc").textContent = `${d.getDate()} to ${last}, with everybody else.`; el("pay-goal").hidden = !goal; el("pay-goal").textContent = goal;
-  el("pay-call-info").textContent = `We email you before ${fkStart()}`; el("pay-btn").disabled = false; el("pay-over").hidden = true; el("pay-help").hidden = true;
+  el("pay-call-info").textContent = FK.waitlist ? "You start as soon as we accept your form" : `We email you before ${fkStart()}`; el("pay-btn").disabled = false; el("pay-over").hidden = true; el("pay-help").hidden = true;
   const W = PWAYS(), box = el("paym"); S._way = W.some(w => w[0] === S._way) ? S._way : W[0][0];
   box.innerHTML = W.map(w => `<label class="paym-o"><input type="radio" name="paym" value="${w[0]}" ${w[0] === S._way ? "checked" : ""}><i>${w[3]}</i><span><b>${w[1]}</b><em>${w[2]}</em></span></label>`).join(""); box.onchange = e => { S._way = e.target.value; };
   el("pay-hint").innerHTML = (window.inAppHint ? inAppHint() : "") + (abroad() && !FK.apple ? '<p class="inapp-hint">Outside Nigeria? Foreign cards are off for now. Email <a href="mailto:genie@eugeneobo.com">genie@eugeneobo.com</a> and we\'ll help you pay.</p>' : "");
