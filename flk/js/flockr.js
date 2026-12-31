@@ -175,41 +175,62 @@ window.clearState = function(){ fkSetToken(""); _fkClear(); };
 
 /* ── joining ── */
 window.startOB = function(){ if(FK._mine){ try{ sessionStorage.setItem("flk_go", "1"); }catch(e){} return FkForm.start(FK._mine); } if(FK.waitlist) return fkWaitlist(); if(!FK.signups) return showToast("Joining isn't open yet. Flockr begins " + fkStart() + ".", "info", 4000); S._row = null; S.ans = {}; trackEvent("onboarding_start"); FkForm.start(null); };
+/* ways to pay. Apple Pay shows only on Apple devices, and only once foreign payments are on (admin > Settings) */
+const PI = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const appleOk = () => { try{ return !!FK.apple && !!window.ApplePaySession && ApplePaySession.canMakePayments(); }catch(e){ return false; } };
+const abroad = () => { try{ const z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; return !!z && z !== "Africa/Lagos"; }catch(e){ return false; } };
+const PWAYS = () => [...(appleOk() ? [["apple", "Apple Pay", "Pay with a look or a touch", '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.700 12.700c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.8-3-.8c-1.500 0-3 .9-3.800 2.300-1.600 2.800-.4 7 1.200 9.200.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.800zM14.500 5.900c.6-.8 1.100-1.900 1-2.900-1 0-2.100.6-2.800 1.400-.6.7-1.200 1.800-1 2.800 1.100.1 2.200-.5 2.800-1.300z"/></svg>']] : []),
+  ["transfer", "Bank transfer", "From any Nigerian bank app", PI('<path d="M4 10h16M5.500 10v8M10 10v8M14 10v8M18.500 10v8M3.500 20h17M12 3.500L20.500 8h-17z"/>')], ["card", "Card", FK.apple ? "Visa, Mastercard or Verve" : "Nigerian Visa, Mastercard or Verve", PI('<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18M7 15h3"/>')], ["other", "USSD or bank account", "No card, no app", PI('<path d="M9 4L7 20M17 4l-2 16M4.500 9h16M3.500 15h16"/>')]];
 function initPayment(){
-  el("pay-tier-name").textContent = `Join the ${fkMonth()} community`; el("pay-tier-desc").textContent = `28 days, starting ${fkStart()}.`; el("pay-price").textContent = fkNaira(FK.price);
-  el("pay-btn").disabled = false; el("pay-call-info").textContent = `We email you before ${fkStart()}`;
-  document.querySelectorAll(".ptabs button").forEach(b => b.onclick = () => payMode(b.dataset.m)); payMode(S._code ? "code" : "pay");
+  const d = new Date(FK.starts_on + "T12:00:00"), last = FkForm.lastDay(), goal = S.ans?.goal || "";
+  el("pay-tier-name").textContent = `${fkMonth()} community`; el("pay-tier-desc").textContent = `${d.getDate()} to ${last}, with everybody else.`; el("pay-goal").hidden = !goal; el("pay-goal").textContent = goal;
+  el("pay-call-info").textContent = `We email you before ${fkStart()}`; el("pay-btn").disabled = false; el("pay-over").hidden = true; el("pay-help").hidden = true;
+  const W = PWAYS(), box = el("paym"); S._way = W.some(w => w[0] === S._way) ? S._way : W[0][0];
+  box.innerHTML = W.map(w => `<label class="paym-o"><input type="radio" name="paym" value="${w[0]}" ${w[0] === S._way ? "checked" : ""}><i>${w[3]}</i><span><b>${w[1]}</b><em>${w[2]}</em></span></label>`).join(""); box.onchange = e => { S._way = e.target.value; };
+  el("pay-hint").innerHTML = (window.inAppHint ? inAppHint() : "") + (abroad() && !FK.apple ? '<p class="inapp-hint">Outside Nigeria? Foreign cards are off for now. Email <a href="mailto:genie@eugeneobo.com">genie@eugeneobo.com</a> and we\'ll help you pay.</p>' : "");
+  el("code-tog").onclick = () => { payCode(el("code-wrap").hidden); if(!el("code-wrap").hidden) el("access-code-input").focus(); };
+  el("code-go").onclick = applyCode; const ci0 = el("access-code-input"); ci0.onkeydown = e => { if(e.key === "Enter"){ e.preventDefault(); applyCode(); } }; ci0.oninput = () => { el("access-code-msg").hidden = true; if(S._off) payOff(null); };
+  payOff(null); payCode(!!S._code); el("pay-status").textContent = "";
 }
-function payMode(m){ const c = m === "code"; document.querySelectorAll(".ptabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m)); el("code-wrap").hidden = !c; el("pay-ways").hidden = c; if(!c) el("access-code-input").value = ""; S._off = null; el("access-code-msg").hidden = true; el("pay-btn").textContent = payWord(); el("pay-status").textContent = ""; el("access-code-input").oninput = () => { if(!S._off) return; S._off = null; el("access-code-msg").hidden = true; el("pay-ways").hidden = true; el("pay-btn").textContent = payWord(); }; }
-const payWord = () => S._off ? `Pay ${fkNaira(S._off.amount)} and join` : !el("code-wrap").hidden ? "Use my code" : `Pay ${fkNaira(FK.price)} and join`;
-const FK_ERR = { too_many:"Too many tries. Wait an hour and try again.", name:"Go back and type your name.", email:"Check your email address.", phone:"Enter your phone number.", code:"That code isn't right. Check it with whoever gave it to you.", code_used:"That code has already been used.", ticket_email:"Use the same email you bought your ticket with.", have:"You already have a place on Flockr, so don't pay again. If you came to Forward, tap I have a code. Or go back to the front page and sign in.", closed:"Joining is closed right now.", unpaid:"We haven't seen your payment yet. If you paid, wait a minute and tap again." };
+function payCode(on){ el("code-wrap").hidden = !on; el("code-tog").setAttribute("aria-expanded", on); if(!on){ el("access-code-input").value = ""; el("access-code-msg").hidden = true; payOff(null); } }
+/* the price on the card always matches the button */
+function payOff(o){ S._off = o; const n = o ? o.amount : FK.price; el("pay-price").textContent = fkNaira(n); el("pay-was").hidden = !o; el("pay-was").textContent = fkNaira(FK.price); el("pay-btn").textContent = payWord(); }
+const payWord = () => `Pay ${fkNaira(S._off ? S._off.amount : FK.price)}`;
+const payMsg = (t, good) => { const m = el("access-code-msg"); m.hidden = !t; m.className = good ? "poff" : "pbad"; m.textContent = t || ""; };
+const joinPost = b => fetch(FK_JOIN, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(b) }).then(r => r.json()).catch(() => ({ ok:false, error:"network" }));
+const payWhy = e => FK_ERR[e] || (window.gateMessage && gateMessage(e)) || "Something went wrong. Try again in a moment.";
+function payWho(){ const email = el("pay-email").value.trim().toLowerCase(), phone = el("pay-phone").value.trim(); return { email, phone, bad:!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "email" : phone.replace(/\D/g, "").length < 9 ? "phone" : "" }; }
+/* full-screen moments: checking the payment, then in */
+function payOver(k, t, p){ const o = el("pay-over"); o.hidden = false; o.dataset.k = k; o.innerHTML = `<div>${k === "done" ? '<svg viewBox="0 0 96 96" width="112" height="112" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="#E2492A"/><path d="M29 49l13 13 26-27" fill="none" stroke="#121110" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<i class="psp"></i>'}<h2>${t}</h2><p>${p}</p></div>`; }
+async function payInside(url, paid){
+  payOver("done", paid ? "Paid." : "You're in for free.", "Sending your plan to us now.");
+  fkSetToken(new URL(url).searchParams.get("me"));
+  await Promise.all([fkRpc("fk_setup", { p_token:FK_TOKEN, p:{ ...S.ans, sig:S.ans.sig || S.ans.name, tz:Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => null), new Promise(z => setTimeout(z, 1700))]);
+  FkForm.forget(); S._code = false; await fkEnter(); el("pay-over").hidden = true;
+}
+async function applyCode(){
+  const code = el("access-code-input").value.trim(), w = payWho(), b = el("code-go"); if(b.disabled) return; if(!code) return payMsg("Type your code first."); if(w.bad) return payMsg(w.bad === "email" ? "Type your email above first, then apply." : "Type your WhatsApp number above first, then apply.");
+  b.disabled = true; b.textContent = "..."; payMsg("");
+  const r = await joinPost({ action:"join", name:S.ans.name || S.user?.name, email:w.email, phone:w.phone, code }); b.disabled = false; b.textContent = "Apply";
+  if(r.ok && r.url) return payInside(r.url, false);
+  if(r.error === "discount"){ payOff({ amount:r.amount, code }); return payMsg(`${r.percent}% off. You save ${fkNaira(FK.price - r.amount)}.`, true); }
+  payMsg(payWhy(r.error));
+}
+const FK_ERR = { too_many:"Too many tries. Wait an hour and try again.", name:"Go back and type your name.", email:"Check your email address.", phone:"Enter your phone number.", code:"That code isn't right. Check it with whoever gave it to you.", code_used:"That code has already been used.", ticket_email:"Use the same email you bought your ticket with.", have:"You already have a place on Flockr, so don't pay again. If you came to Forward, tap Have a code. Or go back to the front page and sign in.", closed:"Joining is closed right now.", unpaid:"We haven't seen your payment yet. If you paid, wait a minute and tap again." };
 async function initiatePayment(){
-  const stop = m => { payStop(m); el("pay-btn").textContent = payWord(); };
-  const email = el("pay-email").value.trim().toLowerCase(), phone = el("pay-phone").value.trim(), code = el("access-code-input").value.trim();
-  if(!el("code-wrap").hidden && !code) return stop("Type your code first."); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return stop(FK_ERR.email);
-  if(phone.replace(/\D/g, "").length < 9) return stop(FK_ERR.phone);
-  const post = b => fetch(FK_JOIN, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(b) }).then(r => r.json()).catch(() => ({ ok:false, error:"network" }));
-  const why = e => FK_ERR[e] || (window.gateMessage && gateMessage(e)) || "Something went wrong. Try again in a moment.";
-  el("pay-btn").disabled = true; el("pay-btn").textContent = "One moment..."; el("pay-status").textContent = "";
-  const inside = async url => {
-    fkSetToken(new URL(url).searchParams.get("me"));
-    await fkRpc("fk_setup", { p_token:FK_TOKEN, p:{ ...S.ans, sig:S.ans.sig || S.ans.name, tz:Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => null);
-    FkForm.forget(); fkEnter();
-  };
-  const confirm = async ref => { el("pay-btn").disabled = true; el("pay-btn").textContent = "Confirming your payment...";
-    for(let i = 0; i < 6; i++){ const c = await post({ action:"confirm", reference:ref }); if(c.ok) return inside(c.url); if(c.error !== "unpaid" && c.error !== "network") break; await new Promise(r => setTimeout(r, 3000)); }
-    stop("We couldn't confirm it yet. If you paid, email genie@eugeneobo.com with this reference: " + ref); };
-  const off = S._off; let cf; if(!code || off){ try{ cf = await window.humanToken(); }catch(e){ return stop("We couldn't run a quick check. Refresh the page and try again."); } }
-  const r = await post({ action:"join", name:S.ans.name || S.user?.name, email, phone, code, cf_token:cf });
-  if(r.error === "discount"){ if(off) return stop("We couldn't run a quick check. Refresh the page and try again.");
-    S._off = { amount:r.amount }; el("pay-ways").hidden = false; const m = el("access-code-msg"); m.hidden = false; m.className = "poff"; m.innerHTML = `<b>${r.percent}% off</b><span><s>${fkNaira(FK.price)}</s> ${fkNaira(r.amount)}</span>`; return stop(""); }
-  if(!r.ok) return stop(why(r.error));
-  if(r.url) return inside(r.url);
-  const m = document.querySelector("[name=paym]:checked")?.value || "transfer";
-  try{
-    await window.openPay({ reference:r.pay.reference, channels:({ transfer:["bank_transfer"], card:["card", "apple_pay"], other:["ussd", "bank"] })[m] },
-      { onSuccess:() => confirm(r.pay.reference), onCancel:() => stop("Payment cancelled"), onError:() => stop("Payment couldn't open. Check your data and try again.") });
-  }catch(e){ stop(e.code === "no_order" ? FK_ERR.closed : why(e.code)); }
+  const b = el("pay-btn"), stop = m => { b.disabled = false; b.textContent = payWord(); el("pay-over").hidden = true; el("pay-status").textContent = m || ""; }, w = payWho(), code = S._off ? S._off.code : "";
+  el("pay-help").hidden = true; if(w.bad){ stop(FK_ERR[w.bad]); return el("pay-" + w.bad).focus(); }
+  if(!el("code-wrap").hidden && el("access-code-input").value.trim() && !S._off){ stop(""); return applyCode(); }
+  b.disabled = true; b.innerHTML = '<i class="psp s"></i>Opening payment'; el("pay-status").textContent = "";
+  let cf; try{ cf = await window.humanToken(); }catch(e){} if(!cf) return stop("We couldn't run a quick check. Refresh the page and try again.");
+  const r = await joinPost({ action:"join", name:S.ans.name || S.user?.name, email:w.email, phone:w.phone, code, cf_token:cf });
+  if(!r.ok) return stop(payWhy(r.error)); if(r.url) return payInside(r.url, false);
+  const ref = r.pay.reference, confirm = async () => { payOver("wait", "Checking your payment", "Keep this page open. It takes a few seconds.");
+    for(let i = 0; i < 8; i++){ const c = await joinPost({ action:"confirm", reference:ref }); if(c.ok) return payInside(c.url, true); if(c.error !== "unpaid" && c.error !== "network") break; await new Promise(z => setTimeout(z, 3000)); }
+    stop("We couldn't confirm it yet. If you paid, don't pay again. Email genie@eugeneobo.com with this reference: " + ref); };
+  const help = t => { stop(""); const h = el("pay-help"), app = window.inAppName ? inAppName() : ""; h.innerHTML = `<b>${t}</b> ${app ? `You're inside ${app}, which often cuts payments off. Open this page in your browser and try again. <button type="button" onclick="copyPageLink(this)">Copy link</button>` : "If money left your account, don't pay again. Email genie@eugeneobo.com. If not, try again or pick another way to pay."}`; h.hidden = false; h.scrollIntoView({ behavior:"smooth", block:"center" }); };
+  try{ await window.openPay({ reference:ref, channels:({ apple:["apple_pay"], transfer:["bank_transfer"], card:["card"], other:["ussd", "bank"] })[S._way || "transfer"] }, { onSuccess:confirm, onCancel:() => help("The payment window closed."), onError:() => help("The payment didn't open.") }); }
+  catch(e){ stop(e.code === "no_order" ? FK_ERR.closed : payWhy(e.code)); }
 }
 /* first time in, show the photo step before the dashboard */
 const _fkGoTo = window.goTo;
@@ -248,12 +269,13 @@ function fkAccessCard(){
     <p style="font-size:16px;font-weight:800;margin-bottom:8px">Who can get in</p>
     ${sw("open", "Let members in", "On: members can fill the form. They reach the dashboard only after you accept them in Approvals. Off: only you can get in.")}
     ${sw("signups", "Joining open", "Off: the join button says \"Begins " + fkStart() + "\". On: people can join for " + fkNaira(FK.price) + " or with a code. It closes by itself on " + fkStart() + ", then the button becomes the " + fkMonth(FK.next_on) + " waitlist.")}
+    ${"apple" in FK ? sw("apple", "Foreign cards and Apple Pay", "Turn this on only after Paystack turns foreign payments back on. iPhone people then see Apple Pay first.") : ""}
     ${sw("community", "Community open", "Off: members see that Community isn't open yet, and only you can go in. On: every accepted member can post, reply and cheer.")}</div>`;
 }
 async function fkSwitch(k, box){
-  if(box.checked && !confirm(k === "open" ? "Let members in to fill the form now?" : k === "community" ? "Open Community for every member now?" : "Let people join and pay now?")){ box.checked = false; return; }
+  if(box.checked && !confirm(k === "open" ? "Let members in to fill the form now?" : k === "community" ? "Open Community for every member now?" : k === "apple" ? "Has Paystack turned foreign payments back on?" : "Let people join and pay now?")){ box.checked = false; return; }
   box.disabled = true;
-  try{ if(k === "community"){ const r = await fkRpc("fk_comm_open", { p_on:box.checked }); if(!r?.ok) throw 0; } else await adminFetch("set_access", { [k]:box.checked }); FK[k] = box.checked; showToast("Saved", "success"); }catch(e){ box.checked = !box.checked; showToast("That didn't save", "error"); }
+  try{ if(k === "community" || k === "apple"){ const r = await fkRpc(k === "apple" ? "fk_apple_on" : "fk_comm_open", { p_on:box.checked }); if(!r?.ok) throw 0; } else await adminFetch("set_access", { [k]:box.checked }); FK[k] = box.checked; showToast("Saved", "success"); }catch(e){ box.checked = !box.checked; showToast("That didn't save", "error"); }
   box.disabled = false;
 }
 

@@ -45,7 +45,7 @@ html[data-route="admin"] #oi-splash,html[data-route="witness"] #oi-splash{displa
 .oi-intake.closed a{color:#E2492A;text-decoration:underline}
 #s-land .kl-cta:disabled{opacity:.55;cursor:not-allowed}
 </style>
-<link rel="stylesheet" href="/flk/styles.css?v=46"><link rel="stylesheet" href="/flk/flockr.css?v=46">
+<link rel="stylesheet" href="/flk/styles.css?v=47"><link rel="stylesheet" href="/flk/flockr.css?v=47">
 </head>
 <body>
 <script>
@@ -187,25 +187,29 @@ if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.te
 <!-- PAYMENT GATE -->
 <div id="s-pay" class="screen">
   <div class="payw">
-    <header><img src="/flockr.svg" alt="" width="38" height="38"><b class="oi-brand">FLOCKR</b></header>
-    <h1 id="pay-tier-name">Join the community</h1>
-    <p class="ps" id="pay-tier-desc">28 days, 1 goal</p>
-    <div class="ptabs" role="group" aria-label="How do you want to join?"><button type="button" data-m="pay" aria-pressed="true">Pay <span id="pay-price">₦15,000</span></button><button type="button" data-m="code" aria-pressed="false">I have a code</button></div>
-    <div id="code-wrap" hidden><label class="pl2">Your code<input id="access-code-input" type="text" autocapitalize="characters" autocomplete="off" placeholder="e.g. FWG07-ABCD"></label><p class="ph2">Came to Forward on 28 December, in the room or online? January is free for you. Your code is on your ticket email.</p><p id="access-code-msg" hidden></p></div>
+    <header><img src="/flockr.svg" alt="" width="38" height="38"><b class="oi-brand">FLOCKR</b><span class="psec"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></svg>Secure</span></header>
+    <section class="ptk">
+      <svg class="pbd" viewBox="0 0 640 380" aria-hidden="true"><use href="#fkb" transform="translate(440 150) rotate(-14) scale(.98)" fill="#FFFDF8"/><use href="#fkb" transform="translate(262 232) rotate(-14) scale(.52)" fill="#121110"/><use href="#fkb" transform="translate(196 112) rotate(-14) scale(.36)" fill="#FFFDF8" opacity=".6"/></svg>
+      <h1 id="pay-tier-name">January community</h1><p id="pay-tier-desc">28 days, 1 goal</p>
+      <p class="pgl" id="pay-goal" hidden></p>
+      <div class="ptt"><span>You pay</span><b><s id="pay-was" hidden></s><span id="pay-price">₦15,000</span></b></div>
+    </section>
     <label class="pl2">Your email<input id="pay-email" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com"></label>
     <label class="pl2">Your WhatsApp number<input id="pay-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0801 234 5678"></label>
-    <div id="pay-ways"><p class="pl2">How do you want to pay?</p><div class="paym">
-      <label class="paym-o"><input type="radio" name="paym" value="transfer" checked><span><b>Bank transfer</b><em>From any Nigerian bank app</em></span></label>
-      <label class="paym-o"><input type="radio" name="paym" value="card"><span><b>Card</b><em>Nigerian cards</em></span></label>
-      <label class="paym-o"><input type="radio" name="paym" value="other"><span><b>USSD or bank account</b><em>No card needed</em></span></label></div></div>
-    <button id="pay-btn" class="pgo" onclick="initiatePayment()">Pay and join</button>
+    <button type="button" class="pcx" id="code-tog" aria-expanded="false">Have a code?</button>
+    <div id="code-wrap" hidden><div class="pcr"><input id="access-code-input" type="text" autocapitalize="characters" autocomplete="off" placeholder="Your code" aria-label="Your code"><button type="button" id="code-go">Apply</button></div><p class="ph2" id="code-tip">Came to Forward on 28 December? Your code is on your ticket email.</p><p id="access-code-msg" role="status" hidden></p></div>
+    <div id="pay-ways"><p class="pl2">Pay with</p><div class="paym" id="paym"></div></div>
+    <div id="pay-help" class="phlp" hidden></div>
+    <div id="pay-hint"></div>
+    <button id="pay-btn" class="pgo" onclick="initiatePayment()">Pay</button>
     <p id="pay-status" role="status"></p>
-    <ol class="pnext"><li>You join</li><li>We read your plan</li><li id="pay-call-info">We email you our answer</li></ol>
-    <p class="ph2">Paid securely through Paystack. Need help? Email <a href="mailto:genie@eugeneobo.com">genie@eugeneobo.com</a></p>
+    <p class="psb">Paid through Paystack. We never see your card details.</p>
+    <ol class="pnext"><li>You pay and join</li><li>We read your plan</li><li id="pay-call-info">We email you our answer</li></ol>
+    <p class="ph2">Need help? Email <a href="mailto:genie@eugeneobo.com">genie@eugeneobo.com</a></p>
     <button type="button" class="pback" onclick="FkForm.keepPage()">Back to my plan</button>
   </div>
+  <div id="pay-over" class="pov" hidden role="status" aria-live="polite"></div>
 </div>
-
 <!-- PHOTO UPLOAD -->
 <div id="s-photo" class="screen">
   <div class="nav"><div class="lm"><img src="/flockr.svg" alt="" width="30" height="30" style="border-radius:8px;display:block"><span class="lmt">FLOCKR</span></div></div>
@@ -573,27 +577,27 @@ if(/^\/flockr\/witness\/[^/]+/.test(window.location.pathname)||/[?&]witness=/.te
 
 <!-- JS Modules: config loads first, ui loads last. ?v= forces browsers to
      re-download after a deploy instead of serving the cached old build. -->
-<script src="/flk/js/config.js?v=46"></script>
-<script src="/flk/js/theme.js?v=46"></script>
-<script src="/flk/js/lil.js?v=46"></script>
-<script src="/flk/js/human.js?v=46"></script>
-<script src="/flk/js/auth.js?v=46"></script>
-<script src="/flk/js/onboarding.js?v=46"></script>
-<script src="/flk/js/goals.js?v=46"></script>
-<script src="/flk/js/witnesses.js?v=46"></script>
-<script src="/flk/js/miss.js?v=46"></script>
-<script src="/flk/js/completion.js?v=46"></script>
-<script src="/flk/js/miss-preview.js?v=46"></script>
-<script src="/flk/js/dashboard.js?v=46"></script>
-<script src="/flk/js/uploads.js?v=46"></script>
-<script src="/flk/js/admin.js?v=46"></script>
-<script src="/flk/js/ui.js?v=46"></script>
-<script src="/flk/js/flockr.js?v=46"></script>
-<script src="/flk/js/form.js?v=46"></script>
-<script src="/flk/js/community.js?v=46"></script>
-<script src="/flk/js/season.js?v=46"></script>
-<script src="/flk/js/community-admin.js?v=46"></script>
-<script src="/flk/js/approvals-admin.js?v=46"></script>
+<script src="/flk/js/config.js?v=47"></script>
+<script src="/flk/js/theme.js?v=47"></script>
+<script src="/flk/js/lil.js?v=47"></script>
+<script src="/flk/js/human.js?v=47"></script>
+<script src="/flk/js/auth.js?v=47"></script>
+<script src="/flk/js/onboarding.js?v=47"></script>
+<script src="/flk/js/goals.js?v=47"></script>
+<script src="/flk/js/witnesses.js?v=47"></script>
+<script src="/flk/js/miss.js?v=47"></script>
+<script src="/flk/js/completion.js?v=47"></script>
+<script src="/flk/js/miss-preview.js?v=47"></script>
+<script src="/flk/js/dashboard.js?v=47"></script>
+<script src="/flk/js/uploads.js?v=47"></script>
+<script src="/flk/js/admin.js?v=47"></script>
+<script src="/flk/js/ui.js?v=47"></script>
+<script src="/flk/js/flockr.js?v=47"></script>
+<script src="/flk/js/form.js?v=47"></script>
+<script src="/flk/js/community.js?v=47"></script>
+<script src="/flk/js/season.js?v=47"></script>
+<script src="/flk/js/community-admin.js?v=47"></script>
+<script src="/flk/js/approvals-admin.js?v=47"></script>
 
 <script src="/flk/js/install.js?v=4"></script>
 </body>
