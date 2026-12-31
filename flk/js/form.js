@@ -82,7 +82,7 @@ const FkForm = (function(){
     warned = ""; edit = false; cur = row && row.signature ? "card" : base()[0];
     try{ const d = JSON.parse(localStorage.getItem(KEY) || "null"); if(d && (d.t === FK_TOKEN || (!d.t && row)) && !(row && row.signature)){ for(const k in d.A) if(d.A[k] !== "" && d.A[k] != null) A[k] = d.A[k]; if(base().includes(d.cur)) cur = d.cur; } }catch(e){}
     document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null);
-    el("s-form").classList.add("active"); draw();
+    el("s-form").classList.add("active"); step(); draw();
   }
 
   /* the same question in other words, for anyone who didn't get it the first time */
@@ -118,7 +118,9 @@ const FkForm = (function(){
     return b;
   }
   const say = t => { el("fn").textContent = t; el("fn").scrollIntoView({ block:"center", behavior:"smooth" }); };
-  const go = k => { cur = k; warned = ""; keep(); draw(); };
+  /* only which page they reached, never what they wrote, so we can see where people stop */
+  const step = () => { try{ trackEvent("form_step", { step:cur, who:(FK._mine || {}).id || null }); }catch(e){} };
+  const go = k => { cur = k; warned = ""; keep(); step(); draw(); };
   function done(k){ const was = cur; if(edit && !(was === "said")){ const need = { avoiding:0, goal:"sharp" }[was]; if(was === "sure" && A.sure < 8) return go("smaller"); if(need) return go(need); if(was === "sharp" && A.redo){ A.redo = false; return go("daily"); } edit = false; return go("card"); } const a = base(); go(a[a.indexOf(was) + 1]); }
   /* a tap answers the question and moves on; "Something else" opens a box */
   function taps(b, k, own){ b.querySelectorAll(".tl button").forEach(x => x.onclick = () => { const v = x.dataset.v; b.querySelectorAll(".tl button").forEach(y => y.setAttribute("aria-pressed", y === x));
