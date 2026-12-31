@@ -164,7 +164,7 @@ async function review(p: P) {
     declined: ["About your Flockr form", "Not this time.", note || "Thank you for taking the time to fill it. We can't take you this time.", "Open Flockr"],
   } as Record<string, string[]>)[c.review];
   const mailed = await email(c.email, m[0], m[1], m[2], m[3], `${LINK}?me=${c.token}`);
-  await push({ id: c.id }, { title: m[0], body: m[1] });
+  await push({ id: c.id }, { title: m[0], body: c.review === "approved" ? "We read your form, and we're happy to have you." : m[1] });
   if (c.review === "approved") { const { data: w } = await sb.from("fk_witnesses").select("id").eq("challenger_id", c.id).eq("status", "pending").not("witness_email", "is", null).order("invited_at", { ascending: false }).limit(1); if (w?.[0]) await invite({ witness_id: w[0].id }); }
   return { ok: true, mailed };
 }
