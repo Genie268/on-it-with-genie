@@ -78,7 +78,7 @@ function fkWelcome(row){
   FK._mine = row; const n = (row.name || "").split(" ")[0], c = el("fk-cta"), s = document.querySelector("#s-land .kl-signin");
   document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null); el("s-land").classList.add("active"); el("s-land").scrollTop = 0; scrollTo(0, 0);
   c.disabled = false; const b = FkForm.begun(); c.textContent = b ? "Continue" : "Join the community"; el("fk-note").textContent = b ? `${n ? n + ", your" : "Your"} answers are saved.` : `${n ? n + ", it" : "It"} starts with your goal. It takes a few minutes.`;
-  document.querySelectorAll(".fk-buy").forEach(x => x.hidden = true); el("fk-cl").textContent = "Good to know"; if(s) s.style.display = "none"; el("signin-mod").classList.remove("show");
+  const free = row.payment_status === "free"; document.querySelectorAll(".fk-buy").forEach((x, i) => { x.hidden = !free || i > 0; if(free && !i) x.innerHTML = `<s>${fkNaira(FK.price)}</s> Free for you this ${fkMonth()}, with your Forward with Genie ticket.`; }); el("fk-cl").textContent = free ? "What it costs" : "Good to know"; if(free && !b) el("fk-note").innerHTML = `<s>${fkNaira(FK.price)}</s> Free for you this ${fkMonth()}`; if(s) s.style.display = "none"; el("signin-mod").classList.remove("show");
 }
 /* the server lets nobody but Genie past until a coach has accepted their form */
 const fkOnce = k => { try{ if(localStorage.getItem(k)) return false; localStorage.setItem(k, "1"); }catch(e){} return true; };
@@ -96,9 +96,23 @@ function fkSent(b, r, own){
   el("sk-p").onclick = async e => { const q = e.currentTarget; q.disabled = true; try{ const p = await FkForm.picture(d), f = new File([p], "my-flockr-plan.png", { type:"image/png" }); if(matchMedia("(pointer:coarse)").matches && navigator.canShare && navigator.canShare({ files:[f] })) await navigator.share({ files:[f] }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(p); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }catch(x){ if(x.name !== "AbortError") showToast("That didn't save. Try again.", "error"); } q.disabled = false; };
 }
 const fkHead = '<header class="hdw"><img src="/flockr.svg" alt="" width="38" height="38"><b class="oi-brand">FLOCKR</b></header>';
+/* people who came through Forward see what January costs, and what their ticket code does to it. Their form is already saved by now */
+const fkOwes = r => ["waiting", "approved"].includes(r.review) && r.payment_status === "free" && r.access_code && !fkSeen("flk_code_" + r.id);
+function fkCode(r){
+  const b = el("s-form"), n = fkNaira(FK.price), m = fkMonth(); let used = false;
+  try{ localStorage.removeItem("flk_state"); }catch(e){}
+  document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null); el("signin-mod").classList.remove("show");
+  b.dataset.part = 2; delete b.dataset.open; b.classList.add("active");
+  b.innerHTML = `${fkHead}<main><h1>Use your code to join.</h1><div class="bill"><p><span><b>${m} in the community</b><small>28 days, with a coach checking your proof</small></span><b>${n}</b></p><p class="off" hidden><span><b>Your Forward with Genie code</b><small>${r.access_code}</small></span><b>-${n}</b></p><p class="tot"><span>You pay</span><b id="bl-t">${n}</b></p></div><div class="cdb"><label for="bl-c">Your code</label><input id="bl-c" readonly value="${r.access_code}"></div><p class="hint" id="bl-h" role="status">It's from your Forward with Genie ticket. We've put it in for you.</p></main><footer><button type="button" class="nx">Use my code</button></footer>`;
+  b.querySelector("main").scrollTop = 0;
+  b.querySelector(".nx").onclick = e => {
+    if(used){ fkOnce("flk_code_" + r.id); return fkState(r); }
+    used = true; b.querySelector(".off").hidden = false; b.querySelector(".cdb").hidden = true; b.querySelector(".tot").classList.add("ok"); el("bl-t").innerHTML = `<s>${n}</s> ₦0`; el("bl-h").textContent = `${m} is free for you.`; e.target.textContent = "Join for free"; try{ navigator.vibrate && navigator.vibrate(15); }catch(x){}
+  };
+}
 async function fkState(r){
   const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])), n = (r.name || "").split(" ")[0], who = r.person_name || "them", b = el("s-form");
-  S._row = r; let w = null; if(r.review === "approved") try{ w = (await sb.from("witnesses").select("invite_token,witness_phone").eq("challenger_id", r.id).eq("status", "pending").order("invited_at", { ascending:false }).limit(1)).data?.[0]; }catch(e){}
+  S._row = r; if(fkOwes(r)) return fkCode(r); let w = null; if(r.review === "approved") try{ w = (await sb.from("witnesses").select("invite_token,witness_phone").eq("challenger_id", r.id).eq("status", "pending").order("invited_at", { ascending:false }).limit(1)).data?.[0]; }catch(e){}
   const V = {
     waiting:{ part:3, art:"o1", h:"Sent.", p:"", steps:1, b:[] },
     changes:{ part:3, art:"o3", h:"One thing to fix.", p:"Your coach read your form and wrote this:", note:1, b:[["Open my form", () => FkForm.start(r)]] },
