@@ -181,7 +181,10 @@ const appleOk = () => { try{ return !!FK.apple && !!window.ApplePaySession && Ap
 const abroad = () => { try{ const z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; return !!z && z !== "Africa/Lagos"; }catch(e){ return false; } };
 const PWAYS = () => [...(appleOk() ? [["apple", "Apple Pay", "Pay with a look or a touch", '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.700 12.700c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.8-3-.8c-1.500 0-3 .9-3.800 2.300-1.600 2.800-.4 7 1.200 9.200.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.800zM14.500 5.900c.6-.8 1.100-1.900 1-2.900-1 0-2.100.6-2.800 1.400-.6.7-1.200 1.800-1 2.800 1.100.1 2.200-.5 2.800-1.300z"/></svg>']] : []),
   ["transfer", "Bank transfer", "From any Nigerian bank app", PI('<path d="M4 10h16M5.500 10v8M10 10v8M14 10v8M18.500 10v8M3.500 20h17M12 3.500L20.500 8h-17z"/>')], ["card", "Card", FK.apple ? "Visa, Mastercard or Verve" : "Nigerian Visa, Mastercard or Verve", PI('<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18M7 15h3"/>')], ["other", "USSD or bank account", "No card, no app", PI('<path d="M9 4L7 20M17 4l-2 16M4.500 9h16M3.500 15h16"/>')]];
+/* only which step of paying they reached, never their details */
+const payStep = step => { try{ trackEvent("form_step", { step, way:S._way || null, app:window.inAppName ? inAppName() : "" }); }catch(e){} };
 function initPayment(){
+  payStep("pay");
   const d = new Date(FK.starts_on + "T12:00:00"), last = FkForm.lastDay(), goal = S.ans?.goal || "";
   el("pay-tier-name").textContent = `${fkMonth()} community`; el("pay-tier-desc").textContent = `${d.getDate()} to ${last}, with everybody else.`; el("pay-goal").hidden = !goal; el("pay-goal").textContent = goal;
   el("pay-call-info").textContent = `We email you before ${fkStart()}`; el("pay-btn").disabled = false; el("pay-over").hidden = true; el("pay-help").hidden = true;
@@ -221,14 +224,14 @@ async function initiatePayment(){
   const b = el("pay-btn"), stop = m => { b.disabled = false; b.textContent = payWord(); el("pay-over").hidden = true; el("pay-status").textContent = m || ""; }, w = payWho(), code = S._off ? S._off.code : "";
   el("pay-help").hidden = true; if(w.bad){ stop(FK_ERR[w.bad]); return el("pay-" + w.bad).focus(); }
   if(!el("code-wrap").hidden && el("access-code-input").value.trim() && !S._off){ stop(""); return applyCode(); }
-  b.disabled = true; b.innerHTML = '<i class="psp s"></i>Opening payment'; el("pay-status").textContent = "";
-  let cf; try{ cf = await window.humanToken(); }catch(e){} if(!cf) return stop("We couldn't run a quick check. Refresh the page and try again.");
+  payStep("pay_tap"); b.disabled = true; b.innerHTML = '<i class="psp s"></i>Opening payment'; el("pay-status").textContent = "";
+  let cf; try{ cf = await window.humanToken(); }catch(e){} if(!cf){ payStep("pay_check_failed"); return stop(payWhy("human_check")); }
   const r = await joinPost({ action:"join", name:S.ans.name || S.user?.name, email:w.email, phone:w.phone, code, cf_token:cf });
-  if(!r.ok) return stop(payWhy(r.error)); if(r.url) return payInside(r.url, false);
+  if(!r.ok){ payStep("pay_refused_" + r.error); return stop(payWhy(r.error)); } if(r.url) return payInside(r.url, false); payStep("pay_open");
   const ref = r.pay.reference, confirm = async () => { payOver("wait", "Checking your payment", "Keep this page open. It takes a few seconds.");
     for(let i = 0; i < 8; i++){ const c = await joinPost({ action:"confirm", reference:ref }); if(c.ok) return payInside(c.url, true); if(c.error !== "unpaid" && c.error !== "network") break; await new Promise(z => setTimeout(z, 3000)); }
     stop("We couldn't confirm it yet. If you paid, don't pay again. Email genie@eugeneobo.com with this reference: " + ref); };
-  const help = t => { stop(""); const h = el("pay-help"), app = window.inAppName ? inAppName() : ""; h.innerHTML = `<b>${t}</b> ${app ? `You're inside ${app}, which often cuts payments off. Open this page in your browser and try again. <button type="button" onclick="copyPageLink(this)">Copy link</button>` : "If money left your account, don't pay again. Email genie@eugeneobo.com. If not, try again or pick another way to pay."}`; h.hidden = false; h.scrollIntoView({ behavior:"smooth", block:"center" }); };
+  const help = t => { payStep("pay_closed"); stop(""); const h = el("pay-help"), app = window.inAppName ? inAppName() : ""; h.innerHTML = `<b>${t}</b> ${app ? `You're inside ${app}, which often cuts payments off. Open this page in your browser and try again. <button type="button" onclick="copyPageLink(this)">Copy link</button>` : "If money left your account, don't pay again. Email genie@eugeneobo.com. If not, try again or pick another way to pay."}`; h.hidden = false; h.scrollIntoView({ behavior:"smooth", block:"center" }); };
   try{ await window.openPay({ reference:ref, channels:({ apple:["apple_pay"], transfer:["bank_transfer"], card:["card"], other:["ussd", "bank"] })[S._way || "transfer"] }, { onSuccess:confirm, onCancel:() => help("The payment window closed."), onError:() => help("The payment didn't open.") }); }
   catch(e){ stop(e.code === "no_order" ? FK_ERR.closed : payWhy(e.code)); }
 }
