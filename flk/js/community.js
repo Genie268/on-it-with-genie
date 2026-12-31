@@ -75,7 +75,7 @@ const chips = () => el("cflt").querySelectorAll("button").forEach(b => b.setAttr
 function people(){
   const P = CF.people || [], here = P.filter(x => x.here).length, up = P.filter(x => x.up).length;
   const line = CF.total ? `<b>${CF.today}</b> of ${CF.total} showed up today` : `<b>${P.length}</b> ${P.length === 1 ? "person" : "people"} here so far`;
-  el("cppl").innerHTML = `<div class="hl"><span>${line}</span>${here > 1 ? `<span class="on">${here} online</span>` : ""}</div><div class="ppl">${P.slice(0, 60).map(x => `<button data-who="${x.w.id}" aria-label="${ce(x.w.name)}${x.up ? ", showed up today" : ""}"><span class="rg ${x.up ? "up" : ""}">${face(x.w, 58)}${x.here && x.w.id !== meId() ? "<i></i>" : ""}</span><small>${x.w.id === meId() ? "You" : ce(first1(x.w.name))}</small></button>`).join("")}</div>${up ? '<p class="lg"><i></i>Red ring: showed up today</p>' : ""}`;
+  el("cppl").innerHTML = `<div class="hl"><span>${line}</span>${here > 1 ? `<span class="on">${here} online</span>` : ""}</div><div class="ppl">${P.slice(0, 60).map(x => `<button data-who="${x.w.id}" aria-label="${ce(x.w.name)}${x.up ? ", showed up today" : ""}"><span class="rg ${x.up ? "up" : ""}">${face(x.w, 58)}${x.here && x.w.id !== meId() ? "<i></i>" : ""}</span><small>${x.w.id === meId() ? "You" : ce(first1(x.w.name))}</small></button>`).join("")}</div>`;
 }
 function askCard(){
   const a = CF.ask, b = el("cask"); if(!a){ b.innerHTML = ""; return; }
@@ -84,7 +84,7 @@ function askCard(){
 }
 function tip(){
   if(fkSeen("flk_tip_comm")) return;
-  el("ctip").innerHTML = `<div class="tipc"><b>How this works</b><ul><li><span>❤️</span>Tap to cheer. Hold it for 🔥 👏 💪 😂</li><li><span>💬</span>Tap Reply to talk under a post</li><li><span>🔴</span>A red ring means they showed up today</li></ul><button class="pb">Got it</button></div>`;
+  el("ctip").innerHTML = `<div class="tipc"><b>How this works</b><ul><li>${ci("cheer")}Tap to cheer. Hold it for more</li><li>${ci("reply")}Tap Reply to talk under a post</li><li><i></i>A red ring means they showed up today</li></ul><button class="pb">Got it</button></div>`;
   el("ctip").querySelector("button").onclick = () => { fkOnce("flk_tip_comm"); el("ctip").innerHTML = ""; };
 }
 function feed(box, posts, more){
@@ -102,7 +102,7 @@ function pollHTML(p){
 function postHTML(p, full){
   const long = !full && (p.body || "").length > 420, body = long ? p.body.slice(0, 360).replace(/\s+\S*$/, "") + "..." : p.body;
   return `<article class="po" data-id="${p.id}"><button class="av" data-who="${p.who.id}" aria-label="${ce(p.who.name)}">${face(p.who, 44)}</button><div class="pm"><header><button data-who="${p.who.id}"><b>${ce(p.who.name)}</b></button>${p.who.host ? '<span class="tg">Host</span>' : ""}${p.kind === "proof" ? `<span class="tg d">Day ${p.day}</span>` : ""}<time>${ago(p.at)}${p.edited ? ", edited" : ""}</time><button class="mo3" data-more aria-label="More">${ci("more", 20)}</button></header>
-    ${p.pinned || p.topic ? `<p class="mk">${p.pinned ? `<span>${ci("pin", 14)}Pinned</span>` : ""}${p.topic ? `<span class="${p.topic}">${TOPIC[p.topic][1]} ${TAG[p.topic]}</span>` : ""}</p>` : ""}${p.goal ? `<p class="gl">${ce(p.goal)}</p>` : ""}${p.ask ? `<p class="qa">${ce(p.ask)}</p>` : ""}${body ? `<p class="ptx ${!p.image && !p.voice && !p.poll && !p.ask && body.length < 70 && !/https?:/.test(body) ? "shrt" : ""}">${link(body)}${long ? ' <button class="rm" data-th>Read more</button>' : ""}</p>` : ""}${p.image ? `<button class="im" data-im="${ce(p.image)}" aria-label="Open photo"><img src="${ce(p.image)}" alt="" loading="lazy"></button>` : ""}${p.voice ? voiceHTML(p.voice) : ""}${p.poll ? `<div data-poll>${pollHTML(p)}</div>` : ""}${acts(p)}${full ? "" : lastHTML(p)}</div></article>`;
+    ${p.pinned || p.topic ? `<p class="mk">${p.pinned ? `<span>${ci("pin", 14)}Pinned</span>` : ""}${p.topic ? `<span class="${p.topic}">${TAG[p.topic]}</span>` : ""}</p>` : ""}${p.goal ? `<p class="gl">${ce(p.goal)}</p>` : ""}${p.ask ? `<p class="qa">${ce(p.ask)}</p>` : ""}${body ? `<p class="ptx ${!p.image && !p.voice && !p.poll && !p.ask && body.length < 70 && !/https?:/.test(body) ? "shrt" : ""}">${link(body)}${long ? ' <button class="rm" data-th>Read more</button>' : ""}</p>` : ""}${p.image ? `<button class="im" data-im="${ce(p.image)}" aria-label="Open photo"><img src="${ce(p.image)}" alt="" loading="lazy"></button>` : ""}${p.voice ? voiceHTML(p.voice) : ""}${p.poll ? `<div data-poll>${pollHTML(p)}</div>` : ""}${acts(p)}${full ? "" : lastHTML(p)}</div></article>`;
 }
 const lastHTML = p => `<div class="lr" data-lr>${(p.last || []).length ? `<button data-th>${p.replies > p.last.length ? `<small>See all ${p.replies} replies</small>` : ""}${p.last.map(x => `<span><b>${ce(x.n)}</b> ${ce(x.b)}</span>`).join("")}</button>` : ""}</div>`;
 const actIn = p => `<button data-ch aria-pressed="${!!p.cheered}" aria-label="Cheer. Hold for more">${p.my && p.my !== "love" ? `<em>${RX[p.my][0]}</em>` : ci("cheer")}<span>${p.my ? RX[p.my][1] : "Cheer"}</span></button><button data-th>${ci("reply")}<span>${p.replies ? p.replies + (p.replies === 1 ? " reply" : " replies") : "Reply"}</span></button>${p.cheers ? `<button class="rx" data-rx aria-label="${p.cheers} cheers. See who">${(p.rx?.length ? p.rx : ["love"]).slice(0, 3).map(k => `<em>${RX[k][0]}</em>`).join("")}<b>${p.cheers}</b></button>` : ""}`;
@@ -299,7 +299,7 @@ const _fkGoal = window.renderGoalCard;
 window.renderGoalCard = function(){ const ok = _fkGoal(), d = S._row?.daily, t = document.querySelector("#goal-c .goal-title"); if(ok && d && t && !document.querySelector("#goal-c .gd")) t.insertAdjacentHTML("afterend", `<p class="gd"><small>Every day</small>${ce(d)}</p>`); document.querySelector("#goal-c .goal-chip:not(.goal-chip-ok)")?.remove(); return ok; };
 const _fkPlan = window._renderPlanPrompt;
 window._renderPlanPrompt = function(d){
-  if(fkEarly()){ el("plan-area").innerHTML = `<section class="card mb10 early">${ci("dash", 34)}<div><b>We all start on ${fkStart()}</b><p>Nothing to upload yet.${S._row?.daily ? ` On day 1: ${ce(S._row.daily)}` : ""}</p></div></section>`; return; }
+  if(fkEarly()){ el("plan-area").innerHTML = ""; return; }
   _fkPlan(d); const t = el("plan-main-input"); if(t && !t.value && S._row?.daily) t.value = S._row.daily; };
 const _fkPlan2 = window._planStep2;
 window._planStep2 = function(){ _fkPlan2(); el("plan-ai-btn")?.remove(); };

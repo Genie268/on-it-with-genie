@@ -114,7 +114,7 @@
   const plan = document.getElementById("plan-area");
   if(plan && (IOS || AND)){
     const c = document.createElement("div"); c.id = "fi-card"; c.hidden = true;
-    c.innerHTML = '<button class="o"><span><img src="/flockr.svg" alt=""></span><span style="width:auto;height:auto"><b>Put Flockr on your phone</b><small>So your reminders reach you. Watch how, 20 seconds</small></span></button>';
+    c.innerHTML = '<button class="o"><span><img src="/flockr.svg" alt=""></span><span style="width:auto;height:auto"><b>Put Flockr on your phone</b><small>Get your reminders. Watch how</small></span></button>';
     c.querySelector(".o").onclick = () => open(); plan.before(c);
   }
 })();

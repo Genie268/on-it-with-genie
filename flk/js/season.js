@@ -92,3 +92,22 @@ function seasonCard(){
 }
 const _seDash = window.renderDash;
 window.renderDash = function(){ _seDash(); if(fkTabNow === "dash"){ seasonCard(); dayOne(); } };
+
+/* ── countdown to the start: opens at midnight on day 1 ── */
+let _cdT = 0;
+function fkCount(){
+  let c = el("cdn"); const a = el("dcov") || el("goal-c");
+  if(!a || !S.user || !fkEarly()){ clearInterval(_cdT); _cdT = 0; c?.remove(); return; }
+  if(!c){ c = document.createElement("section"); c.id = "cdn"; c.setAttribute("aria-label", "Flockr starts on " + fkStart()); a.before(c);
+    c.innerHTML = `<p>Flockr starts in</p><div role="timer" aria-live="off">${[["d", "days"], ["h", "hours"], ["m", "minutes"], ["s", "seconds"]].map(x => `<span data-u="${x[0]}"><b>0</b><small>${x[1]}</small></span>`).join("")}</div>${S._row?.daily ? `<p class="cn">On day 1: <b>${ce(S._row.daily)}</b></p>` : ""}`; }
+  const to = new Date(S.user.startDate); to.setHours(0, 0, 0, 0);
+  const tick = () => {
+    const x = el("cdn"), t = Math.max(0, Math.ceil((to - Date.now()) / 1000)); if(!x){ clearInterval(_cdT); _cdT = 0; return; }
+    if(!t){ clearInterval(_cdT); _cdT = 0; x.remove(); setTimeout(() => location.reload(), 1500 + Math.random() * 6000); return; }
+    const v = { d:Math.floor(t / 86400), h:Math.floor(t / 3600) % 24, m:Math.floor(t / 60) % 60, s:t % 60 };
+    x.querySelectorAll("[data-u]").forEach(q => { const k = q.dataset.u, n = String(v[k]).padStart(k === "d" ? 1 : 2, "0"), b = q.firstChild; if(k === "d") q.hidden = !v.d; if(b.textContent !== n) b.textContent = n; });
+  };
+  tick(); if(!_cdT) _cdT = setInterval(tick, 1000);
+}
+const _cdDash = window.renderDash;
+window.renderDash = function(){ _cdDash(); fkCount(); };
