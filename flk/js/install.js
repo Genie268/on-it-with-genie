@@ -108,6 +108,7 @@
   const plan = document.getElementById("goal-c") || document.getElementById("plan-area"), box2 = document.createElement("section"); box2.id = "fi-card"; box2.hidden = true; if(plan) plan.before(box2);
   const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   async function pushOn(){ if(!canPush() || Notification.permission !== "granted") return false; try{ const g = await navigator.serviceWorker.getRegistration("/sw.js"); return !!(g && await g.pushManager.getSubscription()); }catch(e){ return false; } }
+  window.fkPushOn = pushOn;
   async function card(){
     const inst = !fkPhone.need(), on = await pushOn(); if((inst && on) || (!canPush() && !IOS && !AND)){ box2.hidden = true; return; }
     const open1 = IOS && !INSTALLED, no = canPush() && Notification.permission === "denied";
