@@ -62,9 +62,9 @@
   .fi-ring{opacity:0;transform-box:fill-box;transform-origin:center;animation:fiRing 1.7s 1s infinite}.fi-hand{animation:fiHand 1.7s .3s both infinite}.fi-up{animation:fiUp .45s cubic-bezier(.2,.8,.25,1) both}.fi-hot{animation:fiHot 1.7s 1s infinite}.fi-scroll{animation:fiScroll .8s .5s cubic-bezier(.4,0,.2,1) both}.fi-pop{transform-box:fill-box;transform-origin:center;animation:fiPop .6s .35s cubic-bezier(.2,.9,.3,1.5) both}.fi-late{animation:fiFade .3s .8s both}
   @keyframes fiIn{from{transform:translateY(40px);opacity:0}}@keyframes fiBar{to{width:100%}}@keyframes fiUp{from{transform:translateY(60px);opacity:0}}@keyframes fiHand{0%{transform:translate(22px,46px)}35%,60%{transform:none}100%{transform:translate(22px,46px)}}@keyframes fiRing{0%{opacity:0;transform:scale(.3)}12%{opacity:1}55%,100%{opacity:0;transform:scale(1.7)}}@keyframes fiHot{12%{opacity:.55}30%{opacity:1}}@keyframes fiScroll{to{transform:translateY(-78px)}}@keyframes fiPop{from{transform:scale(0)}}@keyframes fiFade{from{opacity:0}}
   @media(prefers-reduced-motion:reduce){#fi .in,.fi-hand,.fi-ring,.fi-up,.fi-hot,.fi-pop,.fi-late{animation:none}.fi-ring{opacity:1}.fi-scroll{animation-duration:1ms;animation-delay:0s}}
-  #fi-card{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:12px 6px 12px 12px;border:1px solid var(--bd,#222);border-radius:14px;background:var(--card-bg,#131313);color:var(--text,#ebebeb);font-family:inherit}#fi-card[hidden]{display:none}
-  #fi-card .o{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0}#fi-card .o>span{position:relative;flex:none;width:48px;height:48px}#fi-card img{width:48px;height:48px;border-radius:12px;display:block}#fi-card .o>span:first-child::after{content:"";position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:#EDEDED url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M8.500 6.500v9l7-4.500z' fill='%23121110'/%3E%3C/svg%3E");border:2px solid var(--card-bg,#131313)}
-  #fi-card b{display:block;font-size:15px;font-weight:800}#fi-card small{display:block;font-size:13px;color:var(--muted,#8a8a8a);margin-top:2px}#fi-card .n{border:0;background:none;color:var(--muted,#8a8a8a);font-size:20px;width:44px;height:44px;cursor:pointer;flex:none}`;
+  #fi-card{margin:0 0 10px;padding:14px 14px 6px;border:1px solid var(--bd,#222);border-radius:14px;background:var(--card-bg,#131313);color:var(--text,#ebebeb);font-family:inherit}#fi-card[hidden]{display:none}#fi-card h4{margin:0 0 4px;font-size:16px;font-weight:800;letter-spacing:-.01em}
+  #fi-card .o{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:9px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#fi-card .o+.o{border-top:1px solid var(--bd,#222)}#fi-card .o>i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 14px "DM Sans",system-ui,sans-serif;border:2px solid #4a4a4a}#fi-card .now>i{background:${RED};border-color:${RED};color:#121110}#fi-card .ok>i{background:#EDEDED;border-color:#EDEDED;color:#121110}#fi-card .ok{cursor:default}#fi-card .ok b{opacity:.6}
+  #fi-card .o span{flex:1;min-width:0}#fi-card b{display:block;font-size:15px;font-weight:800}#fi-card small{display:block;font-size:13.5px;line-height:1.4;color:var(--muted,#8a8a8a);margin-top:2px}#fi-card .o .ar{flex:none;color:var(--muted,#8a8a8a);font-size:20px}`;
   document.head.append(css);
   const box = document.createElement("div"); box.id = "fi"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "How to put Flockr on your phone");
   document.body.append(box);
@@ -96,14 +96,28 @@
   const done = () => INSTALLED || !!(S._row && S._row.installed_at), today = () => new Date().toDateString();
   window.fkPhone = { need:() => (IOS || AND) && !done(), installed:INSTALLED, open,
     /* once a day, after the dashboard has settled and the tour is over, until it's on their phone */
-    nag(){ if(!this.need()) return; const c = document.getElementById("fi-card"); if(c) c.hidden = false; let t = 0; const w = setInterval(() => { if(++t > 90) return clearInterval(w); if(document.querySelector(".wt-tip") || !document.getElementById("s-dash").classList.contains("active") || document.getElementById("fk-sheet")?.innerHTML || !box.hidden || document.hidden) return;
+    nag(){ card(); if(!this.need()) return; let t = 0; const w = setInterval(() => { if(++t > 90) return clearInterval(w); if(document.querySelector(".wt-tip") || !document.getElementById("s-dash").classList.contains("active") || document.getElementById("fk-sheet")?.innerHTML || !box.hidden || document.hidden) return;
       clearInterval(w); try{ if(localStorage.getItem("flk_nag") === today()) return; localStorage.setItem("flk_nag", today()); }catch(e){} tell("ask"); open(true); }, 1500); } };
   if(INSTALLED) tell("open");
 
   /* ── where it shows ── */
-  function hide(){ const c = document.getElementById("fi-card"); if(c) c.hidden = true; try{ localStorage.setItem(KEY, String(Date.now())); }catch(e){} }
+  function hide(){ try{ localStorage.setItem(KEY, String(Date.now())); }catch(e){} card(); }
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; });
   window.addEventListener("appinstalled", () => { hide(); if(S._row) S._row.installed_at = new Date().toISOString(); fkRpc("fk_phone", { p_do:"open", p_os:OS }).catch(() => {}); });
+  /* two steps on the dashboard, there until both are done: Flockr on their phone, and notifications on */
+  const plan = document.getElementById("goal-c") || document.getElementById("plan-area"), box2 = document.createElement("section"); box2.id = "fi-card"; box2.hidden = true; if(plan) plan.before(box2);
+  const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  async function pushOn(){ if(!canPush() || Notification.permission !== "granted") return false; try{ const g = await navigator.serviceWorker.getRegistration("/sw.js"); return !!(g && await g.pushManager.getSubscription()); }catch(e){ return false; } }
+  async function card(){
+    const inst = !fkPhone.need(), on = await pushOn(); if((inst && on) || (!canPush() && !IOS && !AND)){ box2.hidden = true; return; }
+    const open1 = IOS && !INSTALLED, no = canPush() && Notification.permission === "denied";
+    const s2 = on ? "They're on" : open1 ? (inst ? "Open Flockr from your home screen, then tap this" : "Do step 1 first, then open Flockr from your home screen") : no ? "They're blocked. Open your phone's settings, find Flockr or your browser, and allow notifications" : canPush() ? "So you hear from your coach and the community" : "Open Flockr in " + (AND ? "Chrome" : "Safari") + " to turn them on";
+    const li = (n, ok, now, t, d, arrow) => `<button type="button" class="o ${ok ? "ok" : now ? "now" : ""}" data-n="${n}" ${ok ? "disabled" : ""}><i>${ok ? "✓" : n}</i><span><b>${t}</b><small>${d}</small></span>${ok || !arrow ? "" : '<span class="ar" aria-hidden="true">›</span>'}</button>`, phone = IOS || AND;
+    box2.innerHTML = `<h4>${phone ? "Get Flockr ready" : "One thing before you start"}</h4>${phone ? li(1, inst, !inst, "Put Flockr on your phone", inst ? "Done" : "Watch how. It takes 20 seconds", 1) : ""}${li(phone ? 2 : 1, on, phone ? inst : true, "Turn on notifications", s2, !open1 && !no)}`;
+    box2.hidden = false; const b = box2.querySelectorAll(".o"); if(phone) b[0].onclick = () => open();
+    b[b.length - 1].onclick = async () => { if(open1) return inst ? showToast("Open Flockr from your home screen first.", "info", 4000) : open(); if(!canPush() || Notification.permission === "denied") return showToast(s2 + ".", "info", 6000); const ok = await _subscribePush(); if(ok){ showToast("Notifications are on.", "success"); if(typeof _renderNotifToggle === "function") _renderNotifToggle(); } card(); };
+  }
+  document.addEventListener("visibilitychange", () => { if(!document.hidden && document.getElementById("s-dash")?.classList.contains("active")) card(); });
   if(INSTALLED) return;
   const row = document.createElement("div"); row.className = "toggle-row"; row.style.cssText = "margin-top:10px;cursor:pointer"; row.setAttribute("role", "button"); row.tabIndex = 0;
   row.innerHTML = '<div><p style="font-size:14px;font-weight:600">Put Flockr on your phone</p><p style="font-size:11px;color:var(--muted)">Watch how, it takes 20 seconds</p></div><span style="color:var(--muted);font-size:18px">›</span>';
@@ -111,10 +125,4 @@
   document.getElementById("notif-toggle-row")?.before(row);
   const w = document.querySelector("#s-wait .bg");
   if(w){ const b = document.createElement("button"); b.className = "bp"; b.style.cssText = "width:100%;padding:14px;font-size:15px;margin-bottom:14px"; b.textContent = "Put Flockr on your phone"; b.onclick = () => open(); w.before(b); }
-  const plan = document.getElementById("plan-area");
-  if(plan && (IOS || AND)){
-    const c = document.createElement("div"); c.id = "fi-card"; c.hidden = true;
-    c.innerHTML = '<button class="o"><span><img src="/flockr.svg" alt=""></span><span style="width:auto;height:auto"><b>Put Flockr on your phone</b><small>Get your reminders. Watch how</small></span></button>';
-    c.querySelector(".o").onclick = () => open(); plan.before(c);
-  }
 })();
