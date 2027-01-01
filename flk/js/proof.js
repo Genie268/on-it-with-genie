@@ -61,7 +61,7 @@ window.openViewMod = function(i){
 };
 
 /* ── the last thing on the profile: finished early, or asking for a change. Both ask twice ── */
-const goalEnd = row => !goalLocked(row) ? "" : `<details class="fo gend"><summary>Your goal</summary><button type="button" class="gdn" data-g="done">${ci("check", 20)}<span><b>I've already achieved my goal</b><small>Show what you finished, then choose what's next</small></span></button>${"goal_request" in row && row.goal_request?.state !== "waiting" ? '<button type="button" class="glk" data-g="ask">I need to change my goal</button>' : ""}</details>`;
+const goalEnd = row => !goalLocked(row) ? "" : `<details class="fo gend"><summary>${rowIc("flag")}Your goal</summary><button type="button" class="gdn" data-g="done">${ci("check", 20)}<span><b>I've already achieved my goal</b><small>Show what you finished, then choose what's next</small></span></button>${"goal_request" in row && row.goal_request?.state !== "waiting" ? '<button type="button" class="glk" data-g="ask">I need to change my goal</button>' : ""}</details>`;
 const goalEndOn = box => box.querySelectorAll("[data-g]").forEach(b => b.onclick = () => b.dataset.g === "done" ? goalDone() : goalSure());
 function goalSure(){
   const b = sheet(`<div class="sure"><p class="q">${ce(S._row.goal_raw)}</p><p class="mut">This is the goal you signed for these 28 days. Hard days are part of it. Change it only if something real has changed.</p><button class="pb red wide" data-n>Keep my goal</button><button class="glk" data-y>Something real has changed</button></div>`, "Change your goal?");
@@ -116,7 +116,7 @@ async function wall(box, id, name, own){
 }
 
 /* ── my why: a short line others see only after I say so ── */
-const whyMine = row => row.why_line ? `<div class="whm ${row.why_on ? "" : "ask"}"><small>${row.why_on ? "Why you're doing it" : "Show people why you're doing this?"}</small><p>${ce(row.why_line)}</p>${row.why_on ? '<button type="button" class="tkq" data-w="e">Change it</button>' : '<div><button type="button" class="pb red" data-w="y">Show it</button><button type="button" class="pb" data-w="e">Change the words</button></div>'}</div>` : "";
+const whyMine = row => row.why_line ? `<div class="whm ${row.why_on ? "" : "ask"}">${row.why_on ? rowIc("why") : ""}<small>${row.why_on ? "Why you're doing it" : "Show people why you're doing this?"}</small><p>${ce(row.why_line)}</p>${row.why_on ? '<button type="button" class="tkq" data-w="e">Change it</button>' : '<div><button type="button" class="pb red" data-w="y">Show it</button><button type="button" class="pb" data-w="e">Change the words</button></div>'}</div>` : "";
 const whyOn = box => box.querySelectorAll("[data-w]").forEach(b => b.onclick = async () => {
   const save = async (l, on) => { let k; try{ k = await fkRpc("fk_why_set", { p_line:l, p_on:on }); }catch(e){} if(!k || !k.ok) return showToast("That didn't save. Try again.", "error"); S._row = { ...S._row, why_line:k.line, why_on:on }; shut(); showToast(on ? "Others can see your why now" : "Your why is private", "success"); meLoad(); };
   if(b.dataset.w === "y") return save(S._row.why_line, true);

@@ -6,10 +6,10 @@ Only the screens that were meant to change may say CHANGED. Anything else gets f
 ## Approved
 - Look: soft black #191918, thin lines, Plus Jakarta Sans, orange only for today and the one thing to tap. Very little overwhelm.
 - Dashboard: cover with the goal on it, progress that fits the goal (bottles, books, videos, parts, days), 28 days. Seven boxes to a row, always. It should fit one phone screen when it can. One video a day for 28 days shows as ONE set of boxes, with each day's picture in its box.
-- Own profile: cover, photo with a plus sign, why, plan, people, posts, comments. The goal and progress are NOT repeated here.
+- Own profile: cover, photo with a plus sign, why, then one row each for plan, people, posts, comments, settings and goal. Every row has its own icon and is folded until tapped. The goal and progress are NOT repeated here.
 - Someone else's profile: a full page with their goal, why, progress, 28 days, what they've done, comments.
 - "I've already achieved my goal" and "I need to change my goal" are folded at the very bottom, and ask twice.
-- Settings: opened by the gear on Profile. Phone, notifications, light mode, details, account. Nothing about the goal.
+- Settings: a row on Profile, with the others. No gear at the top. Phone, notifications, light mode, details, account. Nothing about the goal.
 - Upload: one box ("What did you do today?") with Photo, Link, Voice.
 - No emojis as icons or buttons. No Copy or Save picture on the plan. No filters or labels on posts.
 
