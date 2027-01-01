@@ -12,6 +12,10 @@ Only the screens that were meant to change may say CHANGED. Anything else gets f
 - Settings: a row on Profile, with the others. No gear at the top. Phone, notifications, light mode, details, account. Nothing about the goal.
 - Upload: one box ("What did you do today?") with Photo, Link, Voice.
 - No emojis as icons or buttons. No Copy or Save picture on the plan. No filters or labels on posts.
+- Flocks: 2 to 4 people, one flock at a time. Ask, accept, say not now, leave, all quietly. Circles on a soft gradient that lights up when everybody uploads. Days together never go down. No ranking between flocks. Phone numbers only when the owner switches it on.
+
+## Words
+- Say "your flock" and "fly together". Never "flocking".
 
 ## Rules
 - Prices and codes never change without Genie agreeing first.
