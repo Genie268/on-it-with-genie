@@ -1,0 +1,2 @@
+-- Applied 1 Jan 2027 as migration flockr_pokes: table fk_pokes, function fk_poke(p_to,p_kind), a 'poke' row in fk_notes,
+-- 'poked' and 'up' in fk_member, 'host_photo' in fk_app. Full text is in the Supabase migration history under that name.

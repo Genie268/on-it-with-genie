@@ -14,7 +14,7 @@ window.renderGoalCard = function(){
   const ok = _seGoal(), g = el("goal-c"), k = goalBySlot(activeSlot()); if(!ok || !g || !k) return ok;
   const t = String(k.goal_summary || k.goal_raw || "Your goal").trim(), ph = hasCover(k);
   g.className = "card mb10 goal-cover-card fkg" + (ph ? " pho" : "");
-  g.innerHTML = `<div class="gtop"><small>By ${FkForm.lastDay()}</small><button type="button" class="gcv" onclick="openCoverPicker()" aria-label="${ph ? "Change the cover photo" : "Add a cover photo"}">${ci("img", 19)}</button></div><p class="gbig ${t.length > 90 ? "xs" : t.length > 45 ? "s" : ""}">${ce(t.replace(/\s*\n+\s*/g, " "))}</p>${S._row?.daily ? `<p class="gdy">${ci("rep", 17)}<span>${ce(S._row.daily.replace(/\s*\n+\s*/g, " "))}</span></p>` : ""}`;
+  g.innerHTML = `<div class="gtop"><small>By ${FkForm.lastDay()}</small><button type="button" class="gcv" onclick="openCoverPicker()" aria-label="${ph ? "Change the cover photo" : "Add a cover photo"}">${ci("img", 19)}</button></div><p class="gbig ${t.length > 90 ? "xs" : t.length > 45 ? "s" : ""}">${ce(t.replace(/\s*\n+\s*/g, " "))}</p>${S._row?.daily ? `<p class="gdy"><b>Every day</b><span>${ce(S._row.daily.replace(/\s*\n+\s*/g, " "))}</span></p>` : ""}`;
   fkCount(); return ok;
 };
 window.openAddGoal = () => {};
@@ -45,10 +45,11 @@ window.openCoverPicker = function(){
 
 /* ── the goal card on the profile ── */
 const goalLocked = r => r && r.review === "approved";
-function goalBlock(row){
-  const d = { ...FkForm.fromRow(row), goal:row.goal_raw || S.user.answers.goal }, q = row.goal_request, p = TP || { k:"daily", day:S.day, days:S.uploads.map((u, i) => u ? i + 1 : 0).filter(Boolean) };
+/* the plan on the profile. The goal and its progress live on the dashboard only */
+function planBlock(row){
+  const d = { ...FkForm.fromRow(row), goal:row.goal_raw || S.user.answers.goal }, q = row.goal_request;
   const ask = q && q.state === "waiting" ? `<div class="gq"><b>You asked to change your goal</b><p>To: ${ce(q.goal)}</p><small>Your coach is looking at it. We'll tell you here and by email.</small></div>` : q && q.state === "no" && Date.now() - Date.parse(q.answered) < 5 * 864e5 ? `<div class="gq"><b>Your coach wants you to keep this goal</b>${q.note ? `<p>${ce(q.note)}</p>` : ""}</div>` : "";
-  return `${tPage(d.goal || "", row.daily || "", p, true)}${ask}<details class="fo"><summary>Your plan</summary>${[["What I want by December", d.year], ["Why now", d.reason], ["What could stop me", d.stop], ["Someone I respect", d.person]].filter(x => x[1]).map(x => `<p><small>${x[0]}</small>${ce(x[1])}</p>`).join("")}${FkForm.keepBtns}${"goal_request" in row && goalLocked(row) && (!q || q.state !== "waiting") ? '<button class="glk" id="me-e">Ask to change my goal</button>' : ""}</details>`;
+  return `${ask}<details class="fo" open><summary>Your plan</summary>${[["What I want by December", d.year], ["Why now", d.reason], ["What could stop me", d.stop]].filter(x => x[1]).map(x => `<p><small>${x[0]}</small>${ce(x[1])}</p>`).join("")}${FkForm.keepBtns}${"goal_request" in row && goalLocked(row) && (!q || q.state !== "waiting") ? '<button class="glk" id="me-e">Ask to change my goal</button>' : ""}</details>`;
 }
 function goalAsk(){
   const r = S._row || {}, b = sheet(`<form class="gaf"><p class="mut">Your goal is set for the 28 days. If something real has changed, tell your coach and they'll decide.</p><label class="fl2">What should it change to?<textarea id="ga-g" rows="2" maxlength="600">${ce(r.goal_raw || "")}</textarea></label><label class="fl2">What will you do each day?<textarea id="ga-d" rows="2" maxlength="400">${ce(r.daily || "")}</textarea></label><label class="fl2">What changed?<textarea id="ga-w" rows="3" maxlength="600" placeholder="Say it plainly"></textarea></label><button class="pb red wide">Send to my coach</button></form>`, "Ask to change my goal");
