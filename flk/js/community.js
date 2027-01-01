@@ -49,7 +49,6 @@ const COVER = `<svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" a
 const CB = (x, y, z, f) => `<g transform="translate(${x} ${y}) rotate(-14) scale(${z})" fill="${f}"><path d="M-118,44 C-70,34 -52,-4 -4,-14 C26,-20 44,-34 70,-34 C88,-34 98,-24 122,-18 C98,-10 92,2 78,20 C54,52 6,62 -34,50 C-62,46 -88,58 -126,72 C-112,60 -108,52 -118,44Z"/><path d="M44,-24 C30,-74 -18,-112 -86,-122 C-72,-72 -50,-30 -12,2 C10,4 36,-4 44,-24Z"/></g>`;
 const COVER2 = [["#26211E", "#F1E9DD", "#C9553A", "#3A2A24"], ["#1F2622", "#F1E9DD", "#93BFA0", "#2C3831"], ["#25222B", "#F1E9DD", "#C3A6D8", "#35303E"]].map(([bg, a, c, d], i) => `<svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="260" fill="${bg}"/><circle cx="${[455, 330, 400][i]}" cy="${[150, 260, 120][i]}" r="${[150, 190, 170][i]}" fill="${d}"/>${CB([430, 380, 440][i], [130, 120, 140][i], .8, a)}${CB([285, 240, 300][i], [90, 150, 80][i], .36, c)}${CB([520, 520, 540][i], [55, 70, 200][i], .28, c)}</svg>`);
 const coverHTML = t => `<div class="cover">${t.image ? `<img src="${ce(t.image)}" alt="">` : COVER}<div class="ct"><small>${new Date(Math.max(Date.now(), Date.parse(FK.starts_on))).toLocaleDateString("en-GB", { month:"long", year:"numeric" })}</small><h1>${ce(t.title)}</h1><p>${ce(t.line)}</p></div></div>`;
-const RX = { love:["❤️", "Love"], fire:["🔥", "Fire"], clap:["👏", "Well done"], strong:["💪", "Strong"], laugh:["😂", "Funny"] };
 const TAG = { win:"Win", help:"Needs help", learned:"Learned" };
 let CF = { posts:[], more:false, topic:"" }, PS = {};          // PS: every post on screen, by id
 const meId = () => S.user?.supabaseId, buzz = n => { try{ navigator.vibrate && navigator.vibrate(n); }catch(e){} }, first1 = n => String(n || "").split(" ")[0];
@@ -103,7 +102,7 @@ function askCard(){
 }
 function tip(){
   if(fkSeen("flk_tip_comm")) return;
-  el("ctip").innerHTML = `<div class="tipc"><b>How this works</b><ul><li>${ci("cheer")}Tap to cheer. Hold it for more</li><li>${ci("reply")}Tap Reply to talk under a post</li><li><i></i>A red ring means they showed up today</li></ul><button class="pb">Got it</button></div>`;
+  el("ctip").innerHTML = `<div class="tipc"><b>How this works</b><ul><li>${ci("cheer")}Tap the heart to cheer someone</li><li>${ci("reply")}Tap Reply to talk under a post</li><li><i></i>A red ring means they showed up today</li></ul><button class="pb">Got it</button></div>`;
   el("ctip").querySelector("button").onclick = () => { fkOnce("flk_tip_comm"); el("ctip").innerHTML = ""; };
 }
 function feed(box, posts, more){
@@ -119,12 +118,13 @@ function pollHTML(p){
   return `<div class="pl ${done ? "dn" : ""}">${p.poll.o.map((o, i) => { const c = t ? Math.round(o.n / t * 100) : 0; return `<button data-v="${i}" aria-pressed="${my === i}">${done ? `<i style="width:${c}%"></i>` : ""}<span>${ce(o.t)}</span>${done ? `<b>${c}%</b>` : ""}</button>`; }).join("")}<small>${t} ${t === 1 ? "vote" : "votes"}${done ? ". Tap another to change yours." : ""}</small></div>`;
 }
 function postHTML(p, full){
+  let lk = ""; if(p.kind === "proof" && p.body){ lk = (p.body.match(/Link:\s*(https?:\/\/\S+)\s*$/i) || [])[1] || ""; if(lk) p = { ...p, body:noteOf({ note:p.body }) }; }
   const long = !full && !p.who?.host && (p.body || "").length > 420, body = long ? p.body.slice(0, 360).replace(/\s+\S*$/, "") + "..." : p.body;
   return `<article class="po" data-id="${p.id}"><button class="av" data-who="${p.who.id}" aria-label="${ce(p.who.name)}">${face(p.who, 44)}</button><div class="pm"><header><button data-who="${p.who.id}"><b>${ce(p.who.name)}</b></button>${p.who.host ? '<span class="tg">Host</span>' : ""}${p.kind === "proof" ? `<span class="tg d">Day ${p.day}</span>` : ""}<time>${ago(p.at)}${p.edited ? ", edited" : ""}</time><button class="mo3" data-more aria-label="More">${ci("more", 20)}</button></header>
-    ${p.pinned || p.topic ? `<p class="mk">${p.pinned ? `<span>${ci("pin", 14)}Pinned</span>` : ""}${p.topic ? `<span class="${p.topic}">${TAG[p.topic]}</span>` : ""}</p>` : ""}${p.goal ? `<p class="gl">${ce(p.goal)}</p>` : ""}${p.ask ? `<p class="qa">${ce(p.ask)}</p>` : ""}${body ? `<p class="ptx ${!p.image && !p.voice && !p.poll && !p.ask && body.length < 70 && !/https?:/.test(body) ? "shrt" : ""}">${golink({ ...p, body })}${long ? ' <button class="rm" data-th>Read more</button>' : ""}</p>` : ""}${p.image ? `<button class="im" data-im="${ce(p.image)}" aria-label="Open photo"><img src="${ce(p.image)}" alt="" loading="lazy"></button>` : ""}${p.voice ? voiceHTML(p.voice) : ""}${p.poll ? `<div data-poll>${pollHTML(p)}</div>` : ""}${acts(p)}${full ? "" : lastHTML(p)}</div></article>`;
+    ${p.pinned || p.topic ? `<p class="mk">${p.pinned ? `<span>${ci("pin", 14)}Pinned</span>` : ""}${p.topic ? `<span class="${p.topic}">${TAG[p.topic]}</span>` : ""}</p>` : ""}${p.goal ? `<p class="gl">${ce(p.goal)}</p>` : ""}${p.ask ? `<p class="qa">${ce(p.ask)}</p>` : ""}${body ? `<p class="ptx ${!p.image && !p.voice && !p.poll && !p.ask && body.length < 70 && !/https?:/.test(body) ? "shrt" : ""}">${golink({ ...p, body })}${long ? ' <button class="rm" data-th>Read more</button>' : ""}</p>` : ""}${p.image ? `<button class="im" data-im="${ce(p.image)}" aria-label="Open photo"><img src="${ce(p.image)}" alt="" loading="lazy"></button>` : ""}${lk ? linkCard(lk) : ""}${p.voice ? voiceHTML(p.voice) : ""}${p.poll ? `<div data-poll>${pollHTML(p)}</div>` : ""}${acts(p)}${full ? "" : lastHTML(p)}</div></article>`;
 }
 const lastHTML = p => `<div class="lr" data-lr>${(p.last || []).length ? `<button data-th>${p.replies > p.last.length ? `<small>See all ${p.replies} replies</small>` : ""}${p.last.map(x => `<span><b>${ce(x.n)}</b> ${ce(x.b)}</span>`).join("")}</button>` : ""}</div>`;
-const actIn = p => `<button data-ch aria-pressed="${!!p.cheered}" aria-label="Cheer. Hold for more">${p.my && p.my !== "love" ? `<em>${RX[p.my][0]}</em>` : ci("cheer")}<span>${p.my ? RX[p.my][1] : "Cheer"}</span></button><button data-th>${ci("reply")}<span>${p.replies ? p.replies + (p.replies === 1 ? " reply" : " replies") : "Reply"}</span></button>${p.cheers ? `<button class="rx" data-rx aria-label="${p.cheers} cheers. See who">${(p.rx?.length ? p.rx : ["love"]).slice(0, 3).map(k => `<em>${RX[k][0]}</em>`).join("")}<b>${p.cheers}</b></button>` : ""}`;
+const actIn = p => `<button data-ch aria-pressed="${!!p.cheered}" aria-label="${p.cheered ? "Take back your cheer" : "Cheer"}">${ci("cheer")}<span>${p.cheered ? "Cheered" : "Cheer"}</span></button><button data-th>${ci("reply")}<span>${p.replies ? p.replies + (p.replies === 1 ? " reply" : " replies") : "Reply"}</span></button>${p.cheers ? `<button class="rx" data-rx aria-label="${p.cheers} cheers. See who">${ci("cheer", 16)}<b>${p.cheers}</b></button>` : ""}`;
 const acts = p => `<footer>${actIn(p)}</footer>`;
 /* tap links: a word in [square brackets] in Genie's own posts and updates takes people straight to the thing. Nobody else's brackets do anything */
 const GO = [["ntf", /notif/i, "Notifications", "turn on notifications"], ["phone", /phone|home screen|install/i, "Put on phone", "put Flockr on your phone"], ["proof", /proof|upload/i, "Upload proof", "upload your proof"], ["dash", /dashboard/i, "Dashboard", "open your dashboard"]];
@@ -143,27 +143,15 @@ async function react(id, kind){
   Object.assign(p, { my:off ? null : k, cheered:!off, cheers:p.cheers + (off ? -1 : p.my ? 0 : 1), rx:off ? (p.cheers > 1 ? p.rx : []) : [...new Set([...(p.rx || []), k])] }); repaint(id); if(!off){ buzz(12); document.querySelectorAll(`[data-id="${id}"] [data-ch]`).forEach(b => b.classList.add("pop")); }
   try{ const r = await fkRpc("fk_cheer", { p_post:id, p_kind:k }); if(!r.ok) throw 0; fresh(r.post); }catch(e){ PS[id] = Object.assign(p, old); repaint(id); showToast("That didn't go through. Check your data.", "error"); }
 }
-/* hold the heart to choose */
-let hold = null, held = false;
-function picker(b, id){
-  held = true; buzz(20); document.querySelector(".rxp")?.remove(); const x = document.createElement("div"), r = b.getBoundingClientRect(); x.className = "rxp"; x.setAttribute("role", "menu");
-  x.innerHTML = Object.entries(RX).map(([k, v]) => `<button role="menuitem" data-k="${k}" aria-label="${v[1]}" class="${PS[id]?.my === k ? "on" : ""}">${v[0]}</button>`).join(""); document.body.append(x);
-  x.style.left = Math.max(10, Math.min(r.left - 6, innerWidth - x.offsetWidth - 10)) + "px"; x.style.top = Math.max(10, r.top - x.offsetHeight - 6) + "px";
-  const out = e => { if(x.contains(e.target)) return; x.remove(); removeEventListener("pointerdown", out, true); }; setTimeout(() => addEventListener("pointerdown", out, true), 0); addEventListener("scroll", () => x.remove(), { once:true, capture:true });
-  x.onclick = e => { const k = e.target.closest("[data-k]"); if(k){ x.remove(); removeEventListener("pointerdown", out, true); if(PS[id]?.my !== k.dataset.k) react(id, k.dataset.k); } };
-}
 let lastIm = 0, imT = null;
 function wire(box){
-  box.onpointerdown = e => { const b = e.target.closest("[data-ch]"); held = false; clearTimeout(hold); if(b) hold = setTimeout(() => picker(b, b.closest("[data-id]").dataset.id), 380); };
-  box.onpointerup = box.onpointercancel = box.onpointerleave = () => clearTimeout(hold);
-  box.oncontextmenu = e => { if(e.target.closest("[data-ch]")) e.preventDefault(); };
   box.onclick = async e => {
     const b = e.target.closest("button"); if(!b) return; const art = b.closest("[data-id]"), id = art?.dataset.id;
     if(b.dataset.who) return person(b.dataset.who);
-    if(b.dataset.im){ if(Date.now() - lastIm < 300){ clearTimeout(imT); lastIm = 0; b.insertAdjacentHTML("beforeend", '<span class="hb">❤️</span>'); setTimeout(() => b.querySelector(".hb")?.remove(), 800); if(!PS[id]?.my) react(id, "love"); return; } lastIm = Date.now(); imT = setTimeout(() => photo(b.dataset.im), 300); return; }
+    if(b.dataset.im){ if(Date.now() - lastIm < 300){ clearTimeout(imT); lastIm = 0; b.insertAdjacentHTML("beforeend", `<span class="hb">${ci("cheer", 70)}</span>`); setTimeout(() => b.querySelector(".hb")?.remove(), 800); if(!PS[id]?.my) react(id, "love"); return; } lastIm = Date.now(); imT = setTimeout(() => photo(b.dataset.im), 300); return; }
     if(b.dataset.yt) { b.outerHTML = `<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0&playsinline=1" title="Video" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`; return; }
     if("au" in b.dataset) return playVoice(b.closest(".vn"));
-    if("ch" in b.dataset){ if(held){ held = false; return; } return react(id); }
+    if("ch" in b.dataset)return react(id);
     if("rx" in b.dataset) return whoCheered(id);
     if(b.dataset.v !== undefined && b.closest("[data-poll]")){ const n = +b.dataset.v, p = PS[id]; if(!p || p.poll.my === n) return; buzz(12); try{ const r = await fkRpc("fk_vote", { p_post:id, p_opt:n }); if(!r.ok) throw 0; fresh(r.post); }catch(x){ showToast("Your vote didn't go through", "error"); } return; }
     if("th" in b.dataset){ if(!b.closest("#fk-sheet .tp")) thread(id); else el("rf-i")?.focus(); return; }
@@ -181,7 +169,7 @@ const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStar
 function photo(u){ const d = document.createElement("div"); d.className = "lbx"; d.innerHTML = `<img src="${ce(u)}" alt=""><button aria-label="Close">×</button>`; d.onclick = () => d.remove(); document.body.append(d); }
 function sheet(html, title){
   let s = el("fk-sheet"); if(!s){ s = document.createElement("div"); s.id = "fk-sheet"; document.body.append(s); s.onclick = e => { if(e.target === s) shut(); }; }
-  clearInterval(thT); s.onleave?.(); s.onleave = null;
+  clearInterval(thT); s.onleave?.(); s.onleave = null; s.className = "";
   s.innerHTML = `<div class="in" role="dialog" aria-modal="true" aria-label="${ce(title)}"><header><b>${ce(title)}</b><button aria-label="Close">×</button></header><div class="bx">${html}</div></div>`; s.hidden = false; s.querySelector("header button").onclick = shut; return s.querySelector(".bx");
 }
 let thT = null;
@@ -189,7 +177,7 @@ const shut = () => { clearInterval(thT); const s = el("fk-sheet"); if(s){ s.onle
 document.addEventListener("keydown", e => { if(e.key === "Escape"){ const l = document.querySelector(".lbx"); l ? l.remove() : shut(); } });
 async function whoCheered(id){
   const b = sheet(wait, "Cheers"); let r = []; try{ r = await fkRpc("fk_reacts", { p_post:id }); }catch(e){}
-  b.innerHTML = r.length ? r.map(x => `<button class="wh" data-who="${x.w.id}">${face(x.w, 42)}<b>${ce(x.w.name)}</b><em>${RX[x.k][0]}</em></button>`).join("") : '<div class="none"><p>No cheers yet.</p></div>'; b.onclick = e => { const w = e.target.closest("[data-who]"); if(w) person(w.dataset.who); };
+  b.innerHTML = r.length ? r.map(x => `<button class="wh" data-who="${x.w.id}">${face(x.w, 42)}<b>${ce(x.w.name)}</b><em>${ci("cheer", 18)}</em></button>`).join("") : '<div class="none"><p>No cheers yet.</p></div>'; b.onclick = e => { const w = e.target.closest("[data-who]"); if(w) person(w.dataset.who); };
 }
 function more(arg, p, gone){
   const own = p && p.who?.id === meId(), boss = !!S._row?.owner;
@@ -244,7 +232,7 @@ function compose(o = {}){
 async function thread(id, target){
   const b = sheet(wait, "Post"); let r, to = null, n = -1, sig = ""; const get = async () => { try{ return await fkRpc("fk_thread", { p_post:id }); }catch(e){} };
   r = await get(); if(!r || !r.ok){ b.innerHTML = '<div class="none"><p>This post is no longer here.</p></div>'; return; } if(!document.contains(b)) return;
-  const g = r.post.kind === "genie"; PS[id] = r.post; b.classList.add("thr");
+  if(r.post.kind === "wall") return r.post.who.id === meId() ? (shut(), fkTab("me")) : person(r.post.who.id); const g = r.post.kind === "genie"; PS[id] = r.post; b.classList.add("thr");
   b.innerHTML = `<div class="ts"><div class="tp">${g ? `<article class="up" data-id="${id}">${vid(r.post)}${r.post.title ? `<h2>${ce(r.post.title)}</h2>` : ""}${r.post.body ? `<p class="ptx">${golink(r.post)}</p>` : ""}${acts(r.post)}</article>` : postHTML(r.post, true)}</div><div class="rl"></div></div><form class="rf"><p class="rto" hidden></p><div>${face({ name:S.user?.name, photo:S.user?.photo }, 36)}<textarea id="rf-i" rows="1" maxlength="600" placeholder="${g ? "Write a reply" : `Reply to ${ce(first1(r.post.who.name))}`}" aria-label="Write a reply"></textarea><button class="sd" aria-label="Send" disabled>${ci("send", 22)}</button></div></form>`;
   const ts = b.querySelector(".ts"), rl = b.querySelector(".rl"), f = b.querySelector("form"), i = el("rf-i"), sd = f.querySelector(".sd"), rt = f.querySelector(".rto"); wire(b.querySelector(".tp"));
   const paint = down => { const s = JSON.stringify(r.replies.map(x => [x.id, x.likes, x.liked, x.body])); if(s === sig) return; sig = s;
@@ -260,16 +248,15 @@ async function thread(id, target){
     if(!k || !k.ok){ sd.disabled = false; return showToast("That didn't send. Try again.", "error"); } buzz(12); i.value = ""; to = null; rt.hidden = true; size(); const x = await get(); if(x?.ok && document.contains(b)){ r = x; paint(true); fresh(x.post); } };
 }
 const PLUS = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-/* one tap on someone's profile. Ready-made words, so there is nothing to police. Each one once a day */
-const POKE = { hi:["hand", "Say hi", "says hi"], go:["flame", "Keep going", "says keep going"], well:["thumb", "Well done", "says well done"], wait:["eye", "Waiting for your proof", "is waiting for your proof today"] };
 const strip = (days, day) => `<div class="st28">${Array.from({ length:28 }, (_, i) => `<i class="${days.includes(i + 1) ? "on" : i + 1 < day ? "ms" : ""}"></i>`).join("")}</div>`;
 async function person(id){
   if(id === meId()){ shut(); return fkTab("me"); }
   const b = sheet(wait, "Member"); let r, f; try{ [r, f] = await Promise.all([fkRpc("fk_member", { p_id:id }), fkRpc("fk_feed", { p_member:id })]); }catch(e){} if(!r || !r.ok){ b.innerHTML = '<div class="none"><p>This profile is no longer here.</p></div>'; return; }
-  const pk = `<div class="pk" role="group" aria-label="Send ${ce(first1(r.who.name))} something">${Object.entries(POKE).filter(([k]) => k !== (r.up ? "wait" : "well") && !(k === "wait" && !(r.day > 0 && r.day < 29))).map(([k, v]) => { const on = (r.poked || []).includes(k); return `<button type="button" data-pk="${k}" ${on ? "disabled" : ""}>${ci(v[0], 20)}<span>${on ? "Sent" : v[1]}</span></button>`; }).join("")}</div>`;
-  b.innerHTML = `<div class="pcv">${coverTop(r.cover ? { cover_url:r.cover.url, cover_mode:r.cover.mode } : null, id)}</div><div class="ph up2">${face(r.who, 92)}<div><h2>${ce(r.who.name)}</h2><p>${r.who.host ? "Host of Flockr" : r.day > 0 ? `Day ${Math.min(28, r.day)} of 28` : "Starts soon"}</p></div></div>${r.goal && r.p ? tPage(r.goal, r.daily || "", r.p, pk) : pk}${r.phone ? `<a class="pb red wide wa" href="https://wa.me/${ce(String(r.phone).replace(/\D/g, "").replace(/^0/, "234"))}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ""}<div id="mfeed"></div>`;
-  b.querySelectorAll("[data-pk]").forEach(x => x.onclick = async () => { x.disabled = true; buzz(15); let k; try{ k = await fkRpc("fk_poke", { p_to:id, p_kind:x.dataset.pk }); }catch(e){} if(!k || !k.ok){ x.disabled = false; return showToast("That didn't send. Try again.", "error"); } x.querySelector("span").textContent = "Sent"; showToast(k.up ? `${first1(r.who.name)} has already shown up today` : `${first1(r.who.name)} will see it in Updates`, "success"); });
-  if(f?.posts?.length) feed(el("mfeed"), keep(f.posts));
+  const nm = first1(r.who.name), show = r.who.host ? "" : f?.posts?.length ? "" : r.days.length ? `${nm} is keeping the details private. You can still see the days they showed up.` : `${nm} hasn't uploaded yet. Their first proof will show here.`;
+  b.innerHTML = `<div class="pcv">${coverTop(r.cover ? { cover_url:r.cover.url, cover_mode:r.cover.mode } : null, id)}</div><div class="ph up2">${face(r.who, 92)}<div><h2>${ce(r.who.name)}</h2><p>${r.who.host ? "Host of Flockr" : r.day > 0 ? `Day ${Math.min(28, r.day)} of 28` : "Starts soon"}</p></div><button type="button" class="cmb" aria-label="Write a comment">${ci("reply", 21)}</button></div>${r.goal && r.p ? tPage(r.goal, r.daily || "", r.p, r.why ? `<div class="why"><small>Why ${ce(nm)} is doing it</small><p>${ce(r.why)}</p></div>` : "") : ""}${doneList(r.done)}${r.phone ? `<a class="pb wide wa" href="https://wa.me/${ce(String(r.phone).replace(/\D/g, "").replace(/^0/, "234"))}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ""}<section class="mse"><h3>What ${ce(nm)} has done</h3>${show ? `<p class="mut">${ce(show)}</p>` : ""}<div id="mfeed"></div></section><section class="mse" id="mwall"><h3>Comments</h3><div></div></section>`;
+  el("fk-sheet").classList.add("full"); b.scrollTop = 0;
+  if(f?.posts?.length) feed(el("mfeed"), keep(f.posts)); wall(b.querySelector("#mwall>div"), id, r.who.name);
+  b.querySelector(".cmb").onclick = () => { el("mwall").scrollIntoView({ behavior:"smooth", block:"center" }); setTimeout(() => el("mwall").querySelector("textarea")?.focus({ preventScroll:true }), 350); };
 }
 
 /* ── updates: from Genie, and what happened on your own posts. Opening a side marks it as read, so its number goes away ── */
@@ -283,13 +270,13 @@ async function updLoad(){
   const nums = () => [["genie", ng], ["mine", nm]].forEach(([k, n]) => { const e = el("s-upd").querySelector(`[data-s=${k}] em`); e.hidden = !n; e.textContent = n; });
   const read = async () => { const had = updSeg === "genie" ? ng : nm; if(updSeg === "genie") ng = 0; else nm = 0; nums(); setDot(ng + nm); if(!had) return; try{ setDot(await fkRpc("fk_seen", { p_tab:updSeg })); }catch(e){} if(updSeg === "mine"){ setTimeout(() => el("s-upd").querySelectorAll(".nt.nw").forEach(x => x.classList.add("rd")), 2500); L.forEach(x => x.old = true); } };
   const who = x => x.all.length > 1 ? `<b>${ce(x.all[0])}</b> and ${x.all.length === 2 ? `<b>${ce(x.all[1])}</b>` : x.all.length - 1 + " others"}` : `<b>${ce(x.who.name)}</b>`;
-  const say = { cheer:x => `${who(x)} cheered your ${x.day ? "day " + x.day : "post"}${x.txt && !x.day ? `<q>${ce(x.txt)}</q>` : ""}`, reply:x => `${who(x)} replied to your ${x.day ? "day " + x.day : "post"}<q>${ce(x.txt)}</q>`, back:x => `${who(x)} replied to you<q>${ce(x.txt)}</q>`, like:x => `${who(x)} liked your reply<q>${ce(x.txt)}</q>`, poke:x => `${who(x)} ${(POKE[x.rx] || POKE.hi)[2]}`, check:x => `<b>Your coach saw your day ${x.day}</b>${x.txt ? `<q>${ce(x.txt)}</q>` : ""}`, coach:x => `<b>Your coach</b> sent you a message<q>${ce(x.txt)}</q>`, msg:x => `${who(x)} sent you a private message<q>${ce(x.txt)}</q>` };
-  const ic = x => x.who ? `<span class="nf">${face(x.who, 44)}<i>${x.kind === "cheer" ? RX[x.rx || "love"][0] : x.kind === "poke" ? ci((POKE[x.rx] || POKE.hi)[0], 14) : x.kind === "like" ? "❤️" : x.kind === "msg" ? "✉️" : "💬"}</i></span>` : `<span class="fc ck">${ci(x.kind === "coach" ? "reply" : "check", 22)}</span>`;
+  const say = { cheer:x => `${who(x)} cheered your ${x.day ? "day " + x.day : "post"}${x.txt && !x.day ? `<q>${ce(x.txt)}</q>` : ""}`, reply:x => `${who(x)} replied to your ${x.day ? "day " + x.day : "post"}<q>${ce(x.txt)}</q>`, back:x => `${who(x)} replied to you<q>${ce(x.txt)}</q>`, like:x => `${who(x)} liked your reply<q>${ce(x.txt)}</q>`, wall:x => `${who(x)} commented on your profile<q>${ce(x.txt)}</q>`, check:x => `<b>Your coach saw your day ${x.day}</b>${x.txt ? `<q>${ce(x.txt)}</q>` : ""}`, coach:x => `<b>Your coach</b> sent you a message<q>${ce(x.txt)}</q>`, msg:x => `${who(x)} sent you a private message<q>${ce(x.txt)}</q>` };
+  const ic = x => x.who ? `<span class="nf">${face(x.who, 44)}<i>${ci(x.kind === "cheer" || x.kind === "like" ? "cheer" : "reply", 13)}</i></span>` : `<span class="fc ck">${ci(x.kind === "coach" ? "reply" : "check", 22)}</span>`;
   const paint = () => { el("s-upd").querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === updSeg)); const u = el("ub");
     if(updSeg === "genie"){ u.innerHTML = r.posts.length ? r.posts.map(p => `<article class="up" data-id="${p.id}"><header>${p.pinned ? `<span class="tg">${ci("pin", 14)} Pinned</span>` : ""}<time>${ago(p.at)}</time></header>${vid(p)}${p.image ? `<img class="ui" src="${ce(p.image)}" alt="" loading="lazy">` : ""}${p.title ? `<h2>${ce(p.title)}</h2>` : ""}${p.body ? `<p class="ptx">${golink(p)}</p>` : ""}${acts(p)}</article>`).join("") : `<div class="none">${ci("upd", 44)}<b>Nothing from Genie yet</b><p>His videos, session replays and messages will land here.</p></div>`; wire(u); }
     else { u.onpointerdown = null;
-      u.innerHTML = L.length ? L.map((x, i) => `<button class="nt ${x.nw && !x.old ? "nw" : ""}" data-i="${i}">${ic(x)}<p>${say[x.kind](x)}<time>${ago(x.at)}</time></p></button>`).join("") : `<div class="none">${ci("cheer", 44)}<b>Nothing yet</b><p>When someone says hi, cheers you or replies, you'll see it here.</p></div>`;
-      u.onclick = e => { const b = e.target.closest("[data-i]"); if(!b) return; b.classList.remove("nw"); const x = L[b.dataset.i]; x.nw = false; if(x.kind === "poke") person(x.who.id); else if(x.post) thread(x.post, "end"); else if(x.kind === "msg") location.href = "/flockr/admin"; else { fkTab("dash"); if(x.kind === "coach"){ if(!_chatOpen) toggleFloatingChat(); } else if(S.uploads[x.day - 1]) openViewMod(x.day - 1); } }; } };
+      u.innerHTML = L.length ? L.map((x, i) => `<button class="nt ${x.nw && !x.old ? "nw" : ""}" data-i="${i}">${ic(x)}<p>${say[x.kind](x)}<time>${ago(x.at)}</time></p></button>`).join("") : `<div class="none">${ci("cheer", 44)}<b>Nothing yet</b><p>When someone cheers you, replies or comments, you'll see it here.</p></div>`;
+      u.onclick = e => { const b = e.target.closest("[data-i]"); if(!b) return; b.classList.remove("nw"); const x = L[b.dataset.i]; x.nw = false; if(x.kind === "wall"){ fkTab("me"); setTimeout(() => el("me-w")?.scrollIntoView({ behavior:"smooth", block:"center" }), 700); } else if(x.post) thread(x.post, "end"); else if(x.kind === "msg") location.href = "/flockr/admin"; else { fkTab("dash"); if(x.kind === "coach"){ if(!_chatOpen) toggleFloatingChat(); } else if(S.uploads[x.day - 1]) openViewMod(x.day - 1); } }; } };
   el("s-upd").querySelector(".seg").onclick = e => { const b = e.target.closest("[data-s]"); if(b){ updSeg = b.dataset.s; paint(); read(); } }; nums(); paint(); read();
 }
 
@@ -299,10 +286,10 @@ async function meLoad(){
   const wit = _witList().filter(w => w.status === "accepted" || w.status === "pending"), w0 = wit[0];
   const pr = (i, t, s, b) => `<button class="pr" data-p="${i}"><span>${row.owner && i === 3 ? 2 : i}</span><p><b>${ce(t)}</b>${ce(s)}</p><em>${b}</em></button>`;
   el("s-me").innerHTML = `<div class="wrap pt"><div class="pcv">${coverTop(goalBySlot(activeSlot()), u.supabaseId)}<button type="button" id="me-c" aria-label="Change your cover photo">${ci("img", 20)}</button></div><div class="ph up2"><label class="pe">${face({ name:u.name, photo:u.photo }, 96)}<i>${PLUS}</i><input type="file" accept="image/*" hidden id="me-f" aria-label="Change your photo"></label><div><h1 class="pg">${ce(u.name)}</h1><p>${fkEarly() ? "Starts " + fkStart() : `Day ${S.day} of ${getDur()}`}</p></div><button class="ib" id="me-s" aria-label="Settings">${ci("gear", 24)}</button></div>
-    ${planBlock(row)}
+    ${whyMine(row)}${planBlock(row)}
     <details class="fo" open><summary>${row.owner ? "Your people" : "Your 3 people"}</summary>${pr(1, w0?.witness_name || row.person_name || "Someone you respect", w0 ? (w0.status === "accepted" ? "Said yes" : "Waiting for them to say yes") : row.review === "approved" ? "Not asked yet" : "We ask them once you're accepted", w0?.status === "accepted" ? "See" : w0 ? "Remind" : "Tell them")}${row.owner ? "" : pr(2, "Your coach", "Genie and his team", "Message")}${pr(3, "The community", row.contact_on ? "Your WhatsApp number is showing" : "Your phone number is hidden", "Change")}</details>
-    <details class="fo" open><summary>Your posts</summary><div id="me-p">${wait}</div></details></div>`;
-  el("me-c").onclick = () => openCoverPicker(); el("me-s").onclick = openProfile; el("me-e")?.addEventListener("click", goalAsk); FkForm.keepWire(el("s-me"), () => ({ ...FkForm.fromRow(row), goal:row.goal_raw || u.answers.goal }));
+    <details class="fo" open><summary>Your posts</summary><div id="me-p">${wait}</div></details><details class="fo" open id="me-w"><summary>Comments</summary><div></div></details>${doneList(row.done_goals)}${goalEnd(row)}</div>`;
+  el("me-c").onclick = () => openCoverPicker(); el("me-s").onclick = openProfile; goalEndOn(el("s-me")); whyOn(el("s-me")); if(commOpen()) wall(el("me-w").querySelector("div"), u.supabaseId, u.name, true); else el("me-w").hidden = true;
   el("me-f").onchange = async e => { await handleProfilePhoto(e.target); meLoad(); };
   el("s-me").querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const i = b.dataset.p; if(i === "1") return w0 && w0.status === "pending" ? _witnessShareStep(w0) : openWitnesses(); if(i === "2"){ fkTab("dash"); if(!_chatOpen) toggleFloatingChat(); return; }
     const s = sheet(`<p class="mut">Members see your name, photo, goal and daily proof. Should they also see your WhatsApp number?</p><div class="yn"><button data-v="1" aria-pressed="${!!row.contact_on}">Show my number</button><button data-v="0" aria-pressed="${!row.contact_on}">Hide my number</button></div>`, "Your contact"); s.querySelectorAll("[data-v]").forEach(x => x.onclick = async () => { const on = x.dataset.v === "1"; try{ await fkRpc("fk_contact", { p_on:on }); S._row = { ...row, contact_on:on }; shut(); showToast("Saved", "success"); meLoad(); }catch(z){ showToast("That didn't save", "error"); } }); });

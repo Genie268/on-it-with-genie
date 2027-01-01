@@ -1,0 +1,3 @@
+-- Applied 1 Jan 2027 as flockr_why_wall_done: why_line/why_on/done_goals/goal_from on fk_challengers, post kind 'wall',
+-- fk_why_set, fk_wall, fk_goal_done, fk_why_go (every minute), and edits to fk_feed, fk_pulse, fk_notes, fk_reply, fk_member, fk_prog, fk_protect.
+-- Edge function flockr-why writes the short line. Full text is in the Supabase migration history.
