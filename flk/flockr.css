@@ -278,3 +278,4 @@ a.onlyu{display:flex;align-items:center;justify-content:space-between;gap:14px;m
 .po .lkc{margin-top:10px}
 .okd .pb.red{background:#E2492A!important;color:#121110!important;border:0;font-size:17px;font-weight:700}#fk-sheet .sure .pb.wide{display:block;width:100%}#fk-sheet .sure .glk{margin-top:6px;text-align:center}
 #mod.pfm .pf button{line-height:1}.pf .x,.pf .rm1,.lkr button,.pfx .tka button{padding:0!important;display:grid!important;place-items:center}.lkw{position:relative}.lkw .lkc{padding-right:52px}.lkw .rm1{position:absolute;right:10px;top:50%;margin-top:-17px;background:none;color:var(--mt)}
+#s-dash #goal-c:not(.fkg)>*{visibility:hidden}
