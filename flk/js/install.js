@@ -117,6 +117,14 @@
     box2.hidden = false; const b = box2.querySelectorAll(".o"); if(phone) b[0].onclick = () => open();
     b[b.length - 1].onclick = async () => { if(open1) return inst ? showToast("Open Flockr from your home screen first.", "info", 4000) : open(); if(!canPush() || Notification.permission === "denied") return showToast(s2 + ".", "info", 6000); const ok = await _subscribePush(); if(ok){ showToast("Notifications are on.", "success"); if(typeof _renderNotifToggle === "function") _renderNotifToggle(); } card(); };
   }
+  /* straight to turning notifications on, from a tap link */
+  window.fkNotify = async () => {
+    if(IOS && !INSTALLED) return fkPhone.need() ? open(true) : showToast("Open Flockr from your home screen, then tap this again.", "info", 5000);
+    if(!canPush()) return showToast("Open Flockr in " + (AND ? "Chrome" : "your browser") + " to turn on notifications.", "info", 5000);
+    if(Notification.permission === "denied") return showToast("They're blocked. Open your phone's settings, find Flockr or your browser, and allow notifications.", "info", 7000);
+    if(Notification.permission === "granted" && await pushOn()) return showToast("Your notifications are already on.", "success");
+    const ok = await _subscribePush(); showToast(ok ? "Notifications are on." : "They're still off. Tap it again and choose Allow.", ok ? "success" : "info", 4000); if(ok && typeof _renderNotifToggle === "function") _renderNotifToggle(); card();
+  };
   document.addEventListener("visibilitychange", () => { if(!document.hidden && document.getElementById("s-dash")?.classList.contains("active")) card(); });
   if(INSTALLED) return;
   const row = document.createElement("div"); row.className = "toggle-row"; row.style.cssText = "margin-top:10px;cursor:pointer"; row.setAttribute("role", "button"); row.tabIndex = 0;
