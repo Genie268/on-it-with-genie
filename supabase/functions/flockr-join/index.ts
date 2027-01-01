@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
       if (j.member_id) { const { data: m } = await sb.from("flockr_members").select("token").eq("id", j.member_id).single(); return json({ ok: true, url: url(m!.token) }); }
       const r = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${PAYSTACK}` } });
       const v = await r.json().catch(() => ({}));
-      if (!v?.status || v?.data?.status !== "success" || Number(v.data.amount) < j.amount * 100) return json({ ok: false, error: "unpaid" });
+      if (!v?.status || v?.data?.status !== "success" || Number(v.data.amount) < j.amount * 100 || (v.data.currency && v.data.currency !== "NGN")) return json({ ok: false, error: "unpaid" });
       const m = await member(j.group_id, j.name, j.email, j.phone);
       // the page and Paystack both call this, so only the first one counts the code
       const { data: first } = await sb.from("flockr_joins").update({ member_id: m.id, paid_at: new Date().toISOString() }).eq("ref", reference).is("paid_at", null).select("ref");
