@@ -1,0 +1,27 @@
+# Flockr: what Genie has approved. Don't change these unless he asks.
+
+Before every release: run `OUT=/tmp/before python3 tools/screens/shots.py` on the live version and `OUT=/tmp/after ...` on the new one, then `python3 tools/screens/compare.py /tmp/before /tmp/after`.
+Only the screens that were meant to change may say CHANGED. Anything else gets fixed before it goes out. (Needs Playwright, Pillow and @supabase/supabase-js; see the path near the top of shots.py.)
+
+## Approved
+- Look: soft black #191918, thin lines, Plus Jakarta Sans, orange only for today and the one thing to tap. Very little overwhelm.
+- Dashboard: cover with the goal on it, progress that fits the goal (bottles, books, videos, parts, days), 28 days. Seven boxes to a row, always. It should fit one phone screen when it can. One video a day for 28 days shows as ONE set of boxes, with each day's picture in its box.
+- Own profile: cover, photo with a plus sign, why, plan, people, posts, comments. The goal and progress are NOT repeated here.
+- Someone else's profile: a full page with their goal, why, progress, 28 days, what they've done, comments.
+- "I've already achieved my goal" and "I need to change my goal" are folded at the very bottom, and ask twice.
+- Settings: opened by the gear on Profile. Phone, notifications, light mode, details, account. Nothing about the goal.
+- Upload: one box ("What did you do today?") with Photo, Link, Voice.
+- No emojis as icons or buttons. No Copy or Save picture on the plan. No filters or labels on posts.
+
+## Rules
+- Prices and codes never change without Genie agreeing first.
+- Only Genie opens Community. Never email members without telling him first.
+- A person's why stays private until they tap Show it, unless they signed the form after 1:30pm on 1 January 2027.
+- We take people's word for their numbers.
+- Unclear goals don't get in.
+
+## Mistakes, so they don't happen again
+- 1 Jan 2027: progress shown on both dashboard and own profile. Then removed from everybody's profile when only the own one was meant. Ask when "remove this" could mean two things.
+- 1 Jan 2027: cover photos never saved (the database refused the position), and a new style hid them. Test saving against the real database.
+- 1 Jan 2027: video boxes went four to a row above a second set of 28, which made a long scroll. Look at the whole page, not only the part being built.
+- 31 Dec 2026: a discount code was made without being discussed.

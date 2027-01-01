@@ -38,7 +38,7 @@ const tPage = (goal, daily, p, mid = "") => `<div class="tk" style="--c:${tCol(p
 /* ── mine ── */
 let TP = null;
 async function tLoad(){ try{ const p = await fkRpc("fk_prog_me"); if(p && p.k) tSet(p); }catch(e){} return TP; }
-function tSet(p){ if(!p || !p.k) return; TP = p; const b = el("fk-tk"); if(b){ b.style.setProperty("--c", tCol(p)); b.innerHTML = tHTML(p, true); b.hidden = false; } }
+function tSet(p){ if(!p || !p.k) return; TP = p; const b = el("fk-tk"); if(b){ b.style.setProperty("--c", tCol(p)); b.innerHTML = tHTML(p, true); b.hidden = tOne(p); }  tGrid(); }
 document.addEventListener("click", async e => {
   const b = e.target.closest?.("[data-tk]"); if(!b) return; const k = b.dataset.tk;
   if(k === "up") return fkTab("dash"), setTimeout(() => openMod(), 60);
@@ -54,7 +54,10 @@ document.addEventListener("click", async e => {
 const _tDash = window.renderDash;
 window.renderDash = function(){ _tDash(); if(!fkEarly()){ if(TP) tSet(TP); tLoad(); } tGrid(); };
 /* the boxes: plain numbers, a tick when it's done */
-function tGrid(){ const g = el("d-grid"); if(!g) return; const up = S.uploads.filter(Boolean).length, past = Math.min(getDur(), S.day) - (S.uploads[S.day - 1] ? 0 : 1); [...g.children].forEach((c, i) => { const n = c.querySelector(".dn"), s = c.querySelector(".ds"); if(n) n.textContent = i + 1; if(s && /NOW/.test(s.textContent)) s.textContent = ""; if(s && s.textContent.trim() === "-") s.textContent = "–"; }); const l = el("grid-lbl"); if(l){ l.textContent = "28 days"; const k = l.nextElementSibling; if(k){ k.className = "gcn"; k.removeAttribute("style"); k.textContent = past > 0 ? `${up} of ${past} shown up` : ""; } } }
+/* one piece a day for 28 days: the wall and the 28 days are the same boxes, so they show once, with each day's picture in its own box */
+const tOne = p => !!p && p.k === "wall" && p.n === 28;
+function tGrid(){ const g = el("d-grid"); if(!g) return; const one = tOne(TP), tk = el("fk-tk"); if(tk && one) tk.hidden = true; g.classList.toggle("wl", one); const up = S.uploads.filter(Boolean).length, past = Math.min(getDur(), S.day) - (S.uploads[S.day - 1] ? 0 : 1); [...g.children].forEach((c, i) => { const n = c.querySelector(".dn"), s = c.querySelector(".ds"); if(n) n.textContent = i + 1; if(s && /NOW/.test(s.textContent)) s.textContent = ""; if(s && s.textContent.trim() === "-") s.textContent = "–"; }); const l = el("grid-lbl"); if(l){ l.textContent = "28 days"; const k = l.nextElementSibling; if(k){ k.className = "gcn"; k.removeAttribute("style"); k.textContent = past > 0 ? `${up} of ${past} shown up` : ""; if(one){ l.textContent = `${tCap(TP.u)} ${TP.v}`; k.innerHTML = `<em>${tNum(TP.total)}</em> of ${tNum(TP.n)}`; k.style.setProperty("--c", tCol(TP)); } } }
+  if(one) [...g.children].forEach((c, i) => { const x = (TP.wall || []).find(w => w.d === i + 1), y = x && YTS(x.l)[0], src = y ? `https://i.ytimg.com/vi/${y}/mqdefault.jpg` : x?.img; c.classList.toggle("pic", !!src && c.classList.contains("up")); if(src && c.classList.contains("up")) c.style.backgroundImage = `url("${encodeURI(decodeURI(src))}")`; }); }
 const _tGrid = window.renderGrid; window.renderGrid = function(){ _tGrid(); tGrid(); };
 
 /* ── when they upload: one question that fits the goal ── */
