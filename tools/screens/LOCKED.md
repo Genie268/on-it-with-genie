@@ -12,6 +12,7 @@ Only the screens that were meant to change may say CHANGED. Anything else gets f
 - The dashboard asks people once, under the goal, to show their why. It goes away once they answer. Genie sees everybody's why on their profile, marked as private until they show it.
 - Settings: a row on Profile, with the others. No gear at the top. Phone, notifications, light mode, details, account. Nothing about the goal.
 - Upload: one box ("What did you do today?") with Photo, Link, Voice.
+- Links inside posts are white and bold with a thin grey line, never orange.
 - No emojis as icons or buttons. No Copy or Save picture on the plan. No filters or labels on posts.
 - Teams (called flocks in the code): 2 to 4 people, one team at a time. Genie's test: can it be understood without being explained? No how-it-works text, no extra labels. Ask, accept, say not now, leave, all quietly. Circles on a soft gradient that lights up when everybody uploads. No ranking between teams. Phone numbers only when the owner switches it on.
 
