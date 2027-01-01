@@ -1,4 +1,4 @@
-/* How each member's progress shows, on their own dashboard only: one part that fits their goal.
+/* How each member's progress shows, on their dashboard and when others open their profile: one part that fits their goal.
    count: a number to reach, drawn as the thing they're counting. wall: pieces they post, one box each. steps: parts of one big thing. daily: a habit.
    The server picks it when they're accepted (function flockr-track). Genie can change it in admin > Approvals. */
 const TI = { /* 24 x 24, drawn so they read small. f = the filled look */
@@ -25,11 +25,16 @@ function tWall(p, me){
 }
 function tSteps(p, me){
   const s = p.steps || [], d = s.filter(x => x.d).length, cur = s.findIndex(x => !x.d);
-  if(!s.length) return me ? `<div class="tkh"><b>The parts of it</b></div><p class="tkn">Big things are easier in parts. Write 3 to 5, then tick each one when it's done.</p><button type="button" class="tkgo" data-tk="steps">Write the parts</button>` : `<div class="tkh"><b>Days shown up</b><span><em>${p.days.length}</em></span></div>`;
+  if(!s.length) return me ? `<div class="tkh"><b>The parts of it</b></div><p class="tkn">Big things are easier in parts. Write 3 to 5, then tick each one when it's done.</p><button type="button" class="tkgo" data-tk="steps">Write the parts</button>` : "";
   return `<div class="tkh"><b>Parts finished</b><span><em>${d}</em> of ${s.length}</span></div><ul class="tkp">${s.map((x, i) => `<li class="${x.d ? "ok" : i === cur ? "cur" : ""}"><${me ? `button type="button" data-tk="tick" data-i="${i}" aria-pressed="${!!x.d}"` : "div"}><i>${x.d ? ci("check", 15) : ""}</i><span>${ce(x.t)}</span><small>${x.d ? "Day " + x.d : i === cur ? "Now" : ""}</small></${me ? "button" : "div"}></li>`).join("")}</ul>${me ? '<button type="button" class="tkq" data-tk="steps">Change the parts</button>' : ""}`;
 }
 function tDaily(p){ let r = 0; for(let d = p.days.includes(p.day) ? p.day : p.day - 1; d > 0 && p.days.includes(d); d--) r++; const t = p.days.length; return `<div class="tkh"><b>Days done</b></div><div class="tkb"><strong>${t}</strong><span>of 28</span></div><p class="tkn">${!t ? "It starts with today." : r > 1 ? `${r} days in a row.` : "One day at a time."}</p>`; }
 const tHTML = (p, me) => p ? ({ count:tCount, wall:tWall, steps:tSteps }[p.k] || tDaily)(p, me) : "";
+/* what you see when you open another member's profile: their goal, their progress, their 28 days. Your own profile doesn't repeat this, it's on your dashboard */
+function tDays(p){ const past = Math.max(0, Math.min(28, p.day) - (p.days.includes(p.day) ? 0 : 1)); return `<div class="tkd"><div class="tkh"><b>28 days</b><span>${past > 0 ? `${p.days.length} of ${past} shown up` : "Day 1 is today"}</span></div><div>${Array.from({ length:28 }, (_, i) => { const d = i + 1, on = p.days.includes(d); return `<i class="${on ? "d" : d === p.day ? "t" : d < p.day ? "m" : ""}">${on ? ci("check", 13) : d < p.day ? "–" : d}</i>`; }).join("")}</div></div>`; }
+const tGoal = (goal, daily) => `<div class="tkg"><small>By ${FkForm.lastDay()}</small><h2 class="${goal.length > 110 ? "xs" : goal.length > 60 ? "s" : ""}">${ce(goal.replace(/\s*\n+\s*/g, " "))}</h2>${daily ? `<p><b>Every day</b><span>${ce(daily.replace(/\s*\n+\s*/g, " "))}</span></p>` : ""}</div>`;
+const tPage = (goal, daily, p, mid = "") => `<div class="tk" style="--c:${tCol(p)}">${tGoal(goal, daily)}${mid}<div class="tkm">${tHTML(p)}</div>${tDays(p)}</div>`;
+
 /* ── mine ── */
 let TP = null;
 async function tLoad(){ try{ const p = await fkRpc("fk_prog_me"); if(p && p.k) tSet(p); }catch(e){} return TP; }
