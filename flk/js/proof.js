@@ -116,7 +116,7 @@ async function wall(box, id, name, own){
 }
 
 /* ── my why: a short line others see only after I say so ── */
-const whyMine = row => row.why_line ? `<div class="whm ${row.why_on ? "" : "ask"}">${row.why_on ? rowIc("why") : ""}<small>${row.why_on ? "Why you're doing it" : "Show people why you're doing this?"}</small><p>${ce(row.why_line)}</p>${row.why_on ? '<button type="button" class="tkq" data-w="e">Change it</button>' : '<div><button type="button" class="pb red" data-w="y">Show it</button><button type="button" class="pb" data-w="e">Change the words</button></div>'}</div>` : "";
+const whyMine = row => row.why_line ? `<div class="whm ${row.why_on ? "" : "ask"}">${row.why_on ? rowIc("why") : ""}<small>${row.why_on ? "Why you're doing it" : "Show this to other members?"}</small><p>${ce(row.why_line)}</p>${row.why_on ? '<button type="button" class="tkq" data-w="e">Change it</button>' : '<div><button type="button" class="pb red" data-w="y">Show it</button><button type="button" class="pb" data-w="e">Change the words</button></div>'}</div>` : "";
 /* asked once on the dashboard too, under the goal, until they answer */
 const whyDash = () => { const g = el("goal-c"); if(!g) return; let b = el("fk-wy"); if(!b){ g.insertAdjacentHTML("afterend", '<section id="fk-wy"></section>'); b = el("fk-wy"); } const w = S._row, ask = w && w.why_line && w.why_on == null && goalLocked(w); b.innerHTML = ask ? whyMine(w).replace("Change the words", "Edit").replace("</button></div></div>", '</button><button type="button" class="pb" data-w="n">Not now</button></div></div>') : ""; if(ask) whyOn(b); };
 const _wDash = window.renderDash; window.renderDash = function(){ _wDash(); whyDash(); };

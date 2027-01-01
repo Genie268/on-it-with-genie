@@ -7,16 +7,16 @@ Only the screens that were meant to change may say CHANGED. Anything else gets f
 - Look: soft black #191918, thin lines, Plus Jakarta Sans, orange only for today and the one thing to tap. Very little overwhelm.
 - Dashboard: cover with the goal on it, progress that fits the goal (bottles, books, videos, parts, days), 28 days. Seven boxes to a row, always. It should fit one phone screen when it can. One video a day for 28 days shows as ONE set of boxes, with each day's picture in its box.
 - Own profile: cover, photo with a plus sign, why, then one row each for plan, people, posts, comments, settings and goal. Every row has its own icon and is folded until tapped. The goal and progress are NOT repeated here.
-- Someone else's profile: a full page with their goal, why, progress, 28 days, what they've done, comments.
+- Someone else's profile (Genie's words: easy to see what they want and why): short goal with "by 28 January", then their why in grey under it with no label. No "Every day" line, no "Why X is doing it". Then team button, progress, 28 days, what they've done. Comments open from the button at the top.
 - "I've already achieved my goal" and "I need to change my goal" are folded at the very bottom, and ask twice. Both are the same size, plain centred text; the change one is red.
 - The dashboard asks people once, under the goal, to show their why. It goes away once they answer. Genie sees everybody's why on their profile, marked as private until they show it.
 - Settings: a row on Profile, with the others. No gear at the top. Phone, notifications, light mode, details, account. Nothing about the goal.
 - Upload: one box ("What did you do today?") with Photo, Link, Voice.
 - No emojis as icons or buttons. No Copy or Save picture on the plan. No filters or labels on posts.
-- Flocks: 2 to 4 people, one flock at a time. Ask, accept, say not now, leave, all quietly. Circles on a soft gradient that lights up when everybody uploads. Days together never go down. No ranking between flocks. Phone numbers only when the owner switches it on.
+- Teams (called flocks in the code): 2 to 4 people, one team at a time. Genie's test: can it be understood without being explained? No how-it-works text, no extra labels. Ask, accept, say not now, leave, all quietly. Circles on a soft gradient that lights up when everybody uploads. No ranking between teams. Phone numbers only when the owner switches it on.
 
 ## Words
-- Say "your flock" and "fly together". Never "flocking".
+- Say "your team" and "team up". Never "flocking", "fly with" or "in today".
 
 ## Rules
 - Prices and codes never change without Genie agreeing first.

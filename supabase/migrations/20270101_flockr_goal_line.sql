@@ -1,0 +1,1 @@
+-- Applied live 1 Jan 2027 (migration flockr_goal_line_and_team_words): fk_challengers.goal_line (short goal others see, written by flockr-why, cleared when the goal changes), used by fk_member, fk_post_json, fk_flock. Notifications now say "team".

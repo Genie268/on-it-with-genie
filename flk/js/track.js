@@ -33,7 +33,7 @@ const tHTML = (p, me) => p ? ({ count:tCount, wall:tWall, steps:tSteps }[p.k] ||
 /* what you see when you open another member's profile: their goal, their progress, their 28 days. Your own profile doesn't repeat this, it's on your dashboard */
 function tDays(p){ const past = Math.max(0, Math.min(28, p.day) - (p.days.includes(p.day) ? 0 : 1)); return `<div class="tkd"><div class="tkh"><b>28 days</b><span>${past > 0 ? `${p.days.length} of ${past} shown up` : "Day 1 is today"}</span></div><div>${Array.from({ length:28 }, (_, i) => { const d = i + 1, on = p.days.includes(d); return `<i class="${on ? "d" : d === p.day ? "t" : d < p.day ? "m" : ""}">${on ? ci("check", 13) : d < p.day ? "–" : d}</i>`; }).join("")}</div></div>`; }
 const tGoal = (goal, daily) => `<div class="tkg"><small>By ${FkForm.lastDay()}</small><h2 class="${goal.length > 110 ? "xs" : goal.length > 60 ? "s" : ""}">${ce(goal.replace(/\s*\n+\s*/g, " "))}</h2>${daily ? `<p><b>Every day</b><span>${ce(daily.replace(/\s*\n+\s*/g, " "))}</span></p>` : ""}</div>`;
-const tPage = (goal, daily, p, mid = "") => `<div class="tk" style="--c:${tCol(p)}">${tGoal(goal, daily)}${mid}<div class="tkm">${tHTML(p)}</div>${tDays(p)}</div>`;
+const tPage = p => `<div class="tk" style="--c:${tCol(p)}"><div class="tkm">${tHTML(p)}</div>${tDays(p)}</div>`;
 
 /* ── mine ── */
 let TP = null;
