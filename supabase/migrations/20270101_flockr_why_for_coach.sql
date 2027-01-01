@@ -1,0 +1,1 @@
+-- fk_member: the host sees a person's why privately ('why_p') before they show it to everybody. Applied live 1 Jan 2027.
