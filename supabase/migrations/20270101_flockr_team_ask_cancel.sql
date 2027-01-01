@@ -1,0 +1,1 @@
+-- Applied live 1 Jan 2027 (flockr_team_ask_cancel): fk_flock_uncall(p_to) cancels a team request; someone who said no quietly still doesn't show.
