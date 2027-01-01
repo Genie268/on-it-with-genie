@@ -7,6 +7,8 @@ let _ftAt = 0;
 /* the Restart cover sits on top of Community; the dashboard belongs to the member's own goal */
 function fkTheme(then){ if(Date.now() - _ftAt < 6e5) return; _ftAt = Date.now(); fkRpc("fk_theme").then(t => { if(t && t.title){ FT = t; try{ localStorage.setItem("flk_theme", JSON.stringify(t)); }catch(e){} then && then(); } }).catch(() => {}); }
 const hasCover = g => !!(g && _isPhotoMode(g.cover_mode) && g.cover_url);
+/* the picture across the top of a profile: their own cover, or one of three quiet drawings */
+const coverTop = (g, id) => hasCover(g) ? `<img src="${ce(g.cover_url)}" alt="" style="object-position:${(p => p.x + "% " + p.y + "%")(_coverPosFor(g.cover_mode))}">` : COVER2[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % 3];
 const coverBg = (u, p) => `background-image:linear-gradient(180deg,rgba(0,0,0,.38),rgba(0,0,0,.2) 38%,rgba(0,0,0,.82)),url('${u}');background-size:cover;background-position:${p.x}% ${p.y}%;`;
 window._coverStyleFor = slot => { const g = goalBySlot(slot); return hasCover(g) ? coverBg(g.cover_url, _coverPosFor(g.cover_mode)) : ""; };
 const _seGoal = window.renderGoalCard;
@@ -21,12 +23,12 @@ window.openAddGoal = () => {};
 /* cover photo: choose it, drag it until the right part shows, save. The frame is the same shape as the card */
 window.openCoverPicker = function(){
   const g = goalBySlot(activeSlot()), card = el("goal-c"); if(!g || !card) return;
-  const T = { url:hasCover(g) ? g.cover_url : "", file:null, p:_coverPosFor(g.cover_mode), w:0, h:0 }, ratio = Math.max(1.6, Math.min(2.6, card.offsetWidth / Math.max(card.offsetHeight, 190)));
+  const T = { url:hasCover(g) ? g.cover_url : "", file:null, p:_coverPosFor(g.cover_mode), w:0, h:0 }, ratio = 2.2;
   const b = sheet('<div class="cve"></div>', "Cover photo"), box = b.querySelector(".cve"), size = () => { const i = new Image(); i.onload = () => { T.w = i.naturalWidth; T.h = i.naturalHeight; }; i.src = T.url; };
   const pick = f => { if(!f) return; if(!/^image\//.test(f.type)) return showToast("Choose a picture", "error"); T.file = f; T.url = URL.createObjectURL(f); T.p = { x:50, y:20 }; size(); draw(); };
   const draw = () => {
-    box.innerHTML = (T.url ? `<div class="cvf" style="aspect-ratio:${ratio};${coverBg(T.url, T.p)}" tabindex="0" role="application" aria-label="Your cover. Drag to move it, or use the arrow keys"><b>${ce(g.goal_summary || g.goal_raw || "")}</b><span>${ci("img", 15)}Drag to move</span></div><p class="mut">Move the photo until the part you want is showing.</p><button class="pb red wide" id="cv-s">Save cover</button><button class="pb wide" id="cv-c">Choose another photo</button>${hasCover(g) ? '<button class="glk" id="cv-x">Remove cover</button>' : ""}`
-      : `<button class="cvn" id="cv-c" style="aspect-ratio:${ratio}">${ci("img", 34)}<b>Choose a photo</b><small>Something that reminds you why this goal matters</small></button><p class="mut">You'll be able to move it around before you save.</p>`) + '<input type="file" accept="image/*" id="cv-f" hidden>';
+    box.innerHTML = (T.url ? `<div class="cvf" style="aspect-ratio:${ratio};${coverBg(T.url, T.p)}" tabindex="0" role="application" aria-label="Your cover. Drag to move it, or use the arrow keys"><b>${ce(g.goal_summary || g.goal_raw || "")}</b></div><button class="pb red wide" id="cv-s">Save cover</button><button class="pb wide" id="cv-c">Choose another photo</button>${hasCover(g) ? '<button class="glk" id="cv-x">Remove cover</button>' : ""}`
+      : `<button class="cvn" id="cv-c" style="aspect-ratio:${ratio}">${ci("img", 34)}<b>Choose a photo</b><small>Something that reminds you why this goal matters</small></button>`) + '<input type="file" accept="image/*" id="cv-f" hidden>';
     el("cv-f").onchange = e => pick(e.target.files[0]); el("cv-c").onclick = () => el("cv-f").click();
     const f = box.querySelector(".cvf"); if(!f) return; let at = null;
     const show = () => f.style.backgroundPosition = `${T.p.x}% ${T.p.y}%`, c = v => Math.max(0, Math.min(100, v));
@@ -36,7 +38,7 @@ window.openCoverPicker = function(){
     f.onpointermove = e => { if(!at) return; const [ox, oy] = over(); T.p = { x:ox > 1 ? c(at.p.x - (e.clientX - at.x) / ox * 100) : at.p.x, y:oy > 1 ? c(at.p.y - (e.clientY - at.y) / oy * 100) : at.p.y }; show(); };
     f.onpointerup = f.onpointercancel = () => { at = null; };
     f.onkeydown = e => { const k = { ArrowUp:[0, -5], ArrowDown:[0, 5], ArrowLeft:[-5, 0], ArrowRight:[5, 0] }[e.key]; if(!k) return; e.preventDefault(); T.p = { x:c(T.p.x + k[0]), y:c(T.p.y + k[1]) }; show(); };
-    const put = async (btn, v) => { const r = await sb.from("goals").update(v).eq("id", g.id); if(r.error) throw r.error; Object.assign(g, v); saveState?.(); shut(); renderGoalCard(); };
+    const put = async (btn, v) => { const r = await sb.from("goals").update(v).eq("id", g.id); if(r.error) throw r.error; Object.assign(g, v); saveState?.(); shut(); renderGoalCard(); if(fkTabNow === "me") meLoad(); };
     el("cv-s").onclick = async e => { const q = e.target; q.disabled = true; q.textContent = "Saving..."; try{ let u = g.cover_url; if(T.file){ const z = await _compressProofImage(T.file, 1600, .85); u = await uploadToStorage("uploads", `${S.user.supabaseId}/cover-${g.id}-${Date.now()}.jpg`, z.blob, "image/jpeg"); if(!u) throw 0; } await put(q, { cover_url:u, cover_mode:`photo:${Math.round(T.p.x)}:${Math.round(T.p.y)}` }); showToast("Cover saved", "success"); }catch(x){ q.disabled = false; q.textContent = "Save cover"; showToast("That didn't save. Check your data and try again.", "error"); } };
     el("cv-x")?.addEventListener("click", async e => { e.target.disabled = true; try{ await put(e.target, { cover_mode:"auto" }); }catch(x){ e.target.disabled = false; showToast("That didn't work. Try again.", "error"); } });
   };

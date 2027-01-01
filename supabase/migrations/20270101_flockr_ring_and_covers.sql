@@ -1,0 +1,2 @@
+-- Applied 1 Jan 2027 as flockr_cover_position (fk_goals.cover_mode may hold "photo:x:y") and flockr_ring_and_covers (fk_ring, 'cover' in fk_member).
+-- Full text is in the Supabase migration history under those names.
