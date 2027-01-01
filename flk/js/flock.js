@@ -48,7 +48,7 @@ async function openFlock(chat){
   on(); el("fl-sh").onchange = async e => { const k = await flAct("fk_flock_share", { p_on:e.target.checked }); flSay(k, e.target.checked ? "Your team can see your number" : "Your number is hidden"); if(!k?.ok) e.target.checked = !e.target.checked; };
   if(chat) flChat(f);
 }
-const CB2 = () => `<svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CB(214, 86, .4, "#FFFDF8")}${CB(128, 134, .28, "#FFFDF8")}${CB(300, 140, .28, "#FFFDF8")}</svg>`;
+const CB2 = () => `<svg viewBox="40 20 320 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${CB(214, 86, .4, "#FFFDF8")}${CB(128, 134, .28, "#FFFDF8")}${CB(300, 140, .28, "#FFFDF8")}</svg>`;
 async function flChat(f){
   const b = sheet(`<div class="flm"><div class="ms">${wait}</div><form class="wf"><div><textarea rows="1" maxlength="1000" placeholder="Write to your team" aria-label="Write to your team"></textarea><button class="sd" aria-label="Send" disabled>${ci("send", 22)}</button></div></form></div>`, flNames(f.members.filter(x => !x.me).map(x => first1(x.who.name)))), s = el("fk-sheet"); s.classList.add("full", "chat"); s.querySelector("header button").onclick = () => openFlock();
   const ms = b.querySelector(".ms"), fm = b.querySelector("form"), i = fm.querySelector("textarea"), sd = fm.querySelector(".sd"); let sig = null;
