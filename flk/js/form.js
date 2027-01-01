@@ -4,7 +4,7 @@
    By the end they have: one exact goal, one daily action they're sure about, why it matters, a plan for what stops them, and someone watching. */
 const FkForm = (function(){
   const KEY = "flk_form3";
-  let A = {}, cur = "o1", edit = false, isNew = false, warned = "", run = 0;
+  let A = {}, cur = "o1", edit = false, isNew = false, warned = "", fixed = "", run = 0;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const first = () => (A.name || "").trim().split(" ")[0];
   const lastDay = () => { const e = new Date(FK.starts_on + "T12:00:00"); e.setDate(e.getDate() + 27); return e.toLocaleDateString("en-GB", { day:"numeric", month:"long" }).replace(" ", "\u00a0"); };
@@ -79,7 +79,7 @@ const FkForm = (function(){
   function start(row){
     isNew = !row; const f = (row && row.form) || {};
     A = row ? { name:row.name || "", ...f, avoiding:row.avoiding || "", goal:row.goal_raw || "", said:f.said || row.goal_raw || "", daily:row.daily || "", stop:row.threat || "", plan:row.if_then || "", person:row.person_name || "", sig:row.signature || "", city:row.city || "", state:row.state || "", gender:row.gender || "", birthday:row.birthday || "" } : {};
-    warned = ""; edit = false; cur = row && row.signature ? "card" : base()[0];
+    warned = ""; fixed = ""; edit = false; cur = row && row.signature ? "card" : base()[0];
     try{ const d = JSON.parse(localStorage.getItem(KEY) || "null"); if(d && (d.t === FK_TOKEN || (!d.t && row)) && !(row && row.signature)){ for(const k in d.A) if(d.A[k] !== "" && d.A[k] != null) A[k] = d.A[k]; if(base().includes(d.cur)) cur = d.cur; } }catch(e){}
     document.querySelectorAll(".screen").forEach(x => x.classList.remove("active")); if(typeof fkNav === "function") fkNav(null);
     el("s-form").classList.add("active"); step(); draw();
@@ -111,7 +111,7 @@ const FkForm = (function(){
     const b = el("s-form"), all = base(), i = Math.max(0, all.indexOf(cur)), pt = PART[cur], mine = all.filter(x => PART[x] === pt), lb = LABEL(); b.dataset.part = pt; delete b.dataset.open;
     const canBack = i > 0 && !edit && cur !== "card" && cur !== "keep" && !/class="lis"/.test(body);
     b.innerHTML = `<header>${canBack && !label ? `<button class="bk up" type="button" aria-label="Back">${svg('<path d="M15 5l-7 7 7 7"/>', 24)}</button>` : ""}<img src="/flockr.svg" alt="Flockr" width="34" height="34"><div class="pt5" role="progressbar" aria-label="${lb[pt]}" aria-valuenow="${i + 1}" aria-valuemin="1" aria-valuemax="${all.length}"><div>${lb.slice(1).map((_, n) => `<i><u style="width:${n + 1 < pt ? 100 : n + 1 > pt ? 0 : Math.round((mine.indexOf(cur) + 1) / mine.length * 100)}%"></u></i>`).join("")}</div><small>${lb[pt]}</small></div></header><main>${body}<p class="nudge" id="fn" role="status"></p></main><footer>${canBack && label ? '<button class="bk" type="button">Back</button>' : ""}${label ? `<button class="nx" type="button">${label}</button>` : ""}</footer>`;
-    b.querySelector("main").scrollTop = 0; const h = b.querySelector("h1"); if(h && h.textContent.length > 68) h.classList.add("lg"); another(b); b.querySelector("footer").hidden = !b.querySelector("footer button");
+    b.querySelector("main").scrollTop = 0; const h = b.querySelector("h1"); if(h && h.textContent.length > 68) h.classList.add("lg"); if(!o.plain) another(b); b.querySelector("footer").hidden = !b.querySelector("footer button");
     b.querySelector(".bk")?.addEventListener("click", () => { const a = base(); go(a[a.indexOf(cur) - 1]); });
     if(label) b.querySelector(".nx").onclick = o.next || (() => done());
     const f = el("ff"); if(f){ f.addEventListener("input", () => { el("fn").textContent = ""; warned = ""; const n = b.querySelector(".nx"); if(n && n.textContent === "Keep it as it is") n.textContent = label; }); if(o.focus !== false && !matchMedia("(pointer:coarse)").matches) f.focus(); }
@@ -170,6 +170,8 @@ const FkForm = (function(){
       el("s-form").querySelector("main").oninput = () => { el("fn").textContent = ""; }; el("s-form").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { A.gender = b.dataset.g; el("s-form").querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); }); return; }
     if(k === "keep") return keepPage();
     if(k === "card") return card(me);
+    /* their goal, until it's clear */
+    if(k === "sharp") return clear("goal", A.goal || A.said, []);
     /* the steps that listen first */
     const t = setTimeout(() => { if(me === run) thinking(); }, 120);
     const heard = await listen(k); clearTimeout(t); if(me !== run) return;
@@ -179,33 +181,48 @@ const FkForm = (function(){
       const tip = ((STOP.find(x => x[0] === A.stop) || [])[2] || [])[0] || "Do the smallest version first";
       frame(`<h1>${esc(r.ask)}</h1>${echo(r.echo)}${k === "goal" ? `<p class="hint">Only one. The rest can wait for ${nextMonth()}.</p>` : ""}${box(A[key], k === "goal" ? "In your own words" : k === "plan" ? "e.g. " + tip : "Say it the way you'd say it to a friend")}`, edit && k !== "goal" ? "Save" : "Next", { next:() => { const v = el("ff").value.trim(); if(!v) return say("Write something first. A few words is fine."); if(PHONE.test(v)) return say("Take the phone number out. Members can see your goal.");
         if(k === "goal" && warned !== v && v.split(/\n|;| and also | plus /i).filter(x => x.trim().length > 6).length > 1){ warned = v; say("That sounds like two goals. Which one would change more for you? Keep that one."); el("s-form").querySelector(".nx").textContent = "Keep it as it is"; return; }
-        if(k === "goal" && v !== A.said){ A.goal = ""; A.size = ""; A.tries = {}; A.redo = edit; } A[key] = v; if(CARE.test(v)) return care(k); done(); } }); return; }
-    if(k === "sharp" && r.size === "good" && !r.body){ const more = await look("goal", r.clean || A.said); if(me !== run) return; if(more){ r.size = "loose"; r.ask = more; r.options = []; return pick(k, key, r); } A.goal = trim1("goal", r.clean || A.said); A.size = "good"; if(edit){ if(A.redo){ A.redo = false; return go("daily"); } edit = false; return go("card"); } return go("o3"); }
+        if(k === "goal" && v !== A.said){ A.goal = ""; A.size = ""; A.redo = edit; } A[key] = v; if(CARE.test(v)) return care(k); done(); } }); return; }
     pick(k, key, r);
   }
   /* the promise page already says "I will" and "Because", so drop those from the front of what they typed */
   const trim1 = (key, v) => { const t = key === "reason" ? v.replace(/^(it'?s )?because( of)?[\s,:]+/i, m => /of[\s,:]+$/i.test(m) ? "Of " : "") : v.replace(/^((every ?day|daily|by \d+(st|th)? \w+)[\s,:]+)?(i[' ’]?ll|i will|i want to|i wanna|i would like to|i['’]?m going to|i am going to|to)\s+(be able to\s+)?/i, ""); return t.length > 2 ? t[0].toUpperCase() + t.slice(1) : v; };
-  /* a second look before they move on (flockr-check). Two honest tries, then they can go on and the coach decides. If it can't answer, they pass. */
   const PHONE = /(\+?234|\b0)[\s-]?[789][\s-]?[01](?:[\s-]?\d){7,8}/;
-  async function look(kind, v){
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
-    try{ const r = await fetch(SUPABASE_URL + "/functions/v1/flockr-check", { method:"POST", signal:c.signal, headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ kind, goal:kind === "goal" ? v : A.goal, daily:v, year:A.year, end:lastDay().replace("\u00a0", " ") }) }), d = await r.json(); return r.ok && d.ok === false && d.ask ? d.ask : ""; }catch(e){ return ""; }finally{ clearTimeout(t); }
+  /* what they wrote, read by flockr-check. Null means it couldn't answer: they move on, and the form is read again after they send it */
+  async function read(kind, goal, daily, talk){
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
+    try{ const r = await fetch(SUPABASE_URL + "/functions/v1/flockr-check", { method:"POST", signal:c.signal, headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ kind, goal, daily, year:A.year, end:lastDay().replace("\u00a0", " "), talk }) }), d = await r.json(); return r.ok && (d.care || d.ok === true || d.ask) ? d : null; }catch(e){ return null; }finally{ clearTimeout(t); }
+  }
+  /* One short question at a time until it's clear. Their answers go into their own sentence, and they say yes to it.
+     After 4 questions we stop asking, keep what they have and let the coach decide. */
+  async function clear(kind, v, talk){
+    const me = run, G = kind === "goal", end = (t, ok) => { A[kind + "Ok"] = ok; if(G) A.size = ok === false ? "loose" : "good"; A[kind] = trim1(kind, t); if(!G){ keep(); return done(); }
+      A.said = A.goal; keep(); if(edit){ if(A.redo){ A.redo = false; return go("daily"); } edit = false; return go("card"); } go("o3"); };
+    thinking(); const d = await read(kind, G ? v : A.goal, G ? "" : v, talk); if(me !== run) return;
+    if(!d) return end(v, null); if(d.care) return care(G ? "goal" : kind);
+    const now = trim1(kind, d[kind] || v);
+    if(d.ok) return talk.length ? agree(kind, now, () => end(now, true)) : end(v, true);
+    if(talk.length >= 4) return end(now, false);
+    question(d.ask, now, a => clear(kind, v, [...talk, { q:d.ask, a }]), talk.length ? "" : G ? "Your goal so far" : "Your daily action so far");
+  }
+  function question(ask, so, next, label){
+    const b = frame(`<h1>${esc(ask)}</h1>${cur === "card" ? '<p class="hint">Answer this, then send your form again.</p>' : ""}${so ? `<div class="echo">${label ? `<small>${label}</small>` : ""}${esc(so)}</div>` : ""}${box("", "A few words is enough", 2)}`, "Next", { plain:1, next:() => { const a = el("ff").value.trim(); if(!a) return say("A few words is enough."); if(CARE.test(a)) return care(cur === "sharp" ? "goal" : cur); if(PHONE.test(a)) return say("Take the phone number out. Members can see this."); next(a); } });
+    if(cur === "card") b.dataset.part = 2;
+  }
+  function agree(kind, t, yes){
+    const b = frame(`<h1 class="sm5">${kind === "goal" ? `So by ${lastDay()}, you will:` : "So every day, you will:"}</h1><p class="agr">${esc(low(t))}</p><button type="button" class="ch1" id="cx">Change the words</button>`, "Yes, that's it", { plain:1, next:yes });
+    b.querySelector("#cx").onclick = () => frame(`<h1>Write it your way.</h1>${box(t, "", 3)}`, "Next", { plain:1, next:() => { const v = el("ff").value.trim(); if(!v) return say("A few words is enough."); if(CARE.test(v)) return care(kind === "goal" ? "goal" : kind); if(PHONE.test(v)) return say("Take the phone number out. Members can see this."); clear(kind, v, []); } });
   }
   /* they write it themselves. If they're stuck, examples to read (never to tap), so the words stay theirs */
   const stuck = l => l && l.length ? `<details class="stk5"><summary>I'm stuck</summary><p>Here's how somebody else might put it:</p><ul>${l.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join("")}</ul><p>Now write yours.</p></details>` : "";
   function pick(k, key, r){
-    const mine = k === "sharp" ? (r.body ? "" : r.clean || A.said) : k === "smaller" ? A.daily : "", same = v => v.toLowerCase().replace(/[.\s]+$/, "") === String(mine || "").toLowerCase().replace(/[.\s]+$/, "");
+    const mine = k === "smaller" ? A.daily : "", same = v => v.toLowerCase().replace(/[.\s]+$/, "") === String(mine || "").toLowerCase().replace(/[.\s]+$/, "");
     const ask = k === "smaller" ? `You're ${A.sure} out of 10 sure, so let's make it easier. What would you still do on your worst day?` : r.ask;
-    const tip = k === "sharp" ? "Change your goal until it feels right." : k === "daily" ? "One small thing you can show us each day." : "Make it smaller. You can always do more.";
-    const b = frame(`<h1>${esc(ask)}</h1><p class="hint">${tip}</p>${k === "daily" ? echo(A.goal) : ""}${box(k === "smaller" ? A.daily : A[key] || mine, k === "daily" ? "Every day, I will..." : "In your own words")}${stuck(r.options)}`, edit ? "Save" : "Next", { next:async () => {
-      const v = el("ff").value.trim(), hold = t => { warned = v; say(t); b.querySelector(".nx").textContent = "Keep it as it is"; }; if(!v) return say("Take your time. A few words is enough."); if(CARE.test(v)) return care(k === "sharp" ? "goal" : k);
+    const tip = k === "daily" ? "One small thing you can show us each day." : "Make it smaller. You can always do more.";
+    const b = frame(`<h1>${esc(ask)}</h1><p class="hint">${tip}</p>${k === "daily" ? echo(A.goal) : ""}${box(k === "smaller" ? A.daily : A[key] || mine, k === "daily" ? "Every day, I will..." : "In your own words")}${stuck(r.options)}`, edit ? "Save" : "Next", { next:() => {
+      const v = el("ff").value.trim(), hold = t => { warned = v; say(t); b.querySelector(".nx").textContent = "Keep it as it is"; }; if(!v) return say("Take your time. A few words is enough."); if(CARE.test(v)) return care(k);
       if(PHONE.test(v)) return say("Take the phone number out. Members can see this.");
       if(k === "smaller" && same(v) && warned !== v) return hold("That's the same one. Can you make it a bit smaller?");
-      if(k === "sharp" && same(v) && ["easy", "big"].includes(r.size) && warned !== v) return hold(r.size === "easy" ? "This one can be finished in a day or two. Is it really enough for your 28 days?" : "This is a lot for 28 days. Are you sure you can finish it?");
-      const kind = k === "sharp" ? "goal" : "daily", T = A.tries = A.tries || {}, nx = b.querySelector(".nx"), me = run;
-      if((T[kind] || 0) < 2){ const w = nx.textContent; nx.disabled = true; nx.textContent = "Reading it..."; const more = await look(kind, v); if(me !== run) return; nx.disabled = false; nx.textContent = w === "Keep it as it is" ? (edit ? "Save" : "Next") : w; if(more){ T[kind] = (T[kind] || 0) + 1; A[kind + "Ok"] = false; keep(); return say(more); } A[kind + "Ok"] = true; } else A[kind + "Ok"] = false;
-      if(k === "sharp") A.size = same(v) ? (["easy", "big"].includes(r.size) ? r.size : A.goalOk ? "good" : "loose") : A.goalOk ? "picked" : "loose";
-      A[key] = trim1(key, v); done(); } });
+      A.daily = v; clear("daily", v, []); } });
   }
   function care(k){
     cur = k || "avoiding"; ["year", "avoiding", "said", "goal", "cost"].forEach(x => { if(CARE.test(A[x] || "")) A[x] = ""; }); edit = false; keep(); frame(`<h1>${esc(first())}, what you wrote matters more than any goal.</h1><p class="hint">Please talk to someone you trust today, and don't carry it alone. If you feel you could hurt yourself, or someone is hurting you, call 112 or go to the nearest hospital now. Genie would want to hear from you too.</p>`, "Go back", { next:() => draw() }); }
@@ -218,9 +235,21 @@ const FkForm = (function(){
   /* the pledge: what they're promising, in one breath. Tap any line to change it. */
   const every = d => (WHEN.find(w => w[0] === d.when) || [])[2] || "Every day";
   const sentBack = () => !isNew && S._row && S._row.review === "changes" && S._row.review_note;
+  /* a form that came back opens on the question itself. Answer it, and their plan is updated for them */
+  function fix(){
+    const note = S._row.review_note, pers = /respect/i.test(note), go2 = (g, d, talk) => async a => {
+      const me = run; talk = [...talk, { q:note2, a }]; thinking(); const d2 = await read("plan", A.goal, A.daily, talk); if(me !== run) return;
+      if(d2 && d2.care) return care("goal"); if(!d2) { fixed = "self"; return card(); }
+      const g2 = trim1("goal", d2.goal || g), y = trim1("daily", d2.daily || d);
+      if(d2.ok || talk.length >= 4){ A.goal = g2; A.daily = y; A.size = d2.ok ? "good" : "loose"; A.goalOk = A.dailyOk = !!d2.ok; fixed = "done"; keep(); if(pers){ edit = true; return go("person"); } return card(); }
+      note2 = d2.ask; question(note2, g2, go2(g2, y, talk), "Your goal so far"); }; let note2 = note;
+    question(note, `${A.goal}\nEvery day: ${A.daily}`, go2(A.goal, A.daily, []), "What you sent");
+    el("s-form").querySelector("main").insertAdjacentHTML("beforeend", '<button type="button" class="ch1" id="fx-s">I\'ll change my form myself</button>'); el("fx-s").onclick = () => { fixed = "self"; draw(); };
+  }
   function card(){
+    if(sentBack() && !fixed) return fix();
     const ln = (k, t, v, c) => `<button type="button" data-ed="${k}" class="${c || ""}"><small>${t}</small><span>${esc(v)}</span><i>${svg(I.pen, 17)}</i></button>`, g = low(A.goal);
-    const b = frame(`<h1 class="vh">Your promise</h1>${sentBack() ? `<div class="fixn"><b>What to change</b><p>${esc(S._row.review_note)}</p><small>Tap the line you want to change, then send it again.</small></div>` : ""}<div class="pledge">${ln("goal", `By ${lastDay()}, I will`, g, "g" + (g.length > 70 ? " xs" : g.length > 42 ? " s" : ""))}${ln("daily", `${every(A)}, I will`, low(A.daily))}${ln("reason", "Because", lowI(A.reason))}${ln("person", "Watching me", A.person)}</div><label class="sg"><span>Sign your name</span><input id="fs" autocomplete="off" maxlength="80" aria-label="Sign your name" placeholder="Your full name" value="${esc(A.sig)}"></label><p class="seen">Members see your name, photo, goal and daily proof. The rest stays with your coach.</p>`, isNew ? "Sign my plan" : "Sign and send", { next:() => {
+    const b = frame(`<h1 class="vh">Your promise</h1>${sentBack() && fixed !== "done" ? `<div class="fixn"><b>What to change</b><p>${esc(S._row.review_note)}</p><small>Tap the line you want to change, then send it again.</small></div>` : ""}<div class="pledge">${ln("goal", `By ${lastDay()}, I will`, g, "g" + (g.length > 70 ? " xs" : g.length > 42 ? " s" : ""))}${ln("daily", `${every(A)}, I will`, low(A.daily))}${ln("reason", "Because", lowI(A.reason))}${ln("person", "Watching me", A.person)}</div><label class="sg"><span>Sign your name</span><input id="fs" autocomplete="off" maxlength="80" aria-label="Sign your name" placeholder="Your full name" value="${esc(A.sig)}"></label><p class="seen">Members see your name, photo, goal and daily proof. The rest stays with your coach.</p>`, isNew ? "Sign my plan" : "Sign and send", { next:() => {
       A.sig = el("fs").value.trim(); const miss = ["area", "year", "avoiding", "goal", "daily", "when", "reason", "stop", "person"].find(x => !A[x]) || (A.personEmail && A.personPhone && A.title ? "" : "person") || (isNew || (A.city && A.state && A.gender && A.birthday) ? "" : "you"); if(miss){ edit = true; go(miss); return say("This one is still empty."); }
       if(!A.sig) return say("Sign your name first."); if(sentBack() && warned !== "same" && A.goal === S._row.goal_raw && A.daily === S._row.daily && A.person === S._row.person_name){ warned = "same"; return say("You haven't changed anything yet. Read the note at the top again."); } sign(); } });
     b.querySelectorAll("[data-ed]").forEach(x => x.onclick = () => { A.sig = el("fs").value.trim(); edit = true; go(x.dataset.ed); });
