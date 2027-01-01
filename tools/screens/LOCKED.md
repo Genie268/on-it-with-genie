@@ -15,6 +15,8 @@ Only the screens that were meant to change may say CHANGED. Anything else gets f
 - No emojis as icons or buttons. No Copy or Save picture on the plan. No filters or labels on posts.
 - Teams (called flocks in the code): 2 to 4 people, one team at a time. Genie's test: can it be understood without being explained? No how-it-works text, no extra labels. Ask, accept, say not now, leave, all quietly. Circles on a soft gradient that lights up when everybody uploads. No ranking between teams. Phone numbers only when the owner switches it on.
 
+- Posts on a profile (own or someone else's) go sideways. In Community they go down, newest first.
+
 ## Words
 - Say "your team" and "team up". Never "flocking", "fly with" or "in today".
 
