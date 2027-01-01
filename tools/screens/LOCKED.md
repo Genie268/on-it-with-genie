@@ -23,7 +23,7 @@ Only the screens that were meant to change may say CHANGED. Anything else gets f
 ## Rules
 - Prices and codes never change without Genie agreeing first.
 - Only Genie opens Community. Never email members without telling him first.
-- A person's why stays private until they tap Show it, unless they signed the form after 1:30pm on 1 January 2027.
+- A why can't be changed once it's shown, and there's no "keep it private" button. But it stays private until they tap Show it, unless they signed the form after 1:30pm on 1 January 2027.
 - We take people's word for their numbers.
 - Unclear goals don't get in.
 

@@ -1,0 +1,1 @@
+-- Applied live 1 Jan 2027 (flockr_why_locks): fk_why_set only shows a why, never hides it, and refuses once it is shown.
