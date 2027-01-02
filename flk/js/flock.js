@@ -16,8 +16,8 @@ let FLA = null;
 const flCap = f => { const all = f.in === f.n, P = f.people, two = P.slice(0, f.n > 3 ? 2 : 3); return `<button class="flc ${all ? "on" : ""}" data-fl="${f.id}" style="--g:${FLG[flN(f.id)]}" aria-label="${ce(flNames(P.map(x => first1(x.w.name))))}. ${f.in} of ${f.n} have uploaded today"><span class="pl">${two.map(x => `<span class="${x.up ? "" : "no"}">${face(x.w, 52)}</span>`).join("")}${f.n > two.length ? `<span class="mr">+${f.n - two.length}</span>` : ""}</span><small>${f.mine ? "Your team" : ce(f.n === 2 ? P.map(x => first1(x.w.name)).join(" & ") : `${first1(P[0].w.name)} +${f.n - 1}`)}</small></button>`; };
 function flRowPaint(){
   const q = document.querySelector("#cppl .ppl"); if(!q || !FLA) return; q.querySelectorAll(".flc,.fls").forEach(x => x.remove()); const inF = new Set(FLA.flocks.flatMap(f => f.people.map(x => x.w.id))), mine = FLA.flocks.some(f => f.mine);
-  q.querySelectorAll("[data-who]").forEach(b => b.hidden = inF.has(b.dataset.who)); q.classList.add("wf1");
-  q.insertAdjacentHTML("afterbegin", (mine ? "" : `<button class="fls" data-fl="new"><span class="mr">${PLUS}${FLA.asks ? `<i>${FLA.asks}</i>` : ""}</span><small>Find a team</small></button>`) + FLA.flocks.map(flCap).join("")); q.onscroll?.();
+  q.querySelectorAll("[data-who]").forEach(b => b.hidden = inF.has(b.dataset.who) && !("bd" in b.dataset)); q.classList.add("wf1");
+  q.insertAdjacentHTML("afterbegin", (mine ? "" : `<button class="fls" data-fl="new"><span class="mr">${PLUS}${FLA.asks ? `<i>${FLA.asks}</i>` : ""}</span><small>Find a team</small></button>`) + FLA.flocks.map(flCap).join("")); [...q.querySelectorAll("[data-bd]")].reverse().forEach(b => { if(b.dataset.who !== meId()) q.prepend(b); }); q.onscroll?.();
 }
 const _flPeople = window.people;
 window.people = function(){
