@@ -17,6 +17,8 @@ Only the screens that were meant to change may say CHANGED. Anything else gets f
 - Teams (called flocks in the code): 2 to 4 people, one team at a time. Genie's test: can it be understood without being explained? No how-it-works text, no extra labels. Ask, accept, say not now, leave, all quietly. Circles on a soft gradient that lights up when everybody uploads. No ranking between teams. Phone numbers only when the owner switches it on.
 
 - Posts on a profile (own or someone else's) go sideways. In Community they go down, newest first.
+- Chat is one design everywhere (flk/js/chat.js): full page, text, photos, voice notes, tap a message to reply, copy or delete. Members reach Genie from the round button, Profile > Message Genie, or his page. Genie sees a list of everybody who wrote, with new and not answered.
+- The pinned post folds to three lines after somebody has seen it. A YouTube link in an upload shows the video and plays in place.
 
 ## Words
 - Say "your team" and "team up". Never "flocking", "fly with" or "in today".

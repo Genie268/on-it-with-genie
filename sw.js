@@ -37,7 +37,7 @@ self.addEventListener('push', event => {
   let data = { title: 'On It With Genie', body: '', tag: 'oiwg-msg', url: '/app' };
   try { if (event.data) data = { ...data, ...event.data.json() }; } catch (e) {}
 
-  const flockr = data.tag === 'flockr';
+  const flockr = data.tag === 'flockr' || /^\/flockr/.test(data.url || '');
   const iconUrl = self.location.origin + (flockr ? '/flockr-192.png' : '/icon-192.png');
   const badgeUrl = self.location.origin + (flockr ? '/flockr-badge.png' : '/badge-72.png');
 

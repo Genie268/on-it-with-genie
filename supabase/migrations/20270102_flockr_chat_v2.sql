@@ -1,0 +1,1 @@
+-- Applied live 2 Jan 2027 (flockr_chat_v2): fk_chat, fk_chat_say, fk_chat_drop, fk_chats, fk_flock_send, photos/voice/replies in both chats, notifications through the flockr-push function.
