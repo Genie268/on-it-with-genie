@@ -19,6 +19,7 @@ Only the screens that were meant to change may say CHANGED. Anything else gets f
 - Posts on a profile (own or someone else's) go sideways. In Community they go down, newest first.
 - Chat is one design everywhere (flk/js/chat.js): full page, text, photos, voice notes, tap a message to reply, copy or delete. Members reach Genie from the round button, Profile > Message Genie, or his page. Genie sees a list of everybody who wrote, with new and not answered.
 - The pinned post folds to three lines after somebody has seen it. A YouTube link in an upload shows the video and plays in place.
+- Genie replies to uploads inside Flockr: round button > Uploads, oldest first. Reply or "Just mark as seen". The reply goes to that person's private chat as "On Day N: ..." with one phone notification. The admin still works the same way.
 - Birthdays: a cake on the ring, first in the row, for that day only. The person is asked first on their dashboard, because the form said only the coach sees the date. Their page gets one button that opens the comments with "Happy birthday" already written.
 
 ## Words
